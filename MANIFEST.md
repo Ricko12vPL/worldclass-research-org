@@ -1,0 +1,70 @@
+# Manifest
+
+Index of what this release contains, what each item is, and — critically — what is
+**PROVENANCE-ONLY / RETRACTED** and must never be treated as evidence.
+
+## Read-me-first
+
+This release is an **abandoned-project case study plus a reusable software artifact**. It
+contains **no positive research result**. One simulation result is **RETRACTED** and ships only
+as a provenance artifact of a killed line. See the loud RETRACTED block below.
+
+## Top-level documents (CC BY 4.0)
+
+| File | What it is |
+|---|---|
+| `README.md` | Honest overview: what the organization is, how to run it, the five warts, and the one-line result (it abandoned everything it tried). Not triumphalist. |
+| `LICENSE` | CC BY 4.0 for documentation; MIT for code; DOI status (not yet minted). |
+| `REPRODUCIBILITY.md` | How a third party inspects/re-runs the org; "the run is the dataset"; reproducibility index; anonymization gate; distribution-plan status. |
+| `MANIFEST.md` | This file. |
+
+## Provenance trail (CC BY 4.0) — fully anonymized
+
+| File | What it is |
+|---|---|
+| `provenance/wf1.md` | WF-1: K1 kill (quant-finance backtest-overfitting transfer), killed at the math level. |
+| `provenance/wf2.md` | WF-2: K2 framing pivot; supporting simulation RETRACTED. |
+| `provenance/wf3.md` | WF-3: K3 kill (winner's-curse collision); 3 adversary rounds, REJECT. Citation later confirmed SOUND. |
+| `provenance/wf4.md` | WF-4: K4 kill (agent-benchmark temporal-validation transfer); 3 rounds, REJECT. Citation later confirmed SOUND. |
+| `provenance/wf5.md` | WF-5: K5 kill (time-series data-advantage); frozen gate; structural diagnosis. |
+| `provenance/wf6.md` | WF-6: citation audit — 3 of 5 abandonment-citations MISREAD (A3 scope, A4 bandwidth, A5 blank-then-wrong-object); integrity HALT; vehicle fixed to OSS-only. |
+| `provenance/wf7.md` | WF-7: A5 re-audit (wrong-object, OVERTURNED); corrected re-read UPHELD the kills on the right sources; both candidates FAIL. |
+| `provenance/wf8.md` | WF-8/9: release build; the honesty review caught the headline layer reading more flattering than the body; a bounded first-order fix was applied (this meta-note lives only here, not in the body). |
+| `provenance/integrity_halt_retraction.md` | The flagship integrity HALT: the self-policing simulation exhibit failed its own verifier (Wart W4). |
+| `provenance/closeout.md` | Deliberate project close-out: 5 kills, 1 retraction, 1 vehicle downgrade, 0 survivors; the structural lesson. |
+
+## The reusable software artifact
+
+| Item | What it is | Status |
+|---|---|---|
+| The 38 role definitions (in `.claude/agents/` of the source tree) | the specialist subagents | RETAINED — reusable |
+| The orchestration spec (`CLAUDE.md` in the source tree) | the orchestrator's operating manual | RETAINED — reusable |
+| Simulation harness modules `wc_*.py` + test suite (source `src/` tree) | the simulation/verification code, **as software** | RETAINED for code reuse only — see RETRACTED block |
+
+---
+
+## ⛔ PROVENANCE-ONLY / RETRACTED — NOT EVIDENCE ⛔
+
+The following items are retained **only** as provenance of a **killed and retracted** line.
+They are **NOT findings**, **NOT reproducible claims**, and must **NOT** be cited as evidence.
+
+| Item | Why it is here | Hard label |
+|---|---|---|
+| The headline simulation result ("the lead is undefined at realistic scale") | shows the system HALTing on its own integrity failure (Wart W4) | **RETRACTED / UNVERIFIED** — failed its own verifier; tautological data-generating process. Do NOT cite as a finding. |
+| The simulation source code `wc_*.py` | retained so the code is inspectable and the retraction is reproducible | **PROVENANCE-ONLY (RETRACTED RESULT)** — the MIT grant covers code reuse; it makes no claim about the validity of the result the code produced. |
+| The four figures (`fig_d_vs_gap`, `fig_d_vs_rho`, `fig_kappa_shrinkage`, `fig_viability_map`) | products of the retracted run | **PROVENANCE-ONLY / NOT EVIDENCE** — tied to the retracted result; excluded from the reproducibility index. |
+| The headline simulation numbers (e.g. the critical statistic / replication counts) | exist only inside the contradiction that triggered the retraction | **PROVENANCE-ONLY / NOT EVIDENCE** — see `provenance/integrity_halt_retraction.md`. |
+
+> If you re-run the harness, it is **expected to fail** the integrity check on the retracted
+> headline parameters. Reproducing that failure confirms the retraction; it does **not**
+> reproduce a result. Reporting the retracted numbers as reproduced would be incorrect.
+
+---
+
+## What this release deliberately does NOT contain
+
+- No private dataset, no private-system artifacts, no employer/firm/geo/ticker identifiers.
+- No manuscript / methods paper (none exists; the vehicle is an OSS release + case study).
+- No measured "kill rate" or "self-rejection rate" (n = 1; existence demonstration only).
+- No minted DOI and no public tag (nothing has been published; see `REPRODUCIBILITY.md`).
+- No self-certifying "our rigor works" claim. The warts are the headline.
