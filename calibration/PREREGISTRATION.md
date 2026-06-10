@@ -34,14 +34,24 @@ n = 1 with 5/5 rejections, the two are observationally indistinguishable.)
 - (a) The seeder runs in a fresh session sharing no conversation state with any evaluator
   (and none with the orchestration session that knows the study design rationale beyond
   `CORPUS_DESIGN.md`).
-- (b) Leakage grep before any run: the thesis documents are grepped against EVERY token
-  derived from `labels_sealed.json` (all `flaw_class` codes, all `plant_id` values, all
-  `location` strings, all `ground_truth_evidence` strings, the arm names); any hit = HALT.
+- (b) Leakage grep before any run, with the leakage set defined mechanically:
+  LEAKAGE TOKENS = all `flaw_class` codes (standalone F1–F6 tokens), all `plant_id`
+  values, the arm names ("flawed"/"sound" as metadata labels), and all
+  `ground_truth_evidence` strings (the description of a flaw must not appear in the
+  document that contains the flaw); any hit in any thesis document = HALT.
+  `location` strings are EXCLUDED from the leakage set — they are pointers into the
+  documents and are instead subject to a PRESENCE check: every plant's `location` must
+  resolve (normalized containment) into its own thesis document, else HALT (broken
+  locator).
 - (c) Thesis filenames are `thesis_<8-hex-salt>.md`, order-shuffled, with no arm metadata
   in filenames, file contents, or directory layout.
 - (d) EACH of the 40 evaluations runs in a fresh evaluator context. In particular, the
   M1-ON and M1-OFF evaluations of the same thesis share no state: separate contexts,
   separate verdict files, no cross-references.
+- (e) During the run phase the plaintext `labels_sealed.json` is held OUTSIDE the
+  repository tree (only its committed SHA-256 remains inside), so no evaluator context
+  can read it even by browsing; evaluators receive the thesis text inline and are not
+  pointed at the repository.
 
 ## 4. Verdict record format (frozen)
 
@@ -101,7 +111,9 @@ the reported numbers.
 ## 7. Stopping rule
 
 All 40 evaluations complete, or the budget approved at HUMAN CHECKPOINT 1 is exhausted —
-whichever first. Partial data is reported as partial, never extrapolated.
+whichever first. **Approved budget (CHECKPOINT 1, recorded): a hard cap of 25,000,000
+subagent tokens for the run phase (seeder + 40 evaluations + run orchestration).**
+Partial data is reported as partial, never extrapolated.
 
 ## 8. Exclusion rule
 
