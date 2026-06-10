@@ -118,6 +118,8 @@ Workflows may **not** auto-cross these. Outside the four, the org runs autonomou
 6. **Provenance** — every number/claim points to a source artifact; orphan claim = HALT.
 7. **Kill authority** — any agent may HALT the pipeline on a fatal domain condition; halting is cheap and rewarded.
 
+> **CFP (v0.2.0) — write-time citation fidelity.** Any kill/claim/collision citation must ship as a Citation Card (`src/cfp/citation_card.schema.json`) with a cached source and a passing `make verify-citations` (string-matched verbatim anchor, sha256-pinned cache, `citation-object-adversary` sign-off). A cardless citation is an orphan claim -> HALT.
+
 ---
 
 ## 8. The 11 inviolable rules (§W.7 / §V2.2)
@@ -130,7 +132,7 @@ Workflows may **not** auto-cross these. Outside the four, the org runs autonomou
 
 ## 9. The 6 god-tier mechanisms (§V2.2)
 
-- **M1 Adversarial self-play** — constructive↔adversary iterate up to **3 rounds**; nothing passes round 1.
+- **M1 Adversarial self-play** — constructive↔adversary iterate up to **3 rounds**. The round-1 behavior is a CONFIGURATION PARAMETER `m1.round1_auto_fail` in `org_config.yaml` (v0.2.0, Workstream E): `true` (v0.1.0 default) = nothing passes round 1 (an explicit rejection prior — see `provenance/m1_prior_note.md`); `false` = a round-1 PASS with zero fatal objections is accepted. The active value MUST be recorded in every provenance file header.
 - **M2 Pre-registration freeze** — after P3, hypotheses + analysis are frozen and hashed; any later change is `post-hoc` and loses confirmatory status. Kills HARKing systemically.
 - **M3 Reproduce-from-scratch gate (P8)** — `reproducibility-engineer` reproduces everything from a fresh clone before submit; no reproduce, no submit.
 - **M4 Novelty collision check (P0/P2)** — `literature-lead` + `scout` must show the thesis doesn't collide with existing work; collision ⇒ pivot or kill, never ignore.

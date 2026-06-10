@@ -1,0 +1,17 @@
+{
+  "card_id": "A5",
+  "source_id": "arXiv:2604.08356",
+  "verbatim_anchor": "minimum regime performance (MRP), defined as the lowest realized risk-adjusted return across distinct historical regimes.",
+  "locator": {
+    "section": "Abstract",
+    "element": "MRP definition"
+  },
+  "claimed_object_type": "metric",
+  "scope_conditions": "MRP is computed on realized historical data by segmenting a return history into regimes and taking the minimum risk-adjusted return; presented as a diagnostic, with no train/test separation or out-of-sample design.",
+  "use_in_argument": "K5/C-B audit correction: this source defines a regime risk METRIC, not a backtest-validation protocol; citing it as a validation-protocol pre-emptor was the wrong-object error; the corrected C-B kill rests on Arian-Norouzi-Seco (card C-B).",
+  "source_cache": "provenance/sources/arxiv_2604.08356.txt",
+  "source_sha256": "44483f2a0697b6c3233d56721c6f2f3224003f278f278851cdc2bba4ef0274c0",
+  "cache_scope": "abstract-only",
+  "used_by": "K5/C-B (audit correction)",
+  "notes": "Audit status: was MISREAD/OVERTURNED as originally used; retained as the corrected wrong-object exhibit."
+}

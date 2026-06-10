@@ -1,0 +1,17 @@
+{
+  "card_id": "A2",
+  "source_id": "arXiv:2603.23749",
+  "verbatim_anchor": "Across eight benchmarks and multiple distribution-shift regimes, ranking remains substantially more stable than absolute score prediction, making reduced evaluation feasible even when calibration degrades.",
+  "locator": {
+    "section": "Abstract / Results",
+    "element": "rank-vs-score stability finding (Spearman rho = 0.90-0.96)"
+  },
+  "claimed_object_type": "empirical-result",
+  "scope_conditions": "Observed across eight agent benchmarks and multiple distribution-shift regimes under the paper's temporal/expanding-window protocols; score prediction degrades (R^2 0.90 -> 0.54) while rank order remains stable.",
+  "use_in_argument": "K4 kill: temporal walk-forward validation of agent-benchmark rankings is already performed and its central finding (rank-stable / score-fragile) is already published.",
+  "source_cache": "provenance/sources/arxiv_2603.23749.txt",
+  "source_sha256": "56c5d3faf169cd4dec0719e35ac6e37465278bdf902a21e1f4a90ec6c5a827b8",
+  "cache_scope": "full-text",
+  "used_by": "K4",
+  "notes": "Audit status: CONFIRMED/SOUND (source fetched live; id postdates older model cutoffs)."
+}

@@ -68,3 +68,14 @@ clean:
 	rm -f figures/fig_d_vs_gap.png figures/fig_d_vs_rho.png \
 		figures/fig_viability_map.png figures/fig_kappa_shrinkage.png
 	rm -rf $(SRC)/__pycache__
+
+# ---------------- v0.2.0 gates (Workstreams B/E/A) ----------------
+verify-citations:
+	python3 src/cfp/verify_citations.py
+
+m1-dryrun:
+	python3 src/m1_dryrun.py --round1-auto-fail=true
+	python3 src/m1_dryrun.py --round1-auto-fail=false
+
+calibration-analyze:
+	python3 calibration/analyze.py

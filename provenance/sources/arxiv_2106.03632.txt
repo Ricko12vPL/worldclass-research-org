@@ -1,0 +1,2729 @@
+SOURCE_ID: arXiv:2106.03632
+CACHE_SCOPE: full-text
+RETRIEVED_VIA: https://ar5iv.labs.arxiv.org/html/2106.03632
+
+[2106.03632] Quantifying and Improving Transferability in Domain Generalization 
+
+ Quantifying and Improving Transferability in Domain Generalization
+
+ Guojun Zhang 
+ School of Computer Science
+ University of Waterloo
+ Vector Institute 
+ guojun.zhang@uwaterloo.ca 
+&Han Zhao 
+ Department of Computer Science 
+ University of Illinois at Urbana-Champaign 
+ hanzhao@illinois.edu 
+Yaoliang Yu
+
+ School of Computer Science
+ University of Waterloo
+ Vector Institute 
+ yaoliang.yu@uwaterloo.ca 
+&Pascal Poupart
+
+ School of Computer Science
+ University of Waterloo
+ Vector Institute 
+ ppoupart@uwaterloo.ca 
+
+ Abstract
+
+ Out-of-distribution generalization is one of the key challenges when transferring a model from the lab to the real world. Existing efforts mostly focus on building invariant features among source and target domains. Based on invariant features, a high-performing classifier on source domains could hopefully behave equally well on a target domain. In other words, we hope the invariant features to be transferable . However, in practice, there are no perfectly transferable features, and some algorithms seem to learn “more transferable” features than others. How can we understand and quantify such transferability ? In this paper, we formally define transferability that one can quantify and compute in domain generalization. We point out the difference and connection with common discrepancy measures between domains, such as total variation and Wasserstein distance. We then prove that our transferability can be estimated with enough samples and give a new upper bound for the target error based on our transferability. Empirically, we evaluate the transferability of the feature embeddings learned by existing algorithms for domain generalization. Surprisingly, we find that many algorithms are not quite learning transferable features, although few could still survive. In light of this, we propose a new algorithm for learning transferable features and test it over various benchmark datasets, including RotatedMNIST, PACS, Office-Home and WILDS-FMoW. Experimental results show that the proposed algorithm achieves consistent improvement over many state-of-the-art algorithms, corroborating our theoretical findings. 1 1 1 Code available at https://github.com/Gordon-Guojun-Zhang/Transferability-NeurIPS2021 . 
+
+ 1 Introduction
+
+ One of the cornerstone assumptions underlying the recent success of deep learning models is that the test data should share the same distribution as the training data. However, faced with ubiquitous distribution shifts in various real-world applications, such assumption hardly holds in practice. For example, a self-driving recognition system trained using data collected in the daytime may continually degrade its performance during nightfall. The system may also encounter weather or traffic conditions in a new city that never appear in the training set. In light of these potentially unseen scenarios, it is of paramount importance that the trained model can generalize Out-Of-Distribution (OOD): even if the target domain is not exactly the same as the source domain(s), the learned model should hopefully behave robustly under slight distribution shift.
+
+ To this end, one line of works focuses on learning the so-called invariant representations   [ 16 , 58 , 57 , 2 ] . At a colloquial level, the goal here is to learn feature embeddings that lead to indistinguishable feature distributions from different domains. In practice, both the feature embeddings and the domain discriminators are often parametrized by neural networks, leading to an adversarial game between these two. Furthermore, in order to avoid degenerate solutions, the learned features are required to be informative about the output variable as well. This is enforced by placing a predictor over the features and minimize the corresponding supervised loss simultaneously  [ 32 , 49 , 17 , 48 ] .
+
+ Another line of recent works aims to learn features that can induce invariant predictors , first termed as the invariant risk minimization (IRM)  [ 39 , 3 ] paradigm. Roughly speaking, the goal of IRM is to discover a feature embedding, upon which the optimal predictors, i.e., the Bayes predictor, are invariant across the training domains. Again, at the same time, the features should be informative about the output variable as well. However, the optimization problem of IRM is rather difficult, and several follow-up works have proposed different relaxations to the original formulation  [ 1 , 26 ] .
+
+ Despite being extensively studied, both theoretical  [ 59 , 41 ] and empirical  [ 23 , 20 ] works have shown the insufficiency of existing algorithms for domain generalization (DG). Methods based on invariant features ignore the potential shift in the marginal label distributions across domains  [ 59 ] and the methods based on invariant predictors are not robust to covariate shift  [ 26 ] . Perhaps surprisingly, empirical works have shown that with proper data augmentation and careful model tuning, the very basic algorithm of empirical risk minimization (ERM) demonstrates superior performance on domain generalization over existing methods on benchmark image datasets  [ 20 , 23 ] . This sharp gap between theory and practice calls for a fundamental understanding of the following question:
+
+ What kind of invariance should we look for, in order to ensure that a good model on source domains also achieves decent accuracy on a related target domain? 
+
+ In this work we attempt to answer the above question by proposing a criterion for models to look at, dubbed as transferability , which asks for an invariance of the excess risks of a predictor across domains. Different from existing proposals of invariant features and invariant predictors, which seek to find feature embeddings that respectively induce invariant marginal and conditional distributions, our notion of transferability depends on the excess risk, hence it directly takes into account the joint distribution over both the features and the labels. We show how it can be used to naturally derive a new upper bound for the target error, and then we discuss how to estimate the transferability empirically with enough samples. Our definition also inspires a method that aims to find more transferable features via representation learning using adversarial training.
+
+ Figure 1: The target and source (test) accuracies of ERM on MNIST. 
+
+ Empirically, we perform experiments to measure the transferability of several existing algorithms, on both small and large scale datasets. We show that many algorithms, including ERM, are not quite transferable under the definition (Fig.  1 , see more details in § 5 ): when we go away from the optimal classifier (with distance δ 𝛿 \delta in the parameter space), it could happen that the source accuracy remains high but the target accuracy drops significantly. This implies that during the training process, an existing algorithm may find a good source classifier with low target accuracy, hence violating the requirement for invariance of excess risks. In contrast, our algorithm is more transferable, and achieves consistent improvement over existing state-of-the-art algorithms, corroborating our findings.
+
+ 2 What is Transferability?
+
+ In this section we present our definition of transferability in the classification setting. The setup of domain generalization is the following:
+
+ Settings and Notation
+
+ Given n 𝑛 n labeled source domains 𝒮 1 , … , 𝒮 n subscript 𝒮 1 … subscript 𝒮 𝑛 \mathcal{S}_{1},\dots,\mathcal{S}_{n} , the problem of domain generalization is to learn a model from these source domains, in the hope that it performs well on an unseen target domain 𝒯 𝒯 \mathcal{T} that is “similar” to the source domains. Throughout the paper, we assume that both the source domains and the unseen target domain share the same input and output spaces, denoted as 𝒳 𝒳 \mathcal{X} and 𝒴 𝒴 \mathcal{Y} , respectively. For multi-class classification, the output space 𝒴 = [ K ] 𝒴 delimited-[] 𝐾 \mathcal{Y}=[K] is a set of labels for multi-class classification. For binary classification, we consider 𝒴 = { − 1 , + 1 } 𝒴 1 1 \mathcal{Y}=\{-1,+1\} . Denote ℋ ℋ \mathcal{H} as the hypothesis class. We define the classification error of a classifier h ∈ ℋ ℎ ℋ h\in\mathcal{H} on a domain 𝒟 𝒟 \mathcal{D} (or 𝒮 𝒮 \mathcal{S} for source domains, or 𝒯 𝒯 \mathcal{T} for target domains) as: 2 2 2 Throughout the paper, we will use the terms domain and distribution interchangeably. 
+
+ ϵ 𝒟 ​ ( h ) = 𝔼 ( x , y ) ∼ 𝒟 ​ [ ℓ ​ ( h ​ ( x ) , y ) ] . subscript italic-ϵ 𝒟 ℎ subscript 𝔼 similar-to 𝑥 𝑦 𝒟 delimited-[] ℓ ℎ 𝑥 𝑦 \displaystyle\epsilon_{\mathcal{D}}(h)=\mathbb{E}_{(x,y)\sim\mathcal{D}}[\ell(h(x),y)]. 
+
+ (1) 
+
+ For ℓ ​ ( h ​ ( x ) , y ) = 𝟙 ​ ( h ​ ( x ) ≠ y ) ℓ ℎ 𝑥 𝑦 1 ℎ 𝑥 𝑦 \ell(h(x),y)=\mathds{1}(h(x)\neq y) , where 𝟙 ​ ( ⋅ ) 1 ⋅ \mathds{1}(\cdot) is the usual indicator function, we use ϵ 𝒟 0 − 1 ​ ( h ) subscript superscript italic-ϵ 0 1 𝒟 ℎ \epsilon^{\rm 0-1}_{\mathcal{D}}(h) to denote it is the 0-1 loss.
+
+ In domain generalization, we often have several source domains. For the ease of presentation, we only consider a single source domain in this section, and later extend to the general case in Section  5 . Given two domains, the source domain 𝒮 𝒮 \mathcal{S} and the target domain 𝒯 𝒯 \mathcal{T} , the task of domain generalization is to transfer a classifier h ℎ h that performs well on 𝒮 𝒮 \mathcal{S} to 𝒯 𝒯 \mathcal{T} . We ask: how much of the success of h ℎ h on 𝒮 𝒮 \mathcal{S} can be transferred to 𝒯 𝒯 \mathcal{T} ?
+
+ Note that in order to evaluate the transferability from 𝒮 𝒮 \mathcal{S} to 𝒯 𝒯 \mathcal{T} , we need information from the target domain, similar to the test phase in traditional supervised learning. We believe a good criterion of transferability should satisfy the following properties:
+
+ 1. 
+
+ Quantifiable: the notion should be quantifiable and can be computed in practice;
+
+ 2. 
+
+ Any near-optimal source classifier should be near-optimal on the target domain.
+
+ 3. 
+
+ If the two domains are similar, as measured by e.g., total variation, then they are transferable to each other, but the converse may not be true.
+
+ At first glance the second criterion above might seem too strong and restrictive. However, we argue that in the task of domain generalization, we only have labeled source data and there is no clue to distinguish a classifier from another if both of them perform equally well on the source domain. Based on the second property, we first propose the following definition of transferability:
+
+ Definition 1 ( transferability ) . 
+
+ 𝒮 𝒮 \mathcal{S} is ( δ 𝒮 , δ 𝒯 ) ℋ subscript subscript 𝛿 𝒮 subscript 𝛿 𝒯 ℋ (\delta_{\mathcal{S}},\delta_{\mathcal{T}})_{\mathcal{H}} -transferable to 𝒯 𝒯 \mathcal{T} if for δ 𝒮 > 0 subscript 𝛿 𝒮 0 \delta_{\mathcal{S}}>0 , there exists δ 𝒯 > 0 subscript 𝛿 𝒯 0 \delta_{\mathcal{T}}>0 such that argmin ( ϵ 𝒮 , δ 𝒮 ) ℋ ⊆ argmin ( ϵ 𝒯 , δ 𝒯 ) ℋ argmin subscript subscript italic-ϵ 𝒮 subscript 𝛿 𝒮 ℋ argmin subscript subscript italic-ϵ 𝒯 subscript 𝛿 𝒯 ℋ {\mathop{\mathrm{argmin}}}(\epsilon_{\mathcal{S}},\delta_{\mathcal{S}})_{\mathcal{H}}\subseteq{}{\mathop{\mathrm{argmin}}}(\epsilon_{\mathcal{T}},\delta_{\mathcal{T}})_{\mathcal{H}} , where: 
+
+ argmin ( ϵ 𝒟 , δ 𝒟 ) ℋ := { h ∈ ℋ : ϵ 𝒟 ​ ( h ) ≤ inf h ∈ ℋ ϵ 𝒟 ​ ( h ) + δ 𝒟 } . assign argmin subscript subscript italic-ϵ 𝒟 subscript 𝛿 𝒟 ℋ conditional-set ℎ ℋ subscript italic-ϵ 𝒟 ℎ subscript infimum ℎ ℋ subscript italic-ϵ 𝒟 ℎ subscript 𝛿 𝒟 \displaystyle{\mathop{\mathrm{argmin}}}(\epsilon_{\mathcal{D}},\delta_{\mathcal{D}})_{\mathcal{H}}:=\{h\in\mathcal{H}:\epsilon_{\mathcal{D}}(h)\leq\inf_{h\in\mathcal{H}}\epsilon_{\mathcal{D}}(h)+\delta_{\mathcal{D}}\}. 
+
+ In the literature the set argmin ( ϵ 𝒟 , δ 𝒟 ) ℋ argmin subscript subscript italic-ϵ 𝒟 subscript 𝛿 𝒟 ℋ {\mathop{\mathrm{argmin}}}(\epsilon_{\mathcal{D}},\delta_{\mathcal{D}})_{\mathcal{H}} is also known as a δ 𝒟 subscript 𝛿 𝒟 \delta_{\mathcal{D}} -minimal set [ 24 ] of ϵ 𝒟 subscript italic-ϵ 𝒟 \epsilon_{\mathcal{D}} , which represents the near-optimal set of classifiers. Note that the δ 𝛿 \delta -minimal set depends on the hypothesis class ℋ ℋ \mathcal{H} . Throughout the paper, we omit the subscript ℋ ℋ \mathcal{H} in the definition when there is no confusion. Def.  1 says that near-optimal source classifiers are also near-optimal target classifiers. Furthermore, it is easy to verify that our transferability is transitive: if 𝒮 𝒮 \mathcal{S} is ( δ 𝒮 , δ 𝒫 ) subscript 𝛿 𝒮 subscript 𝛿 𝒫 (\delta_{\mathcal{S}},\delta_{\mathcal{P}}) -transferable to 𝒫 𝒫 \mathcal{P} , and 𝒫 𝒫 \mathcal{P} is ( δ 𝒫 , δ 𝒯 ) subscript 𝛿 𝒫 subscript 𝛿 𝒯 (\delta_{\mathcal{P}},\delta_{\mathcal{T}}) -transferable to 𝒯 𝒯 \mathcal{T} , then 𝒮 𝒮 \mathcal{S} is ( δ 𝒮 , δ 𝒯 ) subscript 𝛿 𝒮 subscript 𝛿 𝒯 (\delta_{\mathcal{S}},\delta_{\mathcal{T}}) -transferable to 𝒯 𝒯 \mathcal{T} .
+
+ Next we define transfer measures, which we will show to be equivalent with Def.  1 in Prop.  5 .
+
+ Definition 2 ( quantifiable transfer measures ) . 
+
+ Given some Γ ⊆ ℋ Γ ℋ \Gamma\subseteq\mathcal{H} , ϵ 𝒮 ∗ := inf h ∈ Γ ϵ 𝒮 ​ ( h ) assign superscript subscript italic-ϵ 𝒮 subscript infimum ℎ Γ subscript italic-ϵ 𝒮 ℎ \epsilon_{\mathcal{S}}^{*}:=\inf_{h\in\Gamma}\epsilon_{\mathcal{S}}(h) and ϵ 𝒯 ∗ := inf h ∈ Γ ϵ 𝒯 ​ ( h ) assign superscript subscript italic-ϵ 𝒯 subscript infimum ℎ Γ subscript italic-ϵ 𝒯 ℎ \epsilon_{\mathcal{T}}^{*}:=\inf_{h\in\Gamma}\epsilon_{\mathcal{T}}(h) we define the one-sided transfer measure, symmetric transfer measure and the realizable transfer measure respectively as: 
+
+ 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) := sup h ∈ Γ ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ∗ − ( ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ∗ ) , assign subscript 𝚃 Γ conditional 𝒮 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒯 ℎ superscript subscript italic-ϵ 𝒯 subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T}):=\sup_{h\in\Gamma}\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{T}}^{*}-(\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{S}}^{*}), 
+
+ (2) 
+
+ 𝚃 Γ ​ ( 𝒮 , 𝒯 ) := max ⁡ { 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) , 𝚃 Γ ​ ( 𝒯 ∥ 𝒮 ) } = sup h ∈ Γ | ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ∗ − ( ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ∗ ) | , assign subscript 𝚃 Γ 𝒮 𝒯 subscript 𝚃 Γ conditional 𝒮 𝒯 subscript 𝚃 Γ conditional 𝒯 𝒮 subscript supremum ℎ Γ subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 subscript italic-ϵ 𝒯 ℎ superscript subscript italic-ϵ 𝒯 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T}):=\max\{\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T}),\mathtt{T}_{\Gamma}(\mathcal{T}\|\mathcal{S})\}=\sup_{h\in\Gamma}|\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{S}}^{*}-(\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{T}}^{*})|, 
+
+ (3) 
+
+ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) := sup h ∈ Γ | ϵ 𝒮 ​ ( h ) − ϵ 𝒯 ​ ( h ) | . assign subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ 𝒯 ℎ \displaystyle\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T}):=\sup_{h\in\Gamma}|\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{T}}(h)|. 
+
+ (4) 
+
+ The distinction between Γ Γ \Gamma and ℋ ℋ \mathcal{H} will become apparent in Prop.  5 .
+Note that the one-sided transfer measure is not symmetric. If we want the two domains 𝒮 𝒮 \mathcal{S} and 𝒯 𝒯 \mathcal{T} to be mutually transferable to each other, we can use the symmetric transfer measure. We call both quantities as transfer measures . Furthermore, the symmetric transfer measure reduces to ( 4 ) in the realizable case when ϵ 𝒮 ∗ = ϵ 𝒯 ∗ = 0 superscript subscript italic-ϵ 𝒮 superscript subscript italic-ϵ 𝒯 0 \epsilon_{\mathcal{S}}^{*}=\epsilon_{\mathcal{T}}^{*}=0 . In statistical learning theory, ϵ 𝒟 ​ ( h ) − ϵ 𝒟 ∗ subscript italic-ϵ 𝒟 ℎ superscript subscript italic-ϵ 𝒟 \epsilon_{\mathcal{D}}(h)-\epsilon_{\mathcal{D}}^{*} is often known as an excess risk [ 24 ] , which is the relative error compared to the optimal classifier. The transfer measures can thus be represented with the difference of excess risks. With Def.  2 , we can immediately obtain the following result that upper bounds the target error:
+
+ Proposition 3 ( target error bound ) . 
+
+ Given Γ ⊆ ℋ Γ ℋ \Gamma\subseteq\mathcal{H} , for any h ∈ Γ ℎ Γ h\in\Gamma , the target error is bounded by: 
+
+ ϵ 𝒯 ​ ( h ) ≤ ϵ 𝒮 ​ ( h ) + ϵ 𝒯 ∗ − ϵ 𝒮 ∗ + 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ ϵ 𝒮 ​ ( h ) + ϵ 𝒯 ∗ − ϵ 𝒮 ∗ + 𝚃 Γ ​ ( 𝒮 , 𝒯 ) . subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒯 superscript subscript italic-ϵ 𝒮 subscript 𝚃 Γ conditional 𝒮 𝒯 subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒯 superscript subscript italic-ϵ 𝒮 subscript 𝚃 Γ 𝒮 𝒯 \displaystyle\epsilon_{\mathcal{T}}(h)\leq\epsilon_{\mathcal{S}}(h)+\epsilon_{\mathcal{T}}^{*}-\epsilon_{\mathcal{S}}^{*}+\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\epsilon_{\mathcal{S}}(h)+\epsilon_{\mathcal{T}}^{*}-\epsilon_{\mathcal{S}}^{*}+\mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T}). 
+
+ (5) 
+
+ The first error bound of such type for a target domain uses ℋ ℋ \mathcal{H} -divergence [ 8 , 12 , 9 ] for binary classification (or more rigorously, the ℋ ​ Δ ​ ℋ ℋ Δ ℋ \mathcal{H}\Delta\mathcal{H} -divergence). The main difference between ours and ℋ ℋ \mathcal{H} -divergence is that ℋ ℋ \mathcal{H} -divergence only concerns about the marginal input distributions, whereas the transfer measures depend on the joint distributions over both the inputs and the labels. We note that Proposition  3 is general and works in the multi-class case as well. Moreover, even in the binary classification case we can prove that our 3 is tighter than ℋ ℋ \mathcal{H} -divergence (see 26 in the appendix).
+
+ In practice we may not know the optimal errors. In this case, we can use the realizable transfer measure to upper bound the symmetric transfer measure (note that ϵ 𝒮 ∗ superscript subscript italic-ϵ 𝒮 \epsilon_{\mathcal{S}}^{*} or ϵ 𝒯 ∗ superscript subscript italic-ϵ 𝒯 \epsilon_{\mathcal{T}}^{*} may not be zero):
+
+ Proposition 4 . 
+
+ For Γ ⊆ ℋ Γ ℋ \Gamma\subseteq\mathcal{H} and domains 𝒮 𝒮 \mathcal{S} , 𝒯 𝒯 \mathcal{T} we have: 𝚃 Γ ​ ( 𝒮 , 𝒯 ) ≤ 2 ​ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) subscript 𝚃 Γ 𝒮 𝒯 2 superscript subscript 𝚃 Γ 𝚛 𝒮 𝒯 \mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T})\leq 2\mathtt{T}_{\Gamma}^{\mathtt{r}}(\mathcal{S},\mathcal{T}) . 
+
+ Since Def.  1 essentially asks that the excess risks of approximately optimal classifiers on the source domain are comparable between the source and target domains, we can show that Def.  1 and Def.  2 are equivalent if Γ Γ \Gamma is a δ 𝛿 \delta -minimal set:
+
+ Proposition 5 ( equivalence between transferability and transfer measures ) . 
+
+ Let δ 𝒮 > 0 subscript 𝛿 𝒮 0 \delta_{\mathcal{S}}>0 and Γ = argmin ( ϵ 𝒮 , δ 𝒮 ) Γ argmin subscript italic-ϵ 𝒮 subscript 𝛿 𝒮 \Gamma=\mathop{\mathrm{argmin}}(\epsilon_{\mathcal{S}},\delta_{\mathcal{S}}) and suppose inf h ∈ Γ ϵ 𝒯 ​ ( h ) = inf h ∈ ℋ ϵ 𝒯 ​ ( h ) subscript infimum ℎ Γ subscript italic-ϵ 𝒯 ℎ subscript infimum ℎ ℋ subscript italic-ϵ 𝒯 ℎ \inf_{h\in\Gamma}\epsilon_{\mathcal{T}}(h)=\inf_{h\in\mathcal{H}}\epsilon_{\mathcal{T}}(h) . If 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ δ subscript 𝚃 Γ conditional 𝒮 𝒯 𝛿 \mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\delta or 𝚃 Γ ​ ( 𝒮 , 𝒯 ) ≤ δ subscript 𝚃 Γ 𝒮 𝒯 𝛿 \mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\delta , then 𝒮 𝒮 \mathcal{S} is ( δ 𝒮 , δ + δ 𝒮 ) subscript 𝛿 𝒮 𝛿 subscript 𝛿 𝒮 (\delta_{\mathcal{S}},\delta+\delta_{\mathcal{S}}) -transferable to 𝒯 𝒯 \mathcal{T} . Furthermore, if 𝒮 𝒮 \mathcal{S} is ( δ 𝒮 , δ 𝒯 ) subscript 𝛿 𝒮 subscript 𝛿 𝒯 (\delta_{\mathcal{S}},\delta_{\mathcal{T}}) -transferable to 𝒯 𝒯 \mathcal{T} , then 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ δ 𝒯 subscript 𝚃 Γ conditional 𝒮 𝒯 subscript 𝛿 𝒯 \mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\delta_{\mathcal{T}} and 𝚃 Γ ​ ( 𝒮 , 𝒯 ) ≤ max ⁡ { δ 𝒮 , δ 𝒯 } subscript 𝚃 Γ 𝒮 𝒯 subscript 𝛿 𝒮 subscript 𝛿 𝒯 \mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\max\{\delta_{\mathcal{S}},\delta_{\mathcal{T}}\} . 
+
+ In Prop.  5 , we do not require Γ = ℋ Γ ℋ \Gamma=\mathcal{H} since it is unnecessary to impose that all classifiers in ℋ ℋ \mathcal{H} have similar excess risks on source and target domains. Instead, we only constrain Γ Γ \Gamma to be a δ 𝛿 \delta -minimal set, i.e., Γ Γ \Gamma includes approximately optimal classifiers of 𝒮 𝒮 \mathcal{S} . See also 8 . An additional assumption is that Γ Γ \Gamma also includes the optimal classifier of 𝒯 𝒯 \mathcal{T} which can be ensured by controlling δ 𝒮 subscript 𝛿 𝒮 \delta_{\mathcal{S}} .
+
+ 2.1 Comparison with other discrepancy measures between domains
+
+ In this subsection, we compare the realizable transfer measure ( 4 ) with other discrepancy measures between domains and focus on the 0-1 loss ϵ 𝒟 0 − 1 subscript superscript italic-ϵ 0 1 𝒟 \epsilon^{\rm 0-1}_{\mathcal{D}} . We first note that 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 \mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T}) can be written as an integral probability metric (IPM) [ 46 , 36 ] . The l.h.s. of ( 4 ) can be written as:
+
+ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) := d ℱ Γ ​ ( 𝒮 , 𝒯 ) ,  where  ​ d ℱ ​ ( 𝒮 , 𝒯 ) = sup f ∈ ℱ | ∑ y ∫ f ​ ( x , y ) ​ ( p 𝒮 ​ ( x , y ) − p 𝒯 ​ ( x , y ) ) ​ 𝑑 x | , formulae-sequence assign subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 subscript 𝑑 subscript ℱ Γ 𝒮 𝒯  where  subscript 𝑑 ℱ 𝒮 𝒯 subscript supremum 𝑓 ℱ subscript 𝑦 𝑓 𝑥 𝑦 subscript 𝑝 𝒮 𝑥 𝑦 subscript 𝑝 𝒯 𝑥 𝑦 differential-d 𝑥 \displaystyle\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T}):=d_{\mathcal{F}_{\Gamma}}(\mathcal{S},\mathcal{T}),\mbox{ where }d_{\mathcal{F}}(\mathcal{S},\mathcal{T})=\sup_{f\in\mathcal{F}}\left|\sum_{y}\int f(x,y)(p_{\mathcal{S}}(x,y)-p_{\mathcal{T}}(x,y))dx\right|, 
+
+ (6) 
+
+ and ℱ Γ := { ( x , y ) ↦ 𝟙 ​ ( h ​ ( x ) ≠ y ) , h ∈ Γ } assign subscript ℱ Γ formulae-sequence maps-to 𝑥 𝑦 1 ℎ 𝑥 𝑦 ℎ Γ \mathcal{F}_{\rm\Gamma}:=\{(x,y)\mapsto\mathds{1}(h(x)\neq y),h\in\Gamma\} . Typical IPMs  [ 46 ] include MMD, Wasserstein distance, Dudley metric and the Kolmogorov–Smirnov distance (see Appendix B.2 for more details). However, ℱ Γ subscript ℱ Γ \mathcal{F}_{\Gamma} is fundamentally different from these IPMs since it relies on an underlying function class Γ Γ \Gamma . Our realizable transfer measure shares some similarity with Arora et al. [ 4 ] , where a changeable function class is used, but the exact choices of the function class are different.
+
+ Even though the transferability can be written in terms of IPM, it is in fact a pseudo-metric:
+
+ Proposition 6 ( pseudo-metric ) . 
+
+ For a general loss ϵ 𝒟 subscript italic-ϵ 𝒟 \epsilon_{\mathcal{D}} as in ( 1 ), 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 \mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T}) is a pseudo-metric, i.e., for any distributions 𝒮 , 𝒯 , 𝒫 𝒮 𝒯 𝒫 \mathcal{S},\mathcal{T},\mathcal{P} on the same underlying space, we have 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒮 ) = 0 subscript superscript 𝚃 𝚛 Γ 𝒮 𝒮 0 \mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{S})=0 , 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) = 𝒯 Γ 𝚛 ​ ( 𝒯 , 𝒮 ) subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 subscript superscript 𝒯 𝚛 Γ 𝒯 𝒮 \mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})=\mathcal{T}^{\mathtt{r}}_{\Gamma}(\mathcal{T},\mathcal{S}) (symmetry), and 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) ≤ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒫 ) + 𝚃 Γ 𝚛 ​ ( 𝒫 , 𝒯 ) subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 subscript superscript 𝚃 𝚛 Γ 𝒮 𝒫 subscript superscript 𝚃 𝚛 Γ 𝒫 𝒯 \mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{P})+\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{P},\mathcal{T}) (triangle inequality). 
+
+ However in general 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 \mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T}) is not a metric since 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) = 0 subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 0 \mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})=0 even if 𝒮 ≠ 𝒯 𝒮 𝒯 \mathcal{S}\neq\mathcal{T} . For instance, taking Γ = { h ∗ } Γ superscript ℎ \Gamma=\{h^{*}\} to be the optimal classifier on both 𝒮 𝒮 \mathcal{S} and 𝒯 𝒯 \mathcal{T} . we have 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) = 0 subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 0 \mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})=0 , but 𝒮 𝒮 \mathcal{S} and 𝒯 𝒯 \mathcal{T} could differ a lot (see Figure 2 ). In the next result we discuss the connection between realizable transfer measures and total variation (c.f.  Section   B.2 ).
+
+ Proposition 7 ( equivalence with total variation ) . 
+
+ For binary classification with labels { − 1 , 1 } 1 1 \{-1,1\} , given the 0-1 loss ϵ 𝒟 = ϵ 𝒟 0 − 1 subscript italic-ϵ 𝒟 superscript subscript italic-ϵ 𝒟 0 1 \epsilon_{\mathcal{D}}=\epsilon_{\mathcal{D}}^{\rm 0-1} , we have 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) ≤ d TV ​ ( 𝒮 , 𝒯 ) subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 subscript 𝑑 TV 𝒮 𝒯 \mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})\leq d_{\rm TV}(\mathcal{S},\mathcal{T}) for domains 𝒮 , 𝒯 𝒮 𝒯 \mathcal{S},\mathcal{T} and any Γ ⊆ ℋ Γ ℋ \Gamma\subseteq\mathcal{H} . Denote ℋ t subscript ℋ 𝑡 \mathcal{H}_{t} to be the set of all binary classifiers. Then we have d TV ​ ( 𝒮 , 𝒯 ) ≤ 4 ​ 𝚃 ℋ t 𝚛 ​ ( 𝒮 , 𝒯 ) subscript 𝑑 TV 𝒮 𝒯 4 superscript subscript 𝚃 subscript ℋ 𝑡 𝚛 𝒮 𝒯 d_{\rm TV}(\mathcal{S},\mathcal{T})\leq 4\mathtt{T}_{\mathcal{H}_{t}}^{\mathtt{r}}(\mathcal{S},\mathcal{T}) . 
+
+ Prop.  7 tells us that transfer measures (see also Prop.  4 ) are no stronger than total variation, and in the realizable case, ( 3 ) is equivalent to the similarity of domains (as measured by total variation) if Γ Γ \Gamma is unconstrained. We can moreover show that transfer measures are strictly weaker, if we choose Γ Γ \Gamma to be some δ 𝛿 \delta -minimal set:
+
+ Figure 2: Visualization of Example 8 . Source domain : P 𝒮 ​ ( Y = 1 , − 1 ≤ X < 0 ) = 0.1 subscript 𝑃 𝒮 formulae-sequence 𝑌 1 1 𝑋 0 0.1 P_{\mathcal{S}}(Y=1,-1\leq X<0)=0.1 , P 𝒮 ​ ( Y = − 1 , 0 ≤ X < 1 ) = 0.9 subscript 𝑃 𝒮 formulae-sequence 𝑌 1 0 𝑋 1 0.9 P_{\mathcal{S}}(Y=-1,0\leq X<1)=0.9 . Target domain : P 𝒯 ​ ( Y = 1 , − 1 ≤ X < 0 ) = 0.9 subscript 𝑃 𝒯 formulae-sequence 𝑌 1 1 𝑋 0 0.9 P_{\mathcal{T}}(Y=1,-1\leq X<0)=0.9 , P 𝒯 ​ ( Y = − 1 , 0 ≤ X < 1 ) = 0.1 subscript 𝑃 𝒯 formulae-sequence 𝑌 1 0 𝑋 1 0.1 P_{\mathcal{T}}(Y=-1,0\leq X<1)=0.1 . The dark and light colors show the intensity of the probability mass. The vertical axis denotes whether it is the target or source domain (above or below x 𝑥 x -axis). 
+
+ Example 8 ( very dissimilar joint distributions but transferable ) . 
+
+ We study the distributions described in Figure 2 . The joint distributions are very dissimilar, i.e., for any X , Y 𝑋 𝑌 X,Y in the domain, | p 𝒮 ​ ( X , Y ) − p 𝒯 ​ ( X , Y ) | = 0.8 subscript 𝑝 𝒮 𝑋 𝑌 subscript 𝑝 𝒯 𝑋 𝑌 0.8 |p_{\mathcal{S}}(X,Y)-p_{\mathcal{T}}(X,Y)|=0.8 . Define 
+
+ h ρ ​ ( X ) = { 1  if  − 1 ≤ X < ρ − 1  if  ​ ρ ≤ X < 1 . subscript ℎ 𝜌 𝑋 cases 1  if  1 𝑋 𝜌 1  if  𝜌 𝑋 1 \displaystyle h_{\rho}(X)=\begin{cases}1&\textrm{ if }-1\leq X<\rho\\
+-1&\textrm{ if }\rho\leq X<1\end{cases}. 
+
+ (7) 
+
+ We choose the hypothesis class ℋ = { h ρ , ρ ∈ [ − 1 , 1 ] } ℋ subscript ℎ 𝜌 𝜌 1 1 \mathcal{H}=\{h_{\rho},\,\rho\in[-1,1]\} and Γ = { h ρ , | ρ | ≤ δ / 0.8 } Γ subscript ℎ 𝜌 𝜌 𝛿 0.8 \Gamma=\{h_{\rho},|\rho|\leq\delta/0.8\} (for small δ 𝛿 \delta , say δ < 0.01 𝛿 0.01 \delta<0.01 ) to be some neighborhood of the optimal source classifier h ∗ = h 0 superscript ℎ subscript ℎ 0 h^{*}=h_{0} .
+Then 𝚃 Γ ​ ( 𝒮 , 𝒯 ) = sup h ∈ Γ | ϵ 𝒮 ​ ( h ) − ϵ 𝒯 ​ ( h ) | = δ subscript 𝚃 Γ 𝒮 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ 𝒯 ℎ 𝛿 \mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T})=\sup_{h\in\Gamma}|\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{T}}(h)|=\delta , and 𝒮 𝒮 \mathcal{S} is ( δ 𝒮 , δ + δ 𝒮 ) subscript 𝛿 𝒮 𝛿 subscript 𝛿 𝒮 (\delta_{\mathcal{S}},\delta+\delta_{\mathcal{S}}) -transferable to 𝒯 𝒯 \mathcal{T} on Γ Γ \Gamma for any δ 𝒮 > 0 subscript 𝛿 𝒮 0 \delta_{\mathcal{S}}>0 according to Prop.  5 . Note that ϵ 𝒮 ∗ = ϵ 𝒯 ∗ = 0 superscript subscript italic-ϵ 𝒮 superscript subscript italic-ϵ 𝒯 0 \epsilon_{\mathcal{S}}^{*}=\epsilon_{\mathcal{T}}^{*}=0 .
+
+ 3 Computing Transferability
+
+ In the last section we proposed a new concept called transferability. However, although Def.  1 provides a theoretically sound result for transferability, it is hard to verify it in practice, since we cannot exhaust all approximately good classifiers, especially for rich models such as deep neural networks. Nevertheless, Prop.  3 and Prop.  5 provide a framework to compute transferability through transfer measures, despite their simplicity. In this section we discuss how to compute these quantities by making necessary approximations based on transfer measures. There are two difficulties we need to overcome:
+ (1) In practice we only have finite samples drawn from true distributions;
+ (2) We need a surrogate loss such as cross entropy for training and the 0-1 loss for evaluation.
+In § 3.1 we show that our transfer measures can be estimated with enough samples, and in § 3.2 we discuss transferability with a surrogate loss. These results will be used in our algorithms in the next section.
+
+ 3.1 Estimation of transferability
+
+ We show how to estimate the transfer measure 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) subscript 𝚃 Γ conditional 𝒮 𝒯 \mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T}) from finite samples. Other versions of transfer measures in Def.  1 follow analogously (see Appendix A for more details).
+
+ Lemma 9 ( reduction of estimation error ) . 
+
+ Given general loss ϵ 𝒟 subscript italic-ϵ 𝒟 \epsilon_{\mathcal{D}} as in ( 1 ), suppose 𝒮 ^ ^ 𝒮 \widehat{\mathcal{S}} and 𝒯 ^ ^ 𝒯 \widehat{\mathcal{T}} are i.i.d. sample distributions drawn from distributions of 𝒮 𝒮 \mathcal{S} and 𝒯 𝒯 \mathcal{T} , then for any Γ ⊆ ℋ Γ ℋ \Gamma\subseteq\mathcal{H} we have: 
+
+ 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ ∥ 𝒯 ^ ) + 2 ​ e ​ s ​ t Γ ​ ( 𝒮 ) + 2 ​ e ​ s ​ t Γ ​ ( 𝒯 ) , subscript 𝚃 Γ conditional 𝒮 𝒯 subscript 𝚃 Γ conditional ^ 𝒮 ^ 𝒯 2 e s subscript t Γ 𝒮 2 e s subscript t Γ 𝒯 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}}\|\widehat{\mathcal{T}})+2{\rm est}_{\Gamma}(\mathcal{S})+2{\rm est}_{\Gamma}(\mathcal{T}), 
+
+ with the estimation errors est Γ ​ ( 𝒮 ) = sup h ∈ Γ | ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ^ ​ ( h ) | , est Γ ​ ( 𝒯 ) = sup h ∈ Γ | ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ^ ​ ( h ) | . formulae-sequence subscript est Γ 𝒮 subscript supremum ℎ Γ subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ ^ 𝒮 ℎ subscript est Γ 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ ^ 𝒯 ℎ {\rm est}_{\Gamma}(\mathcal{S})=\sup_{h\in\Gamma}|\epsilon_{\mathcal{S}}(h)-\epsilon_{\widehat{\mathcal{S}}}(h)|,\,{\rm est}_{\Gamma}(\mathcal{T})=\sup_{h\in\Gamma}|\epsilon_{\mathcal{T}}(h)-\epsilon_{\widehat{\mathcal{T}}}(h)|. 
+
+ This lemma tells us that estimating transferability is no harder than computing the estimation errors of both domains. If the function class Γ Γ \Gamma has uniform convergence property [ 44 ] , then we can guarantee efficient estimation of transferability. We first bound the sample complexity through Rademacher complexity, which is a standard tool in bounding estimation errors [ 5 ] :
+
+ Theorem 10 ( estimation error with Rademacher complexity ) . 
+
+ Given the 0-1 loss ϵ 𝒟 = ϵ 𝒟 0 − 1 subscript italic-ϵ 𝒟 superscript subscript italic-ϵ 𝒟 0 1 \epsilon_{\mathcal{D}}=\epsilon_{\mathcal{D}}^{\rm 0-1} , suppose 𝒮 ^ ^ 𝒮 \widehat{\mathcal{S}} and 𝒯 ^ ^ 𝒯 \widehat{\mathcal{T}} are sample sets with m 𝑚 m and k 𝑘 k samples drawn i.i.d. from distributions 𝒮 𝒮 \mathcal{S} and 𝒯 𝒯 \mathcal{T} , respectively. For any Γ ⊆ ℋ Γ ℋ \Gamma\subseteq\mathcal{H} the following holds with probability 1 − δ 1 𝛿 1-\delta : 
+
+ 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ ∥ 𝒯 ^ ) + 4 ​ ℜ m ​ ( ℱ Γ ) + 4 ​ ℜ k ​ ( ℱ Γ ) + 2 ​ log ⁡ ( 4 / δ ) 2 ​ m + 2 ​ log ⁡ ( 4 / δ ) 2 ​ k , subscript 𝚃 Γ conditional 𝒮 𝒯 subscript 𝚃 Γ conditional ^ 𝒮 ^ 𝒯 4 subscript ℜ 𝑚 subscript ℱ Γ 4 subscript ℜ 𝑘 subscript ℱ Γ 2 4 𝛿 2 𝑚 2 4 𝛿 2 𝑘 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}}\|\widehat{\mathcal{T}})+4\mathfrak{R}_{m}(\mathcal{F}_{\Gamma})+4\mathfrak{R}_{k}(\mathcal{F}_{\Gamma})+2\sqrt{\frac{\log(4/\delta)}{2m}}+2\sqrt{\frac{\log(4/\delta)}{2k}}, 
+
+ where ℱ Γ := { ( x , y ) ↦ 𝟙 ​ ( h ​ ( x ) ≠ y ) , h ∈ Γ } assign subscript ℱ Γ formulae-sequence maps-to 𝑥 𝑦 1 ℎ 𝑥 𝑦 ℎ Γ \mathcal{F}_{\Gamma}:=\{(x,y)\mapsto\mathds{1}(h(x)\neq y),\,h\in\Gamma\} . If furthermore, Γ Γ \Gamma is a set of binary classifiers with labels { − 1 , 1 } 1 1 \{-1,1\} , then 2 ​ ℜ m ​ ( ℱ Γ ) = ℜ m ​ ( Γ ) ,  2 ​ ℜ k ​ ( ℱ Γ ) = ℜ k ​ ( Γ ) formulae-sequence 2 subscript ℜ 𝑚 subscript ℱ Γ subscript ℜ 𝑚 Γ 2 subscript ℜ 𝑘 subscript ℱ Γ subscript ℜ 𝑘 Γ 2\mathfrak{R}_{m}(\mathcal{F}_{\Gamma})=\mathfrak{R}_{m}(\Gamma),\,2\mathfrak{R}_{k}(\mathcal{F}_{\Gamma})=\mathfrak{R}_{k}(\Gamma) . 
+
+ We also provide estimation error results using Vapnik–Chervonenkis (VC) dimension and Natarajan dimension in Appendix  B.3 . It is worth mentioning that the VC dimension of piecewise-polynomial neural networks has been upper bounded in Bartlett et al. [ 7 ] . Since transfer measures can be estimated, in later sections we do not distinguish the sample sets 𝒮 ^ , 𝒯 ^ ^ 𝒮 ^ 𝒯 \widehat{\mathcal{S}},\widehat{\mathcal{T}} and the underlying distributions 𝒮 , 𝒯 𝒮 𝒯 \mathcal{S},\mathcal{T} .
+
+ 3.2 Transferability with a surrogate loss
+
+ Due to the intractability of minimizing the 0-1 loss, we need to use a surrogate loss  [ 6 ] for training in practice. In this section, we discuss this nuance w.r.t. transferability. We will focus on the most commonly used surrogate loss, cross entropy (CE), although some of the results can be easily adapted to other loss functions. To distinguish a surrogate loss from the 0-1 loss, we use ϵ 𝒟 subscript italic-ϵ 𝒟 \epsilon_{\mathcal{D}} from now on for a surrogate loss and ϵ 𝒟 0 − 1 superscript subscript italic-ϵ 𝒟 0 1 \epsilon_{\mathcal{D}}^{\rm 0-1} for the 0-1 loss. One of the difficulties is the non-equivalence between δ 𝛿 \delta -minimal sets w.r.t. the 0-1 loss and a surrogate loss, i.e.  argmin ( ϵ 𝒟 , δ 𝒟 ) argmin subscript italic-ϵ 𝒟 subscript 𝛿 𝒟 \mathop{\mathrm{argmin}}(\epsilon_{\mathcal{D}},\delta_{\mathcal{D}}) might be quite different from argmin ( ϵ 𝒟 0 − 1 , δ 𝒟 ) argmin superscript subscript italic-ϵ 𝒟 0 1 subscript 𝛿 𝒟 \mathop{\mathrm{argmin}}(\epsilon_{\mathcal{D}}^{\rm 0-1},\delta_{\mathcal{D}}) .
+Moreover, it is not practical to find all elements in argmin ( ϵ 𝒟 0 − 1 , δ 𝒟 ) argmin superscript subscript italic-ϵ 𝒟 0 1 subscript 𝛿 𝒟 \mathop{\mathrm{argmin}}(\epsilon_{\mathcal{D}}^{\rm 0-1},\delta_{\mathcal{D}}) since the loss is nonconvex and nonsmooth. In light of these difficulties, we propose a more practical notion of transferability based on surrogate loss ϵ 𝒟 subscript italic-ϵ 𝒟 \epsilon_{\mathcal{D}} :
+
+ Proposition 11 ( transfer measure with a surrogate loss ) . 
+
+ Given surrogate loss ϵ 𝒟 ≥ ϵ 𝒟 0 − 1 subscript italic-ϵ 𝒟 superscript subscript italic-ϵ 𝒟 0 1 \epsilon_{\mathcal{D}}\geq\epsilon_{\mathcal{D}}^{0-1} on a general domain 𝒟 𝒟 \mathcal{D} . Suppose Γ = argmin ( ϵ 𝒮 , δ 𝒮 ) Γ argmin subscript italic-ϵ 𝒮 subscript 𝛿 𝒮 \Gamma=\mathop{\mathrm{argmin}}(\epsilon_{\mathcal{S}},\delta_{\mathcal{S}}) and denote ϵ 𝒯 ∗ = inf h ∈ Γ ϵ 𝒯 ​ ( h ) superscript subscript italic-ϵ 𝒯 subscript infimum ℎ Γ subscript italic-ϵ 𝒯 ℎ \epsilon_{\mathcal{T}}^{*}=\inf_{h\in\Gamma}\epsilon_{\mathcal{T}}(h) , ϵ 𝒮 ∗ = inf h ∈ Γ ϵ 𝒮 ​ ( h ) superscript subscript italic-ϵ 𝒮 subscript infimum ℎ Γ subscript italic-ϵ 𝒮 ℎ \epsilon_{\mathcal{S}}^{*}=\inf_{h\in\Gamma}\epsilon_{\mathcal{S}}(h) , ( ϵ 𝒯 0 − 1 ) ∗ = inf h ∈ ℋ ϵ 𝒯 0 − 1 ​ ( h ) superscript superscript subscript italic-ϵ 𝒯 0 1 subscript infimum ℎ ℋ superscript subscript italic-ϵ 𝒯 0 1 ℎ (\epsilon_{\mathcal{T}}^{\rm 0-1})^{*}=\inf_{h\in\mathcal{H}}\epsilon_{\mathcal{T}}^{\rm 0-1}(h) . If the following holds: 
+
+ 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) = sup h ∈ Γ ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ∗ − ( ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ∗ ) ≤ δ , subscript 𝚃 Γ conditional 𝒮 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒯 ℎ superscript subscript italic-ϵ 𝒯 subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 𝛿 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})=\sup_{h\in\Gamma}\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{T}}^{*}-(\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{S}}^{*})\leq\delta, 
+
+ (8) 
+
+ then we have argmin ( ϵ 𝒮 , δ 𝒮 ) ⊆ argmin ( ϵ 𝒯 0 − 1 , δ + δ 𝒮 + ϵ 𝒯 ∗ − ( ϵ 𝒯 0 − 1 ) ∗ ) . argmin subscript italic-ϵ 𝒮 subscript 𝛿 𝒮 argmin subscript superscript italic-ϵ 0 1 𝒯 𝛿 subscript 𝛿 𝒮 superscript subscript italic-ϵ 𝒯 superscript superscript subscript italic-ϵ 𝒯 0 1 {\mathop{\mathrm{argmin}}}(\epsilon_{\mathcal{S}},\delta_{\mathcal{S}})\subseteq{}{\mathop{\mathrm{argmin}}}(\epsilon^{\rm 0-1}_{\mathcal{T}},\delta+\delta_{\mathcal{S}}+\epsilon_{\mathcal{T}}^{*}-(\epsilon_{\mathcal{T}}^{\rm 0-1})^{*}). 
+
+ This proposition implies that if the transfer measure is small, then a near-optimal classifier of the surrogate loss in the source domain would be near-optimal in the target domain for the 0-1 loss. It also gives us a practical framework to guarantee transferability, which we will discuss in more depth in Section 4 . Assume ϵ 𝒟 : ℋ → ℝ : subscript italic-ϵ 𝒟 → ℋ ℝ \epsilon_{\mathcal{D}}:\mathcal{H}\to\mathbb{R} to be Lipschitz continuous and strongly convex, which is satisfied for the cross entropy loss (see Section   B.4 ). We are able to translate the δ 𝛿 \delta -minimal set to L p subscript 𝐿 𝑝 L_{p} balls in the function space:
+
+ C 1 ​ ‖ h − h ∗ ‖ 2 , 𝒟 ≤ ϵ 𝒟 ​ ( h ) − ϵ 𝒟 ​ ( h ∗ ) ≤ C 2 ​ ‖ h − h ∗ ‖ 1 , 𝒟 , subscript 𝐶 1 subscript norm ℎ superscript ℎ 2 𝒟 subscript italic-ϵ 𝒟 ℎ subscript italic-ϵ 𝒟 superscript ℎ subscript 𝐶 2 subscript norm ℎ superscript ℎ 1 𝒟 \displaystyle C_{1}\|h-h^{*}\|_{2,\mathcal{D}}\leq\epsilon_{\mathcal{D}}(h)-\epsilon_{\mathcal{D}}(h^{*})\leq C_{2}\|h-h^{*}\|_{1,\mathcal{D}}, 
+
+ (9) 
+
+ where C 1 subscript 𝐶 1 C_{1} and C 2 subscript 𝐶 2 C_{2} are absolute constants and h ∗ superscript ℎ h^{*} is an optimal classifier. The function norms ∥ ⋅ ∥ 1 , 𝒟 \|\cdot\|_{1,\mathcal{D}} and ∥ ⋅ ∥ 2 , 𝒟 \|\cdot\|_{2,\mathcal{D}} are the usual L p subscript 𝐿 𝑝 L_{p} norms over distribution 𝒟 𝒟 \mathcal{D} . Since the classifier h = q ​ ( θ , ⋅ ) ℎ 𝑞 𝜃 ⋅ h=q(\theta,\cdot) is usually parameterized with, say a neural network, we further upper bound the function norms by the distance of parameters, that is, for 1 ≤ p < ∞ 1 𝑝 1\leq p<\infty , h = q ​ ( θ , ⋅ ) ℎ 𝑞 𝜃 ⋅ h=q(\theta,\cdot) and h ′ = q ​ ( θ ′ , ⋅ ) superscript ℎ ′ 𝑞 superscript 𝜃 ′ ⋅ h^{\prime}=q(\theta^{\prime},\cdot) , we have ‖ h − h ′ ‖ p , 𝒟 ≤ L ​ ‖ θ − θ ′ ‖ 2 , subscript norm ℎ superscript ℎ ′ 𝑝 𝒟 𝐿 subscript norm 𝜃 superscript 𝜃 ′ 2 \|h-h^{\prime}\|_{p,\mathcal{D}}\leq L\|\theta-\theta^{\prime}\|_{2}, 
+with L 𝐿 L some Lipschitz constant of q 𝑞 q ( Section   B.4 ). Combined with ( 9 ), we obtain:
+
+ ϵ 𝒟 ​ ( h ) − ϵ 𝒟 ​ ( h ′ ) ≤ L ​ C 2 ​ ‖ θ − θ ′ ‖ 2 . subscript italic-ϵ 𝒟 ℎ subscript italic-ϵ 𝒟 superscript ℎ ′ 𝐿 subscript 𝐶 2 subscript norm 𝜃 superscript 𝜃 ′ 2 \displaystyle\epsilon_{\mathcal{D}}(h)-\epsilon_{\mathcal{D}}(h^{\prime})\leq LC_{2}\|\theta-\theta^{\prime}\|_{2}. 
+
+ (10) 
+
+ In other words, if the parameters are close enough, then the losses should not differ too much. We denote ∥ ⋅ ∥ 2 \|\cdot\|_{2} as the Euclidean norm, and for later convenience we will omit the subscript in ∥ ⋅ ∥ 2 \|\cdot\|_{2} .
+
+ 4 Algorithms for Evaluating and Improving Transferability
+
+ The notion of transferability is defined w.r.t. domains, hence by learning feature embeddings that induce certain feature distributions, one can aim to improve transferability of two given domains. In this section we design algorithms to evaluate and improve transferability by learning such transformations. To start with, let g : 𝒳 → 𝒵 : 𝑔 → 𝒳 𝒵 g:\mathcal{X}\to\mathcal{Z} be a feature embedding (a.k.a. featurizer), where 𝒵 𝒵 \mathcal{Z} is understood to be a feature space. By a joint distribution 𝒟 g superscript 𝒟 𝑔 \mathcal{D}^{g} (or 𝒮 g superscript 𝒮 𝑔 \mathcal{S}^{g} , 𝒯 g superscript 𝒯 𝑔 \mathcal{T}^{g} ) we mean a distribution on g ​ ( 𝒳 ) × 𝒴 𝑔 𝒳 𝒴 g(\mathcal{X})\times\mathcal{Y} . Formally, we are dealing with push-forwards of distributions:
+
+ 𝒮 g := ( g , id ) ​ # ​ 𝒮 , 𝒯 g := ( g , id ) ​ # ​ 𝒯 , formulae-sequence assign superscript 𝒮 𝑔 𝑔 id # 𝒮 assign superscript 𝒯 𝑔 𝑔 id # 𝒯 \displaystyle\mathcal{S}^{g}:=(g,\mathop{\mathrm{id}})\#\mathcal{S},\,\mathcal{T}^{g}:=(g,\mathop{\mathrm{id}})\#\mathcal{T}, 
+
+ (11) 
+
+ where ( g , id ) : ( x , y ) ↦ ( g ​ ( x ) , y ) : 𝑔 id maps-to 𝑥 𝑦 𝑔 𝑥 𝑦 (g,\mathop{\mathrm{id}}):(x,y)\mapsto(g(x),y) is a function on 𝒳 × 𝒴 𝒳 𝒴 \mathcal{X}\times\mathcal{Y} . 𝒮 𝒮 \mathcal{S} and 𝒯 𝒯 \mathcal{T} here are joint distributions on 𝒳 × 𝒴 𝒳 𝒴 \mathcal{X}\times\mathcal{Y} , and here we specify 𝒳 𝒳 \mathcal{X} to be the space of the original signal such as an image. Since 𝒮 𝒮 \mathcal{S} and 𝒯 𝒯 \mathcal{T} cannot be changed, what we are evaluating here is the feature embedding g 𝑔 g .
+The key quantity is transfer measures as in ( 8 ):
+
+ 𝚃 Γ ​ ( 𝒮 g ∥ 𝒯 g ) = sup h ∈ Γ ϵ 𝒯 g ​ ( h ) − ϵ 𝒯 g ∗ − ( ϵ 𝒮 g ​ ( h ) − ϵ 𝒮 g ∗ ) , Γ = argmin ( ϵ 𝒮 g , δ 𝒮 g ) . formulae-sequence subscript 𝚃 Γ conditional superscript 𝒮 𝑔 superscript 𝒯 𝑔 subscript supremum ℎ Γ subscript italic-ϵ superscript 𝒯 𝑔 ℎ superscript subscript italic-ϵ superscript 𝒯 𝑔 subscript italic-ϵ superscript 𝒮 𝑔 ℎ superscript subscript italic-ϵ superscript 𝒮 𝑔 Γ argmin subscript italic-ϵ superscript 𝒮 𝑔 subscript 𝛿 superscript 𝒮 𝑔 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S}^{g}\|\mathcal{T}^{g})=\sup_{h\in\Gamma}\epsilon_{\mathcal{T}^{g}}(h)-\epsilon_{\mathcal{T}^{g}}^{*}-(\epsilon_{\mathcal{S}^{g}}(h)-\epsilon_{\mathcal{S}^{g}}^{*}),\quad\Gamma=\mathop{\mathrm{argmin}}(\epsilon_{\mathcal{S}^{g}},\delta_{\mathcal{S}^{g}}). 
+
+ (12) 
+
+ Although Γ Γ \Gamma is hard to compute, we can use ( 10 ) to obtain a lower bound of ( 12 ). That is, given a parametrization of the classifier h = q ​ ( θ , ⋅ ) ℎ 𝑞 𝜃 ⋅ h=q(\theta,\cdot) and the optimal classifier h ∗ = q ​ ( θ ∗ , ⋅ ) superscript ℎ 𝑞 superscript 𝜃 ⋅ h^{*}=q(\theta^{*},\cdot) , we have:
+
+ 𝚃 Γ ​ ( 𝒮 g ∥ 𝒯 g ) subscript 𝚃 Γ conditional superscript 𝒮 𝑔 superscript 𝒯 𝑔 \displaystyle\small\mathtt{T}_{\Gamma}(\mathcal{S}^{g}\|\mathcal{T}^{g}) 
+ ≥ sup ‖ θ − θ ∗ ‖ ≤ δ ϵ 𝒯 g ​ ( h ) − ϵ 𝒮 g ​ ( h ) − ϵ 𝒯 g ∗ + ϵ 𝒮 g ∗ absent subscript supremum norm 𝜃 superscript 𝜃 𝛿 subscript italic-ϵ superscript 𝒯 𝑔 ℎ subscript italic-ϵ superscript 𝒮 𝑔 ℎ superscript subscript italic-ϵ superscript 𝒯 𝑔 superscript subscript italic-ϵ superscript 𝒮 𝑔 \displaystyle\geq\sup_{\|\theta-\theta^{*}\|\leq\delta}\epsilon_{\mathcal{T}^{g}}(h)-\epsilon_{\mathcal{S}^{g}}(h)-\epsilon_{\mathcal{T}^{g}}^{*}+\epsilon_{\mathcal{S}^{g}}^{*} 
+
+ ≥ sup ‖ θ − θ ∗ ‖ ≤ δ ϵ 𝒯 g ​ ( h ) − ϵ 𝒮 g ​ ( h ) − ϵ 𝒯 g ​ ( h ∗ ^ ) absent subscript supremum norm 𝜃 superscript 𝜃 𝛿 subscript italic-ϵ superscript 𝒯 𝑔 ℎ subscript italic-ϵ superscript 𝒮 𝑔 ℎ subscript italic-ϵ superscript 𝒯 𝑔 ^ superscript ℎ \displaystyle\geq\sup_{\|\theta-{\theta^{*}}\|\leq\delta}\epsilon_{\mathcal{T}^{g}}(h)-\epsilon_{\mathcal{S}^{g}}(h)-\epsilon_{\mathcal{T}^{g}}(\widehat{h^{*}}) 
+
+ ≈ sup ‖ θ − θ ∗ ^ ‖ ≤ δ ϵ 𝒯 g ​ ( h ) − ϵ 𝒮 g ​ ( h ) − ϵ 𝒯 g ​ ( h ∗ ^ ) absent subscript supremum norm 𝜃 ^ superscript 𝜃 𝛿 subscript italic-ϵ superscript 𝒯 𝑔 ℎ subscript italic-ϵ superscript 𝒮 𝑔 ℎ subscript italic-ϵ superscript 𝒯 𝑔 ^ superscript ℎ \displaystyle\approx\sup_{\|\theta-\widehat{\theta^{*}}\|\leq\delta}\epsilon_{\mathcal{T}^{g}}(h)-\epsilon_{\mathcal{S}^{g}}(h)-\epsilon_{\mathcal{T}^{g}}(\widehat{h^{*}}) 
+
+ (13) 
+
+ where δ > 0 𝛿 0 \delta>0 depends on Γ Γ \Gamma and the constant in ( 10 ). In the second and the third lines, we approximated the optimal errors ϵ 𝒯 g ∗ superscript subscript italic-ϵ superscript 𝒯 𝑔 \epsilon_{\mathcal{T}^{g}}^{*} and ϵ 𝒮 g ∗ superscript subscript italic-ϵ superscript 𝒮 𝑔 \epsilon_{\mathcal{S}^{g}}^{*} with 0 ≤ ϵ 𝒮 g ∗ ≤ ϵ 𝒮 g ​ ( h ∗ ^ ) ,  0 ≤ ϵ 𝒯 g ∗ ≤ ϵ 𝒯 g ​ ( h ∗ ^ ) formulae-sequence 0 superscript subscript italic-ϵ superscript 𝒮 𝑔 subscript italic-ϵ superscript 𝒮 𝑔 ^ superscript ℎ  0 superscript subscript italic-ϵ superscript 𝒯 𝑔 subscript italic-ϵ superscript 𝒯 𝑔 ^ superscript ℎ 0\leq\epsilon_{\mathcal{S}^{g}}^{*}\leq\epsilon_{\mathcal{S}^{g}}(\widehat{h^{*}}),\,0\leq\epsilon_{\mathcal{T}^{g}}^{*}\leq\epsilon_{\mathcal{T}^{g}}(\widehat{h^{*}}) , and we use the learned classifier h ∗ ^ = q ​ ( θ ∗ ^ , ⋅ ) ^ superscript ℎ 𝑞 ^ superscript 𝜃 ⋅ \widehat{h^{*}}=q(\widehat{\theta^{*}},\cdot) as a surrogate for the optimal classifier. As a result, if the r.h.s. of ( 4 ) is large, then 𝒮 g superscript 𝒮 𝑔 \mathcal{S}^{g} is not quite transferable to 𝒯 g superscript 𝒯 𝑔 \mathcal{T}^{g} .
+
+ Input: learned feature embedding g 𝑔 g , learned classifier h ∗ ^ = q ​ ( θ ∗ ^ , ⋅ ) ^ superscript ℎ 𝑞 ^ superscript 𝜃 ⋅ \widehat{h^{*}}=q(\widehat{\theta^{*}},\cdot) , target sample training set 𝒯 = 𝒮 0 𝒯 subscript 𝒮 0 \mathcal{T}=\mathcal{S}_{0} , sample training sets 𝒮 1 subscript 𝒮 1 \mathcal{S}_{1} , …, 𝒮 n subscript 𝒮 𝑛 \mathcal{S}_{n} , ascent optimizer, minimal errors ϵ 𝒮 i ∗ ≈ ϵ 𝒮 i ​ ( h ∗ ^ ) superscript subscript italic-ϵ subscript 𝒮 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ^ superscript ℎ \epsilon_{\mathcal{S}_{i}}^{*}\approx\epsilon_{\mathcal{S}_{i}}(\widehat{h^{*}}) , adversarial radius δ 𝛿 \delta 
+
+ Initialize: a classifier h = q ​ ( θ , ⋅ ) ℎ 𝑞 𝜃 ⋅ h=q(\theta,\cdot) and θ = θ ∗ ^ 𝜃 ^ superscript 𝜃 \theta=\widehat{\theta^{*}} , gap = − ∞ absent =-\infty 
+
+ for   t 𝑡 t in 1 ​ … ​ T 1 … 𝑇 1\dots T   do 
+
+Find max i ⁡ ϵ 𝒮 i ​ ( h ∘ g ) subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 \max_{i}\epsilon_{\mathcal{S}_{i}}(h\circ g) and min i ⁡ ϵ 𝒮 i ​ ( h ∘ g ) subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 \min_{i}\epsilon_{\mathcal{S}_{i}}(h\circ g) 
+and corresponding indices j 𝑗 j and k 𝑘 k 
+
+Run an ascent optimizer on h ℎ h to maximize gap 0 = ϵ 𝒮 j ​ ( h ∘ g ) − ϵ 𝒮 k ​ ( h ∘ g ) subscript gap 0 subscript italic-ϵ subscript 𝒮 𝑗 ℎ 𝑔 subscript italic-ϵ subscript 𝒮 𝑘 ℎ 𝑔 {\rm gap}_{0}=\epsilon_{\mathcal{S}_{j}}(h\circ g)-\epsilon_{\mathcal{S}_{k}}(h\circ g) 
+
+Project θ 𝜃 \theta onto the Euclidean ball ‖ θ − θ ∗ ^ ‖ ≤ δ norm 𝜃 ^ superscript 𝜃 𝛿 \|\theta-\widehat{\theta^{*}}\|\leq\delta 
+
+ if   gap 0 > gap subscript gap 0 gap {\rm gap}_{0}>{\rm gap}   then 
+
+                  gap = gap 0 gap subscript gap 0 {\rm gap}={\rm gap}_{0} , save accuracies and losses of each domain
+
+ Output: j 𝑗 j , k 𝑘 k , h ℎ h , ϵ 𝒮 j ​ ( h ∘ g ) − ϵ 𝒮 k ​ ( h ∘ g ) subscript italic-ϵ subscript 𝒮 𝑗 ℎ 𝑔 subscript italic-ϵ subscript 𝒮 𝑘 ℎ 𝑔 \epsilon_{\mathcal{S}_{j}}(h\circ g)-\epsilon_{\mathcal{S}_{k}}(h\circ g) , ϵ 𝒮 j ​ ( h ∗ ^ ) subscript italic-ϵ subscript 𝒮 𝑗 ^ superscript ℎ \epsilon_{\mathcal{S}_{j}}(\widehat{h^{*}}) , ϵ 𝒮 k ​ ( h ∗ ^ ) subscript italic-ϵ subscript 𝒮 𝑘 ^ superscript ℎ \epsilon_{\mathcal{S}_{k}}(\widehat{h^{*}}) 
+
+ Algorithm 1 Algorithm for evaluating transferability among multiple domains 
+
+ We can thus design an algorithm to evaluate the transferability in Section  4.1 . By computing the lower bound in ( 4 ), we can disprove the transferability as in Prop.  5 and Prop.  11 . Computing the lower bound in ( 4 ) can be regarded as an attack method: there is an adversary trying to show that 𝒮 g superscript 𝒮 𝑔 \mathcal{S}^{g} is not transferable to 𝒯 g superscript 𝒯 𝑔 \mathcal{T}^{g} . For this attack, we could also design a defence method aiming to minimize the lower bound and learn more transferable features.
+
+ 4.1 Algorithm for evaluating transferability
+
+ In domain generalization we have one target domain and more than one source domains. To ease the presentation, we denote 𝒮 0 = 𝒯 subscript 𝒮 0 𝒯 \mathcal{S}_{0}=\mathcal{T} (and thus 𝒮 0 g = 𝒯 g superscript subscript 𝒮 0 𝑔 superscript 𝒯 𝑔 \mathcal{S}_{0}^{g}=\mathcal{T}^{g} ) and extend the index set to be { 0 , 1 , ⋯ , n } 0 1 ⋯ 𝑛 \{0,1,\cdots,n\} . We need to evaluate the transferability ( 4 ) between all pairs of 𝒮 i g subscript superscript 𝒮 𝑔 𝑖 \mathcal{S}^{g}_{i} and 𝒮 j g subscript superscript 𝒮 𝑔 𝑗 \mathcal{S}^{g}_{j} . Algorithm 1 gives an efficient method to compute the worst-case gap sup ‖ θ − θ ∗ ^ ‖ ≤ δ ϵ 𝒮 i g ​ ( h ) − ϵ 𝒮 j g ​ ( h ) subscript supremum norm 𝜃 ^ superscript 𝜃 𝛿 subscript italic-ϵ subscript superscript 𝒮 𝑔 𝑖 ℎ subscript italic-ϵ subscript superscript 𝒮 𝑔 𝑗 ℎ \sup_{\|\theta-\widehat{\theta^{*}}\|\leq\delta}\epsilon_{\mathcal{S}^{g}_{i}}(h)-\epsilon_{\mathcal{S}^{g}_{j}}(h) among all pairs of ( i , j ) 𝑖 𝑗 (i,j) . Essentially, it finds the worst pair of ( i , j ) 𝑖 𝑗 (i,j) at each step such that
+the gap ϵ 𝒮 i g ​ ( h ) − ϵ 𝒮 j g ​ ( h ) subscript italic-ϵ subscript superscript 𝒮 𝑔 𝑖 ℎ subscript italic-ϵ subscript superscript 𝒮 𝑔 𝑗 ℎ \epsilon_{\mathcal{S}^{g}_{i}}(h)-\epsilon_{\mathcal{S}^{g}_{j}}(h) takes the largest value, and then maximize this gap over parameter θ 𝜃 \theta through gradient ascent.
+
+ Note that the computation of ( 4 ) also depends on the information from the target domain. This is valid since we are only evaluating but not training over these domains.
+
+ 4.2 Algorithm for improving transferability
+
+ The evaluation sub-procedure provides us a way to pick a pair of non-transferable domains ( 𝒮 i g , 𝒮 j g ) superscript subscript 𝒮 𝑖 𝑔 superscript subscript 𝒮 𝑗 𝑔 (\mathcal{S}_{i}^{g},\mathcal{S}_{j}^{g}) , which in turn could be used to improve the transferability among all source domains by updating the feature embedding g 𝑔 g such that the gap sup ‖ θ − θ ∗ ‖ ≤ δ ϵ 𝒮 i g ​ ( h ) − ϵ 𝒮 j g ​ ( h ) subscript supremum norm 𝜃 superscript 𝜃 𝛿 subscript italic-ϵ subscript superscript 𝒮 𝑔 𝑖 ℎ subscript italic-ϵ subscript superscript 𝒮 𝑔 𝑗 ℎ \sup_{\|\theta-\theta^{*}\|\leq\delta}\epsilon_{\mathcal{S}^{g}_{i}}(h)-\epsilon_{\mathcal{S}^{g}_{j}}(h) for ( i , j ) ∈ [ n ] × [ n ] 𝑖 𝑗 delimited-[] 𝑛 delimited-[] 𝑛 (i,j)\in[n]\times[n] . Simultaneously, we also require that the feature embedding g 𝑔 g preserves information for the target task of interest. With the parametrization h = q ​ ( θ , ⋅ ) ℎ 𝑞 𝜃 ⋅ h=q(\theta,\cdot) , h ′ = q ​ ( θ ′ , ⋅ ) superscript ℎ ′ 𝑞 superscript 𝜃 ′ ⋅ h^{\prime}=q(\theta^{\prime},\cdot) , the overall optimization problem can be formulated as:
+
+ min g , h ⁡ max ‖ θ ′ − θ ‖ ≤ δ ⁡ 1 n ​ ∑ i = 1 n ϵ 𝒮 i ​ ( h ∘ g ) + ( max i ​ ϵ 𝒮 i ​ ( h ′ ∘ g ) − min i ​ ϵ 𝒮 i ​ ( h ′ ∘ g ) ) . subscript 𝑔 ℎ subscript norm superscript 𝜃 ′ 𝜃 𝛿 1 𝑛 superscript subscript 𝑖 1 𝑛 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 subscript max 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 subscript min 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 \displaystyle\min_{g,h}\max_{\|\theta^{\prime}-\theta\|\leq\delta}\frac{1}{n}\sum_{i=1}^{n}\epsilon_{\mathcal{S}_{i}}(h\circ g)+\left({\rm max}_{i}\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g)-{\rm min}_{i}\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g)\right). 
+
+ (14) 
+
+ Intuitively, we want to learn a common feature embedding and a classifier such that all source errors are small and the pairwise transferability between source domains is also small. If the optimization problem is properly solved, then we have the following guarantee:
+
+ Theorem 12 ( optimization guarantee ) . 
+
+ Assume that the function q ​ ( ⋅ , x ) 𝑞 ⋅ 𝑥 q(\cdot,x) is L θ subscript 𝐿 𝜃 L_{\theta} Lipschitz continuous for any x 𝑥 x . Suppose we have learned a feature embedding g 𝑔 g and a classifier h ℎ h such that the loss functional ϵ 𝒮 i g : ℋ → ℝ : subscript italic-ϵ superscript subscript 𝒮 𝑖 𝑔 → ℋ ℝ \epsilon_{\mathcal{S}_{i}^{g}}:\mathcal{H}\to\mathbb{R} is L ℓ subscript 𝐿 ℓ L_{\ell} Lipschitz continuous w.r.t. distribution 𝒮 i g superscript subscript 𝒮 𝑖 𝑔 \mathcal{S}_{i}^{g} for i ∈ [ n ] 𝑖 delimited-[] 𝑛 i\in[n] and 
+
+ max ‖ θ ′ − θ ‖ ≤ δ ⁡ 1 n ​ ∑ i = 1 n ϵ 𝒮 i ​ ( h ∘ g ) + ( max i ​ ϵ 𝒮 i ​ ( h ′ ∘ g ) − min i ​ ϵ 𝒮 i ​ ( h ′ ∘ g ) ) ≤ η , subscript norm superscript 𝜃 ′ 𝜃 𝛿 1 𝑛 superscript subscript 𝑖 1 𝑛 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 subscript max 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 subscript min 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 𝜂 \displaystyle\small\max_{\|\theta^{\prime}-\theta\|\leq\delta}\frac{1}{n}\sum_{i=1}^{n}\epsilon_{\mathcal{S}_{i}}(h\circ g)+\left({\rm max}_{i}\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g)-{\rm min}_{i}\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g)\right)\leq\eta, 
+
+ (15) 
+
+ where θ , θ ′ 𝜃 superscript 𝜃 ′ \theta,\theta^{\prime} are parameters of h ℎ h and h ′ superscript ℎ ′ h^{\prime} . Then for any h ′ ∈ Γ = { q ​ ( θ ′ , ⋅ ) : ‖ θ − θ ′ ‖ ≤ δ } superscript ℎ ′ Γ conditional-set 𝑞 superscript 𝜃 ′ ⋅ norm 𝜃 superscript 𝜃 ′ 𝛿 h^{\prime}\in\Gamma=\{q(\theta^{\prime},\cdot):\|\theta-\theta^{\prime}\|\leq\delta\} , we have:
+
+ 𝚃 Γ 𝚛 ​ ( 𝒯 1 g , 𝒯 2 g ) ≤ η , ϵ 𝒮 i ​ ( h ′ ∘ g ) ≤ η + L ℓ ​ L θ ​ δ , ϵ 𝒯 ​ ( h ′ ∘ g ) ≤ 2 ​ η + L ℓ ​ L θ ​ δ , formulae-sequence superscript subscript 𝚃 Γ 𝚛 subscript superscript 𝒯 𝑔 1 subscript superscript 𝒯 𝑔 2 𝜂 formulae-sequence subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 𝜂 subscript 𝐿 ℓ subscript 𝐿 𝜃 𝛿 subscript italic-ϵ 𝒯 superscript ℎ ′ 𝑔 2 𝜂 subscript 𝐿 ℓ subscript 𝐿 𝜃 𝛿 \displaystyle\small\mathtt{T}_{\Gamma}^{\mathtt{r}}(\mathcal{T}^{g}_{1},\mathcal{T}^{g}_{2})\leq\eta,\quad\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g)\leq\eta+L_{\ell}L_{\theta}\delta,\quad\epsilon_{\mathcal{T}}(h^{\prime}\circ g)\leq 2\eta+L_{\ell}L_{\theta}\delta, 
+
+ (16) 
+
+ for any 𝒯 1 g , 𝒯 2 g , 𝒯 g ∈ conv ( 𝒮 1 g , … , 𝒮 n g ) superscript subscript 𝒯 1 𝑔 superscript subscript 𝒯 2 𝑔 superscript 𝒯 𝑔 conv superscript subscript 𝒮 1 𝑔 … superscript subscript 𝒮 𝑛 𝑔 \mathcal{T}_{1}^{g},\mathcal{T}_{2}^{g},\mathcal{T}^{g}\in\mathop{\mathrm{conv}}(\mathcal{S}_{1}^{g},\dots,\mathcal{S}_{n}^{g}) and any i ∈ [ n ] 𝑖 delimited-[] 𝑛 i\in[n] . 
+
+ The Lipschitzness assumption for ϵ 𝒮 i g subscript italic-ϵ superscript subscript 𝒮 𝑖 𝑔 \epsilon_{\mathcal{S}_{i}^{g}} is mild and can be satisfied for cross entropy loss (c.f.  Section   B.4.1 ). Here conv ( ⋅ ) conv ⋅ \mathop{\mathrm{conv}}(\cdot) denotes the convex hull in the same sense as Albuquerque et al. [ 2 ] , i.e., each element is a mixture of source distributions.
+Thm  12 tells us that if we can solve the optimization problem ( 14 ) properly, we can guarantee transferability on a neighborhood of the classifier, as an approximation of the δ 𝛿 \delta -minimal set. We thus propose Algorithm 2 , which shares similarity with existing frameworks, such as DANN [ 16 ] and Distributional Robust Optimization [ 45 , 43 ] , in the sense that they all involve adversarial training and minimax optimization. However, the objective in our case is different and we provide a more detailed comparison with existing methods in Appendix  B.5 .
+
+ Input: samples sets of source domains 𝒮 1 , … , 𝒮 n subscript 𝒮 1 … subscript 𝒮 𝑛 \mathcal{S}_{1},\dots,\mathcal{S}_{n} , feature embedding g 𝑔 g , classifier h = q ​ ( θ , ⋅ ) ℎ 𝑞 𝜃 ⋅ h=q(\theta,\cdot) , adversarial classifier h ′ = q ​ ( θ ′ , ⋅ ) superscript ℎ ′ 𝑞 superscript 𝜃 ′ ⋅ h^{\prime}=q(\theta^{\prime},\cdot) , surrogate loss ϵ 𝒟 subscript italic-ϵ 𝒟 \epsilon_{\mathcal{D}} , adversarial radius δ 𝛿 \delta , ascent optimizer, descent optimizer, weight parameter λ 𝜆 \lambda , number of epochs T 𝑇 T 
+
+ for   t 𝑡 t in 1 ​ … ​ T 1 … 𝑇 1\dots T   do 
+
+Compute max i ⁡ ϵ 𝒮 i ​ ( h ∘ g ) subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 \max_{i}\epsilon_{\mathcal{S}_{i}}(h\circ g) and min i ⁡ ϵ 𝒮 i ​ ( h ∘ g ) subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 \min_{i}\epsilon_{\mathcal{S}_{i}}(h\circ g) 
+
+Initialization h ′ = h superscript ℎ ′ ℎ h^{\prime}=h (or θ ′ = θ superscript 𝜃 ′ 𝜃 \theta^{\prime}=\theta ) 
+
+ for   k 𝑘 k in 1 ​ … ​ N 1 … 𝑁 1\dots N   do 
+
+Run the ascent optimizer on h ′ superscript ℎ ′ h^{\prime} to maximize max i ⁡ ϵ 𝒮 i ​ ( h ′ ∘ g ) − min i ⁡ ϵ 𝒮 i ​ ( h ′ ∘ g ) subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 \max_{i}\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g)-\min_{i}\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g) fixing g 𝑔 g 
+
+Project θ ′ superscript 𝜃 ′ \theta^{\prime} onto the Euclidean ball ‖ θ ′ − θ ‖ ≤ δ norm superscript 𝜃 ′ 𝜃 𝛿 \|\theta^{\prime}-\theta\|\leq\delta 
+
+         Fixing h ′ superscript ℎ ′ h^{\prime} , run the descent optimizer on g , h 𝑔 ℎ g,h to minimize error = 1 n ​ ∑ i ϵ 𝒮 i ​ ( h ∘ g ) + ( max i ⁡ ϵ 𝒮 i ​ ( h ′ ∘ g ) − min i ⁡ ϵ 𝒮 i ​ ( h ′ ∘ g ) ) error 1 𝑛 subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 {\rm error}=\frac{1}{n}\sum_{i}\epsilon_{\mathcal{S}_{i}}(h\circ g)+(\max_{i}\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g)-\min_{i}\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g)) 
+
+ Output: feature embedding g 𝑔 g , classifier h ℎ h 
+
+ Algorithm 2 Transfer algorithm for domain generalization 
+
+ 5 Experiments
+
+ Gulrajani and Lopez-Paz [ 20 ] did extensive experiments on comparing DG algorithms, using the same neural architecture and data split. Specifically, they show that with data augmentation, ERM perform relatively well among a large array of algorithms. Our experiments are based on their settings. We run Algorithm 1 on standard benchmarks, including RotatedMNIST [ 18 ] , PACS [ 28 ] , Office-Home [ 51 ] and WILDS-FMoW [ 23 ] (c.f.  Section   C.1 ). Specifically, WILDS-FMoW is a large dataset with nearly half a million images. Detailed experimental settings can be seen at Appendix C .
+
+ Figure 3: Top row : test accuracy of the target domain; bottom row : test accuracy of one of the source domains. Each column is for a given dataset with the name in the middle, and the legends on the bottom row are the same as those on the top row. δ 𝛿 \delta is the parameter in Algorithm 1 . 
+
+ Evaluating transferability
+
+ From Figure 3 it can be seen that at a neighborhood of the learned classifier, there exists a classifier such that the target accuracy is degraded significantly, whereas some source domain still has high accuracy. This poses questions to whether current popular algorithms such as ERM [ 50 ] , DANN [ 17 ] and Mixup [ 53 , 54 ] are really learning invariant and transferable features. If so, the target accuracy should be high given a high source accuracy. However, for the PACS dataset and Mixup model (the second column of Figure 3 ), the target accuracy decreases by more than 30 % percent 30 30\% while the source accuracy remains roughly at the same level. We can also, e.g., read from the first column that with a small decrease of the source (test) accuracy by ∼ 2 % similar-to absent percent 2 \sim 2\% (at δ = 2 𝛿 2 \delta=2 ), the target accuracy of DANN drops by ∼ 10 % similar-to absent percent 10 \sim 10\% .
+
+ From Figure 3 we can also see that Correlation Alignment [CORAL, 47 ] and Spectral Decomposition [SD, 40 ] have better transferability that other algorithms. In some sense, they are in fact learning robust classifiers , i.e., all the classifiers on the neighborhood of the learned classifier can achieve good accuracies. With this robust classifier, the target accuracy does not decrease much even if the classifier is perturbed.
+
+ Improving transferability
+
+ Algorithm   2 has good performance among all four datasets that we tried, comparable to CORAL and SD. Note that CORAL and SD do not always perform well, such as in the Office-Home and WILDS-FMoW datasets, but our Transfer algorithm does. However, in our experiments we find there are two limitations of Algorithm 2 : (1) we need a large number of inner maximization steps to compute the gap, which needs more training time. This is similar to adversarial robustness [ 33 ] which is slower than usual training. In order to overcome this difficulty we used pretraining from other algorithms in the experiments on Office-Home and WILDS-FMoW; (2) Moderate hyper-parameter tuning is needed. For example, we need to tune N 𝑁 N is Algorithm 2 , the learning rate ( lr ) of SGA and the choice of δ 𝛿 \delta . We find that taking N = 20 𝑁 20 N=20 or 30 30 30 is usually a good choice, and δ 𝛿 \delta can be quite large such that the projection step is not taken. We take lr = 0.01 lr 0.01 \texttt{lr}=0.01 for RotatedMNIST and lr = 0.001 lr 0.001 \texttt{lr}=0.001 for other datasets.
+
+ Label shift
+
+ In order to show the difference with the well-known ℋ ℋ \mathcal{H} -divergence [ 8 ] , we compute the label shifts in the PACS dataset. As shown in Zhao et al. [ 59 ] , the optimal joint error ϵ 𝒮 ​ ( h ∗ ) + ϵ 𝒮 ​ ( h ∗ ) subscript italic-ϵ 𝒮 superscript ℎ subscript italic-ϵ 𝒮 superscript ℎ \epsilon_{\mathcal{S}}(h^{*})+\epsilon_{\mathcal{S}}(h^{*}) ( h ∗ superscript ℎ h^{*} is the optimal classifier that minimizes ϵ 𝒮 ​ ( h ) + ϵ 𝒯 ​ ( h ) subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ 𝒯 ℎ \epsilon_{\mathcal{S}}(h)+\epsilon_{\mathcal{T}}(h) ) can be large under the shift of label distributions. We follow [ 59 ] and compute the label shift between pairs of domains in the PACS dataset, measured by total variation. From Table 1 we can see that the label shift is large in this case, and thus the ℋ ℋ \mathcal{H} -divergence bound [ 8 ] can be quite loose.
+Comparably, our transfer measure bound Prop.  3 is tighter (c.f. Prop.  26 ) and therefore still useful in practice.
+
+ Table 1: Label shift between pairs of domains in the PACS dataset. TV: total variation; A: art painting; C : cartoon; P : photo; S : sketch. The total variation is always between zero and one. 
+
+ TV 
+ A 
+ C 
+ P 
+ S 
+
+ A 
+ 0.0 
+ 0.12 
+ 0.11 
+ 0.3 
+
+ C 
+ 0.12 
+ 0.0 
+ 0.18 
+ 0.24 
+
+ P 
+ 0.11 
+ 0.18 
+ 0.0 
+ 0.37 
+
+ S 
+ 0.3 
+ 0.24 
+ 0.37 
+ 0.0 
+
+ 6 Related Work
+
+ Multi-task learning   Multi-task learning (MTL)  [ 56 ] is related to but different from DG. In MTL, there are several tasks, and one hopes to improve the performance of each task by jointly training all the tasks simultaneously, utilizing the relationships between them. This is different from DG in the sense that in DG the target domain is unknown a priori, whereas in MTL the focus is more on better generalization on existing tasks that appear in training. Hence, there is no distribution shift in MTL per se. Furthermore, for MTL, the output spaces of different tasks are not necessarily the same.
+
+ Zero-shot learning / Few-shot learning / Meta-learning   DG is different from zero-shot learning [ 27 ] . In zero-shot learning, one has labeled training data and the goal is to make predictions on a new unseen label set. However, in DG the label set remains the same for the source and the target domains. On the other hand, the focus of few-shot learning is on fast adaptation, in the sense that the test distribution remains the same as the training distribution, but the learner can only have access to a few labeled samples. Domain generalization also shares similarity with meta-learning. However, in meta-learning, the learner is allowed to fine-tune over the target domain. In other words, the protocol of meta-learning allows access to a small amount of labeled data from future unseen domains. Meta-learning is more or less one specific method that is used to tackle few-shot learning. Because of the similarity, some meta-learning algorithms can be applied to DG  [ 29 ] .
+
+ Self-supervised learning Self-supervised learning (SSL) is a popular unsupervised feature learning approach [ 13 , 21 , 19 ] . The goal of SSL is to learn invariant representations w.r.t. different views of the same image. Although it is a promising feature learning method, it differs from our DG settings in the sense that no labels are used in SSL.
+
+ Domain generalization 
+There have been a lot of old and new algorithms proposed for domain generalization. The simplest one is Empirical Risk Minimization (ERM), where we simply minimize the empirical risk of (the sum of) all source domains. In Blanchard et al. [ 10 ], Muandet et al. [ 35 ] , kernel methods for DG were proposed. Arjovsky et al. [ 3 ] proposed Invariant Risk Minimization (IRM) which aims to learn invariant predictors across source domains, and follow-up discussions can be found in [ 41 , 25 ] . Another approach is called distributional robustness [ 52 , 43 ] , where the model is optimized over a worst-case distribution under the constraint that this distribution is generated from a small perturbation around the source distributions. In Albuquerque et al. [ 2 ] , a DG scheme based on distribution matching was proposed. Moreover, many domain adaptation algorithms can be directly adapted to the task of domain generalization, such as CORAL [ 47 ] and DANN [ 16 ] . Last but not least, we mention a concurrent work [ 55 ] on the theory of domain generalization, which focuses more on proposing a model selection rule based on accuracy and variation.
+
+ Adversarial robustness Our evaluation and training methods in § 4 are reminiscent of the adversarial training method  [ 33 ] in the literature of adversarial robustness. Perturbing the classifier in our case corresponds to perturbing the input data in adversarial robustness. From this perspective, our Transfer algorithm is parallel to the adversarial training method. It would be interesting to design certified robust feature embeddings, by analogy with certified robust classifiers  [ 15 ] .
+
+ 7 Conclusions
+
+ In this paper we formally define the notion of transferability that we can quantify, estimate and compute.
+Our transfer measures can be understood as a special class of IPMs. They are weaker than total variation and even very dissimilar distributions could be transferable to each other. Our definition of transferability can also be naturally used to derive a generalization bound for prediction error on the target domain. Based on our theory, we propose algorithms to evaluate and improve the transferability by learning feature representations. Experiments show that, somewhat surprisingly, many existing algorithms are not quite learning transferable features. From this perspective, our transfer measures offer a novel way to evaluate the features learned from different DG algorithms. We hope that our proposal of transferability could draw the community’s attention to further investigate and better understand the fundamental quantity that allows robust models under distribution shifts.
+
+ Broader Impact   Reliable domain generalization models are important for practice use. Our work points out the reliability issue of DG algorithms. It is worth mentioning that our evaluation method can only disprove the transferability and survival of our attack method should not be treated as a warranty. Misunderstanding of it could lead to potential harm in practical applications.
+
+ Acknowledgements and Funding Transparency Statement
+
+ We thank the anonymous reviewers for their constructive comments as well as the area chair and the senior area chair for overseeing the review process.
+Resources used in preparing this research were provided, in part, by the Province of Ontario, the Government of Canada through CIFAR, and companies sponsoring the Vector Institute.
+We thank NSERC and the Canada CIFAR AI Chairs program for funding support. GZ is also supported by David R. Cheriton scholarship and research grant from Vector Institute. HZ is supported by a startup funding from the Department of Computer Science at UIUC. Finally, we thank Vector Institute for providing the GPU cluster.
+
+ References
+
+ Ahuja et al. [2020] 
+
+Kartik Ahuja, Karthikeyan Shanmugam, Kush Varshney, and Amit Dhurandhar.
+
+ Invariant risk minimization games.
+
+ In International Conference on Machine Learning , pages
+145–155. PMLR, 2020.
+
+ Albuquerque et al. [2019] 
+
+Isabela Albuquerque, João Monteiro, Mohammad Darvishi, Tiago H Falk, and
+Ioannis Mitliagkas.
+
+ Generalizing to unseen domains via distribution matching.
+
+ arXiv preprint arXiv:1911.00804 , 2019.
+
+ Arjovsky et al. [2019] 
+
+Martin Arjovsky, Léon Bottou, Ishaan Gulrajani, and David Lopez-Paz.
+
+ Invariant risk minimization.
+
+ arXiv preprint arXiv:1907.02893 , 2019.
+
+ Arora et al. [2017] 
+
+Sanjeev Arora, Rong Ge, Yingyu Liang, Tengyu Ma, and Yi Zhang.
+
+ Generalization and equilibrium in generative adversarial nets
+(GANs).
+
+ In International Conference on Machine Learning , pages
+224–232. PMLR, 2017.
+
+ Bartlett and Mendelson [2002] 
+
+Peter L Bartlett and Shahar Mendelson.
+
+ Rademacher and gaussian complexities: Risk bounds and structural
+results.
+
+ Journal of Machine Learning Research , 3(Nov):463–482, 2002.
+
+ Bartlett et al. [2006] 
+
+Peter L Bartlett, Michael I Jordan, and Jon D McAuliffe.
+
+ Convexity, classification, and risk bounds.
+
+ Journal of the American Statistical Association , 101(473):138–156, 2006.
+
+ Bartlett et al. [2019] 
+
+Peter L Bartlett, Nick Harvey, Christopher Liaw, and Abbas Mehrabian.
+
+ Nearly-tight VC-dimension and pseudodimension bounds for piecewise
+linear neural networks.
+
+ J. Mach. Learn. Res. , 20(63):1–17, 2019.
+
+ Ben-David et al. [2007] 
+
+Shai Ben-David, John Blitzer, Koby Crammer, and Fernando Pereira.
+
+ Analysis of representations for domain adaptation.
+
+ In Advances in neural information processing systems , pages
+137–144, 2007.
+
+ Ben-David et al. [2010] 
+
+Shai Ben-David, John Blitzer, Koby Crammer, Alex Kulesza, Fernando Pereira, and
+Jennifer Wortman Vaughan.
+
+ A theory of learning from different domains.
+
+ Machine learning , 79(1-2):151–175, 2010.
+
+ Blanchard et al. [2011] 
+
+Gilles Blanchard, Gyemin Lee, and Clayton Scott.
+
+ Generalizing from several related classification tasks to a new
+unlabeled sample.
+
+ Advances in neural information processing systems ,
+24:2178–2186, 2011.
+
+ Blanchard et al. [2021] 
+
+Gilles Blanchard, Aniket Anand Deshmukh, Urun Dogan, Gyemin Lee, and Clayton
+Scott.
+
+ Domain generalization by marginal transfer learning.
+
+ Journal of Machine Learning Research , 22(2):1–55, 2021.
+
+ Blitzer et al. [2007] 
+
+John Blitzer, Koby Crammer, Alex Kulesza, Fernando Pereira, and Jennifer
+Wortman.
+
+ Learning bounds for domain adaptation.
+
+ In Advances in neural information processing systems , 2007.
+
+ Chen et al. [2020] 
+
+Ting Chen, Simon Kornblith, Mohammad Norouzi, and Geoffrey Hinton.
+
+ A simple framework for contrastive learning of visual
+representations.
+
+ In Proceedings of the 37th International Conference on Machine
+Learning , pages 1597–1607, 2020.
+
+ URL http://proceedings.mlr.press/v119/chen20j.html .
+
+ Christie et al. [2018] 
+
+Gordon Christie, Neil Fendley, James Wilson, and Ryan Mukherjee.
+
+ Functional map of the world.
+
+ In Proceedings of the IEEE Conference on Computer Vision and
+Pattern Recognition , pages 6172–6180, 2018.
+
+ Cohen et al. [2019] 
+
+Jeremy Cohen, Elan Rosenfeld, and Zico Kolter.
+
+ Certified adversarial robustness via randomized smoothing.
+
+ In International Conference on Machine Learning , pages
+1310–1320. PMLR, 2019.
+
+ Ganin and Lempitsky [2015] 
+
+Yaroslav Ganin and Victor Lempitsky.
+
+ Unsupervised domain adaptation by backpropagation.
+
+ In International conference on machine learning , pages
+1180–1189. PMLR, 2015.
+
+ Ganin et al. [2016] 
+
+Yaroslav Ganin, Evgeniya Ustinova, Hana Ajakan, Pascal Germain, Hugo
+Larochelle, François Laviolette, Mario Marchand, and Victor Lempitsky.
+
+ Domain-adversarial training of neural networks.
+
+ The Journal of Machine Learning Research , 17(1):2096–2030, 2016.
+
+ Ghifary et al. [2015] 
+
+Muhammad Ghifary, W Bastiaan Kleijn, Mengjie Zhang, and David Balduzzi.
+
+ Domain generalization for object recognition with multi-task
+autoencoders.
+
+ In Proceedings of the IEEE international conference on computer
+vision , pages 2551–2559, 2015.
+
+ Grill et al. [2020] 
+
+Jean-Bastien Grill, Florian Strub, Florent Altché, Corentin Tallec, Pierre H.
+Richemond, Elena Buchatskaya, Carl Doersch, Bernardo Ávila Pires, Zhaohan
+Guo, Mohammad Gheshlaghi Azar, Bilal Piot, Koray Kavukcuoglu, Rémi Munos,
+and Michal Valko.
+
+ Bootstrap your own latent - a new approach to self-supervised
+learning.
+
+ In NeurIPS , 2020.
+
+ URL
+ https://proceedings.neurips.cc/paper/2020/hash/f3ada80d5c4ee70142b17b8192b2958e-Abstract.html .
+
+ Gulrajani and Lopez-Paz [2020] 
+
+Ishaan Gulrajani and David Lopez-Paz.
+
+ In search of lost domain generalization.
+
+ arXiv preprint arXiv:2007.01434 , 2020.
+
+ He et al. [2020] 
+
+Kaiming He, Haoqi Fan, Yuxin Wu, Saining Xie, and Ross Girshick.
+
+ Momentum contrast for unsupervised visual representation learning.
+
+ In Proceedings of the IEEE/CVF Conference on Computer Vision
+and Pattern Recognition , pages 9729–9738, 2020.
+
+ Huang et al. [2020] 
+
+Zeyi Huang, Haohan Wang, Eric P. Xing, and Dong Huang.
+
+ Self-challenging improves cross-domain generalization.
+
+ In ECCV , 2020.
+
+ Koh et al. [2020] 
+
+Pang Wei Koh, Shiori Sagawa, Henrik Marklund, Sang Michael Xie, Marvin Zhang,
+Akshay Balsubramani, Weihua Hu, Michihiro Yasunaga, Richard Lanas Phillips,
+Irena Gao, et al.
+
+ WILDS: A benchmark of in-the-wild distribution shifts.
+
+ arXiv preprint arXiv:2012.07421 , 2020.
+
+ Koltchinskii [2010] 
+
+Vladimir Koltchinskii.
+
+ Rademacher complexities and bounding the excess risk in active
+learning.
+
+ The Journal of Machine Learning Research , 11:2457–2485, 2010.
+
+ Koyama and Yamaguchi [2021] 
+
+Masanori Koyama and Shoichiro Yamaguchi.
+
+ When is invariance useful in an out-of-distribution generalization
+problem?, 2021.
+
+ Krueger et al. [2020] 
+
+David Krueger, Ethan Caballero, Joern-Henrik Jacobsen, Amy Zhang, Jonathan
+Binas, Dinghuai Zhang, Remi Le Priol, and Aaron Courville.
+
+ Out-of-distribution generalization via risk extrapolation (Rex).
+
+ arXiv preprint arXiv:2003.00688 , 2020.
+
+ Lampert et al. [2009] 
+
+Christoph H Lampert, Hannes Nickisch, and Stefan Harmeling.
+
+ Learning to detect unseen object classes by between-class attribute
+transfer.
+
+ In 2009 IEEE Conference on Computer Vision and Pattern
+Recognition , pages 951–958. IEEE, 2009.
+
+ Li et al. [2017] 
+
+Da Li, Yongxin Yang, Yi-Zhe Song, and Timothy M Hospedales.
+
+ Deeper, broader and artier domain generalization.
+
+ In Proceedings of the IEEE international conference on computer
+vision , pages 5542–5550, 2017.
+
+ Li et al. [2018a] 
+
+Da Li, Yongxin Yang, Yi-Zhe Song, and Timothy Hospedales.
+
+ Learning to generalize: Meta-learning for domain generalization.
+
+ In Proceedings of the AAAI Conference on Artificial
+Intelligence , volume 32, 2018a.
+
+ Li et al. [2018b] 
+
+Haoliang Li, Sinno Jialin Pan, Shiqi Wang, and Alex C Kot.
+
+ Domain generalization with adversarial feature learning.
+
+ In Proceedings of the IEEE Conference on Computer Vision and
+Pattern Recognition , pages 5400–5409, 2018b.
+
+ Li et al. [2018c] 
+
+Ya Li, Xinmei Tian, Mingming Gong, Yajing Liu, Tongliang Liu, Kun Zhang, and
+Dacheng Tao.
+
+ Deep domain generalization via conditional invariant adversarial
+networks.
+
+ In Proceedings of the European Conference on Computer Vision
+(ECCV) , pages 624–639, 2018c.
+
+ Long et al. [2017] 
+
+Mingsheng Long, Han Zhu, Jianmin Wang, and Michael I Jordan.
+
+ Deep transfer learning with joint adaptation networks.
+
+ In International conference on machine learning , pages
+2208–2217. PMLR, 2017.
+
+ Madry et al. [2018] 
+
+Aleksander Madry, Aleksandar Makelov, Ludwig Schmidt, Dimitris Tsipras, and
+Adrian Vladu.
+
+ Towards deep learning models resistant to adversarial attacks.
+
+ In International Conference on Learning Representations , 2018.
+
+ Mohri et al. [2018] 
+
+Mehryar Mohri, Afshin Rostamizadeh, and Ameet Talwalkar.
+
+ Foundations of machine learning .
+
+ MIT press, 2018.
+
+ Muandet et al. [2013] 
+
+Krikamol Muandet, David Balduzzi, and Bernhard Schölkopf.
+
+ Domain generalization via invariant feature representation.
+
+ In International Conference on Machine Learning , pages 10–18.
+PMLR, 2013.
+
+ Müller [1997] 
+
+Alfred Müller.
+
+ Integral probability metrics and their generating classes of
+functions.
+
+ Advances in Applied Probability , pages 429–443, 1997.
+
+ Nam et al. [2019] 
+
+Hyeonseob Nam, HyunJae Lee, Jongchan Park, Wonjun Yoon, and Donggeun Yoo.
+
+ Reducing domain gap via style-agnostic networks.
+
+ arXiv preprint arXiv:1910.11645 , 2019.
+
+ Natarajan [1989] 
+
+Balas K Natarajan.
+
+ On learning sets and functions.
+
+ Machine Learning , 4(1):67–97, 1989.
+
+ Peters et al. [2016] 
+
+Jonas Peters, Peter Bühlmann, and Nicolai Meinshausen.
+
+ Causal inference by using invariant prediction: identification and
+confidence intervals.
+
+ Journal of the Royal Statistical Society. Series B (Statistical
+Methodology) , pages 947–1012, 2016.
+
+ Pezeshki et al. [2020] 
+
+Mohammad Pezeshki, Sékou-Oumar Kaba, Yoshua Bengio, Aaron Courville, Doina
+Precup, and Guillaume Lajoie.
+
+ Gradient starvation: A learning proclivity in neural networks.
+
+ arXiv preprint arXiv:2011.09468 , 2020.
+
+ Rosenfeld et al. [2021] 
+
+Elan Rosenfeld, Pradeep Kumar Ravikumar, and Andrej Risteski.
+
+ The risks of invariant risk minimization.
+
+ In International Conference on Learning Representations , 2021.
+
+ URL https://openreview.net/forum?id=BbNIbVPJ-42 .
+
+ Rudin [1987] 
+
+Walter Rudin.
+
+ Real and complex analysis .
+
+ McGraw-Hill Education, 1987.
+
+ Sagawa* et al. [2020] 
+
+Shiori Sagawa*, Pang Wei Koh*, Tatsunori B. Hashimoto, and Percy Liang.
+
+ Distributionally robust neural networks.
+
+ In International Conference on Learning Representations , 2020.
+
+ URL https://openreview.net/forum?id=ryxGuJrFvS .
+
+ Shalev-Shwartz and Ben-David [2014] 
+
+Shai Shalev-Shwartz and Shai Ben-David.
+
+ Understanding machine learning: From theory to algorithms .
+
+ Cambridge university press, 2014.
+
+ Sinha et al. [2017] 
+
+Aman Sinha, Hongseok Namkoong, Riccardo Volpi, and John Duchi.
+
+ Certifying some distributional robustness with principled adversarial
+training.
+
+ arXiv preprint arXiv:1710.10571 , 2017.
+
+ Sriperumbudur et al. [2012] 
+
+Bharath K Sriperumbudur, Kenji Fukumizu, Arthur Gretton, Bernhard
+Schölkopf, Gert RG Lanckriet, et al.
+
+ On the empirical estimation of integral probability metrics.
+
+ Electronic Journal of Statistics , 6:1550–1599,
+2012.
+
+ Sun and Saenko [2016] 
+
+Baochen Sun and Kate Saenko.
+
+ Deep CORAL: Correlation alignment for deep domain adaptation.
+
+ In European conference on computer vision , pages 443–450.
+Springer, 2016.
+
+ Tachet des Combes et al. [2020] 
+
+Remi Tachet des Combes, Han Zhao, Yu-Xiang Wang, and Geoffrey J Gordon.
+
+ Domain adaptation with conditional distribution matching and
+generalized label shift.
+
+ Advances in Neural Information Processing Systems , 33, 2020.
+
+ Tzeng et al. [2017] 
+
+Eric Tzeng, Judy Hoffman, Kate Saenko, and Trevor Darrell.
+
+ Adversarial discriminative domain adaptation.
+
+ In Proceedings of the IEEE conference on computer vision and
+pattern recognition , pages 7167–7176, 2017.
+
+ Vapnik [1992] 
+
+Vladimir Vapnik.
+
+ Principles of risk minimization for learning theory.
+
+ In Advances in neural information processing systems , pages
+831–838, 1992.
+
+ Venkateswara et al. [2017] 
+
+Hemanth Venkateswara, Jose Eusebio, Shayok Chakraborty, and Sethuraman
+Panchanathan.
+
+ Deep hashing network for unsupervised domain adaptation.
+
+ In (IEEE) Conference on Computer Vision and Pattern
+Recognition (CVPR) , 2017.
+
+ Volpi et al. [2018] 
+
+Riccardo Volpi, Hongseok Namkoong, Ozan Sener, John C Duchi, Vittorio Murino,
+and Silvio Savarese.
+
+ Generalizing to unseen domains via adversarial data augmentation.
+
+ In NeurIPS , 2018.
+
+ Xu et al. [2020] 
+
+Minghao Xu, Jian Zhang, Bingbing Ni, Teng Li, Chengjie Wang, Qi Tian, and
+Wenjun Zhang.
+
+ Adversarial domain adaptation with domain mixup.
+
+ In Proceedings of the AAAI Conference on Artificial
+Intelligence , volume 34, pages 6502–6509, 2020.
+
+ Yan et al. [2020] 
+
+Shen Yan, Huan Song, Nanxiang Li, Lincan Zou, and Liu Ren.
+
+ Improve unsupervised domain adaptation with mixup training.
+
+ arXiv preprint arXiv:2001.00677 , 2020.
+
+ Ye et al. [2021] 
+
+Haotian Ye, Chuanlong Xie, Tianle Cai, Ruichen Li, Zhenguo Li, and Liwei Wang.
+
+ Towards a theoretical framework of out-of-distribution
+generalization, 2021.
+
+ Zhang and Yang [2021] 
+
+Yu Zhang and Qiang Yang.
+
+ A survey on multi-task learning.
+
+ IEEE Transactions on Knowledge and Data Engineering , pages
+1–1, 2021.
+
+ doi: 10.1109/TKDE.2021.3070203 .
+
+ Zhang et al. [2019] 
+
+Yuchen Zhang, Tianle Liu, Mingsheng Long, and Michael Jordan.
+
+ Bridging theory and algorithm for domain adaptation.
+
+ In International Conference on Machine Learning , pages
+7404–7413. PMLR, 2019.
+
+ Zhao et al. [2018] 
+
+Han Zhao, Shanghang Zhang, Guanhang Wu, José MF Moura, Joao P Costeira, and
+Geoffrey J Gordon.
+
+ Adversarial multiple source domain adaptation.
+
+ Advances in neural information processing systems ,
+31:8559–8570, 2018.
+
+ Zhao et al. [2019] 
+
+Han Zhao, Remi Tachet Des Combes, Kun Zhang, and Geoffrey Gordon.
+
+ On learning invariant representations for domain adaptation.
+
+ In International Conference on Machine Learning , pages
+7523–7532. PMLR, 2019.
+
+ Appendix A Proofs
+
+ In this appendix, we present proofs of our theoretical results in the main paper.
+
+ See 4 
+
+ Proof.
+
+ We first note that:
+
+ 𝚃 Γ ​ ( 𝒮 , 𝒯 ) subscript 𝚃 Γ 𝒮 𝒯 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T}) 
+ = sup h ∈ Γ | ( ϵ 𝒮 ​ ( h ) − ϵ 𝒯 ​ ( h ) − ( ϵ 𝒮 ∗ − ϵ 𝒯 ∗ ) ) | ≤ sup h ∈ Γ | ϵ 𝒮 ​ ( h ) − ϵ 𝒯 ​ ( h ) | + | ϵ 𝒮 ∗ − ϵ 𝒯 ∗ | absent subscript supremum ℎ Γ subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ 𝒯 ℎ superscript subscript italic-ϵ 𝒮 superscript subscript italic-ϵ 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ 𝒯 ℎ superscript subscript italic-ϵ 𝒮 superscript subscript italic-ϵ 𝒯 \displaystyle=\sup_{h\in\Gamma}|(\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{T}}(h)-(\epsilon_{\mathcal{S}}^{*}-\epsilon_{\mathcal{T}}^{*}))|\leq\sup_{h\in\Gamma}|\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{T}}(h)|+|\epsilon_{\mathcal{S}}^{*}-\epsilon_{\mathcal{T}}^{*}| 
+
+ = 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) + | ϵ 𝒮 ∗ − ϵ 𝒯 ∗ | . absent superscript subscript 𝚃 Γ 𝚛 𝒮 𝒯 superscript subscript italic-ϵ 𝒮 superscript subscript italic-ϵ 𝒯 \displaystyle=\mathtt{T}_{\Gamma}^{\mathtt{r}}(\mathcal{S},\mathcal{T})+|\epsilon_{\mathcal{S}}^{*}-\epsilon_{\mathcal{T}}^{*}|. 
+
+ (A.1) 
+
+ It suffices to prove that | ϵ 𝒮 ∗ − ϵ 𝒯 ∗ | ≤ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) superscript subscript italic-ϵ 𝒮 superscript subscript italic-ϵ 𝒯 subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 |\epsilon_{\mathcal{S}}^{*}-\epsilon_{\mathcal{T}}^{*}|\leq\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T}) . Suppose 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) ≤ δ subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 𝛿 \mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\delta , and h 𝒮 ∗ ∈ argmin h ∈ Γ ϵ 𝒮 superscript subscript ℎ 𝒮 subscript argmin ℎ Γ subscript italic-ϵ 𝒮 h_{\mathcal{S}}^{*}\in\mathop{\mathrm{argmin}}_{h\in\Gamma}\epsilon_{\mathcal{S}} . Then ϵ 𝒮 ​ ( h 𝒮 ∗ ) = inf h ∈ Γ ϵ 𝒮 = ϵ 𝒮 ∗ subscript italic-ϵ 𝒮 superscript subscript ℎ 𝒮 subscript infimum ℎ Γ subscript italic-ϵ 𝒮 superscript subscript italic-ϵ 𝒮 \epsilon_{\mathcal{S}}(h_{\mathcal{S}}^{*})=\inf_{h\in\Gamma}\epsilon_{\mathcal{S}}=\epsilon_{\mathcal{S}}^{*} and we have:
+
+ ϵ 𝒯 ∗ − δ ≤ ϵ 𝒯 ​ ( h 𝒮 ∗ ) − δ ≤ ϵ 𝒮 ​ ( h 𝒮 ∗ ) = ϵ 𝒮 ∗ , superscript subscript italic-ϵ 𝒯 𝛿 subscript italic-ϵ 𝒯 superscript subscript ℎ 𝒮 𝛿 subscript italic-ϵ 𝒮 superscript subscript ℎ 𝒮 superscript subscript italic-ϵ 𝒮 \displaystyle\epsilon_{\mathcal{T}}^{*}-\delta\leq\epsilon_{\mathcal{T}}(h_{\mathcal{S}}^{*})-\delta\leq\epsilon_{\mathcal{S}}(h_{\mathcal{S}}^{*})=\epsilon_{\mathcal{S}}^{*}, 
+
+ (A.2) 
+
+ where in the first inequality, we used ϵ 𝒯 ∗ = inf h ∈ Γ ϵ 𝒯 ​ ( h ) superscript subscript italic-ϵ 𝒯 subscript infimum ℎ Γ subscript italic-ϵ 𝒯 ℎ \epsilon_{\mathcal{T}}^{*}=\inf_{h\in\Gamma}\epsilon_{\mathcal{T}}(h) , and in the second inequality, we used that for any h ∈ Γ ℎ Γ h\in\Gamma , we have:
+
+ ϵ 𝒯 ​ ( h ) − ϵ 𝒮 ​ ( h ) ≤ sup h ∈ Γ | ϵ 𝒯 ​ ( h ) − ϵ 𝒮 ​ ( h ) | = 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) ≤ δ . subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ 𝒮 ℎ subscript supremum ℎ Γ subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ 𝒮 ℎ subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 𝛿 \displaystyle\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{S}}(h)\leq\sup_{h\in\Gamma}|\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{S}}(h)|=\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\delta. 
+
+ (A.3) 
+
+ Hence, we have ϵ 𝒯 ∗ − ϵ 𝒮 ∗ ≤ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) superscript subscript italic-ϵ 𝒯 superscript subscript italic-ϵ 𝒮 subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 \epsilon_{\mathcal{T}}^{*}-\epsilon_{\mathcal{S}}^{*}\leq\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T}) . Since 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 \mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T}) is symmetric in 𝒯 𝒯 \mathcal{T} and 𝒮 𝒮 \mathcal{S} , we also have ϵ 𝒮 ∗ − ϵ 𝒯 ∗ ≤ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) superscript subscript italic-ϵ 𝒮 superscript subscript italic-ϵ 𝒯 subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 \epsilon_{\mathcal{S}}^{*}-\epsilon_{\mathcal{T}}^{*}\leq\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T}) . Hence we have proved | ϵ 𝒮 ∗ − ϵ 𝒯 ∗ | ≤ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) superscript subscript italic-ϵ 𝒮 superscript subscript italic-ϵ 𝒯 subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 |\epsilon_{\mathcal{S}}^{*}-\epsilon_{\mathcal{T}}^{*}|\leq\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T}) .
+∎
+
+ See 5 
+
+ Proof.
+
+ If 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) = sup h ∈ Γ ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ∗ − ( ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ∗ ) ≤ δ subscript 𝚃 Γ conditional 𝒮 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒯 ℎ superscript subscript italic-ϵ 𝒯 subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 𝛿 \mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})=\sup_{h\in\Gamma}\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{T}}^{*}-(\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{S}}^{*})\leq\delta , then for any h ∈ Γ = argmin ( ϵ 𝒮 , δ 𝒮 ) ℎ Γ argmin subscript italic-ϵ 𝒮 subscript 𝛿 𝒮 h\in\Gamma=\mathop{\mathrm{argmin}}(\epsilon_{\mathcal{S}},\delta_{\mathcal{S}}) we have ϵ 𝒮 ​ ( h ) ≤ ϵ 𝒮 ∗ + δ 𝒮 subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 subscript 𝛿 𝒮 \epsilon_{\mathcal{S}}(h)\leq\epsilon_{\mathcal{S}}^{*}+\delta_{\mathcal{S}} and
+
+ ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ∗ ≤ ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ∗ + δ ≤ δ 𝒮 + δ . subscript italic-ϵ 𝒯 ℎ superscript subscript italic-ϵ 𝒯 subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 𝛿 subscript 𝛿 𝒮 𝛿 \displaystyle\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{T}}^{*}\leq\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{S}}^{*}+\delta\leq\delta_{\mathcal{S}}+\delta. 
+
+ (A.4) 
+
+ Since we assume ϵ 𝒯 ∗ = inf h ∈ Γ ϵ 𝒯 ​ ( h ) = inf h ∈ ℋ ϵ 𝒯 ​ ( h ) superscript subscript italic-ϵ 𝒯 subscript infimum ℎ Γ subscript italic-ϵ 𝒯 ℎ subscript infimum ℎ ℋ subscript italic-ϵ 𝒯 ℎ \epsilon_{\mathcal{T}}^{*}=\inf_{h\in\Gamma}\epsilon_{\mathcal{T}}(h)=\inf_{h\in\mathcal{H}}\epsilon_{\mathcal{T}}(h) , we obtain that 𝒮 𝒮 \mathcal{S} is ( δ 𝒮 , δ 𝒮 + δ ) subscript 𝛿 𝒮 subscript 𝛿 𝒮 𝛿 (\delta_{\mathcal{S}},\delta_{\mathcal{S}}+\delta) -transferable to 𝒯 𝒯 \mathcal{T} . If 𝚃 Γ ​ ( 𝒮 , 𝒯 ) ≤ δ subscript 𝚃 Γ 𝒮 𝒯 𝛿 \mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\delta , then 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ δ subscript 𝚃 Γ conditional 𝒮 𝒯 𝛿 \mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\delta , and 𝒮 𝒮 \mathcal{S} is ( δ 𝒮 , δ 𝒮 + δ ) subscript 𝛿 𝒮 subscript 𝛿 𝒮 𝛿 (\delta_{\mathcal{S}},\delta_{\mathcal{S}}+\delta) -transferable to 𝒯 𝒯 \mathcal{T} .
+
+ If 𝒮 𝒮 \mathcal{S} is ( δ 𝒮 , δ 𝒯 ) subscript 𝛿 𝒮 subscript 𝛿 𝒯 (\delta_{\mathcal{S}},\delta_{\mathcal{T}}) -transferable to 𝒯 𝒯 \mathcal{T} , then for any h ∈ argmin ( ϵ 𝒮 , δ 𝒮 ) ℎ argmin subscript italic-ϵ 𝒮 subscript 𝛿 𝒮 h\in{}{\mathop{\mathrm{argmin}}}(\epsilon_{\mathcal{S}},\delta_{\mathcal{S}}) , we have:
+
+ ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ∗ − ( ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ∗ ) ≤ ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ∗ ≤ δ 𝒯 . subscript italic-ϵ 𝒯 ℎ superscript subscript italic-ϵ 𝒯 subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 subscript italic-ϵ 𝒯 ℎ superscript subscript italic-ϵ 𝒯 subscript 𝛿 𝒯 \displaystyle\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{T}}^{*}-(\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{S}}^{*})\leq\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{T}}^{*}\leq\delta_{\mathcal{T}}. 
+
+ (A.5) 
+
+ We also have 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ δ 𝒯 subscript 𝚃 Γ conditional 𝒮 𝒯 subscript 𝛿 𝒯 \mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\delta_{\mathcal{T}} from ( A.5 ). Moreover, we can derive that:
+
+ 𝚃 Γ ​ ( 𝒯 ∥ 𝒮 ) = sup h ∈ Γ ( ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ∗ ) − ( ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ∗ ) ≤ sup h ∈ Γ ( ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ∗ ) ≤ δ 𝒮 , subscript 𝚃 Γ conditional 𝒯 𝒮 subscript supremum ℎ Γ subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 subscript italic-ϵ 𝒯 ℎ superscript subscript italic-ϵ 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 subscript 𝛿 𝒮 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{T}\|\mathcal{S})=\sup_{h\in\Gamma}(\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{S}}^{*})-(\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{T}}^{*})\leq\sup_{h\in\Gamma}(\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{S}}^{*})\leq\delta_{\mathcal{S}}, 
+
+ (A.6) 
+
+ and thus 𝚃 Γ ​ ( 𝒮 , 𝒯 ) ≤ max ⁡ { δ 𝒮 , δ 𝒯 } subscript 𝚃 Γ 𝒮 𝒯 subscript 𝛿 𝒮 subscript 𝛿 𝒯 \mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\max\{\delta_{\mathcal{S}},\delta_{\mathcal{T}}\} from the definition.
+∎
+
+ See 6 
+
+ Proof.
+
+ 𝚃 Γ ​ ( 𝒮 , 𝒮 ) = 0 subscript 𝚃 Γ 𝒮 𝒮 0 \mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{S})=0 and 𝚃 Γ ​ ( 𝒮 , 𝒯 ) = 𝚃 Γ ​ ( 𝒯 , 𝒮 ) subscript 𝚃 Γ 𝒮 𝒯 subscript 𝚃 Γ 𝒯 𝒮 \mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T})=\mathtt{T}_{\Gamma}(\mathcal{T},\mathcal{S}) follow from the definition. Denote the excess risk exc 𝒮 ​ ( h ) = ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ∗ subscript exc 𝒮 ℎ subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 {\rm exc}_{\mathcal{S}}(h)=\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{S}}^{*} (we could change the letter 𝒮 𝒮 \mathcal{S} here). The triangle inequality can be derived as:
+
+ 𝚃 Γ ​ ( 𝒮 , 𝒯 ) subscript 𝚃 Γ 𝒮 𝒯 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T}) 
+ = sup h ∈ Γ | exc 𝒮 ​ ( h ) − exc 𝒯 ​ ( h ) | absent subscript supremum ℎ Γ subscript exc 𝒮 ℎ subscript exc 𝒯 ℎ \displaystyle=\sup_{h\in\Gamma}|{\rm exc}_{\mathcal{S}}(h)-{\rm exc}_{\mathcal{T}}(h)| 
+
+ = sup h ∈ Γ | exc 𝒮 ​ ( h ) − exc 𝒫 ​ ( h ) + exc 𝒫 ​ ( h ) − exc 𝒯 ​ ( h ) | absent subscript supremum ℎ Γ subscript exc 𝒮 ℎ subscript exc 𝒫 ℎ subscript exc 𝒫 ℎ subscript exc 𝒯 ℎ \displaystyle=\sup_{h\in\Gamma}|{\rm exc}_{\mathcal{S}}(h)-{\rm exc}_{\mathcal{P}}(h)+{\rm exc}_{\mathcal{P}}(h)-{\rm exc}_{\mathcal{T}}(h)| 
+
+ ≤ sup h ∈ Γ | exc 𝒮 ​ ( h ) − exc 𝒫 ​ ( h ) | + sup h ∈ Γ | exc 𝒫 ​ ( h ) − exc 𝒯 ​ ( h ) | absent subscript supremum ℎ Γ subscript exc 𝒮 ℎ subscript exc 𝒫 ℎ subscript supremum ℎ Γ subscript exc 𝒫 ℎ subscript exc 𝒯 ℎ \displaystyle\leq\sup_{h\in\Gamma}|{\rm exc}_{\mathcal{S}}(h)-{\rm exc}_{\mathcal{P}}(h)|+\sup_{h\in\Gamma}|{\rm exc}_{\mathcal{P}}(h)-{\rm exc}_{\mathcal{T}}(h)| 
+
+ = 𝚃 Γ ​ ( 𝒮 , 𝒫 ) + 𝚃 Γ ​ ( 𝒫 , 𝒯 ) . absent subscript 𝚃 Γ 𝒮 𝒫 subscript 𝚃 Γ 𝒫 𝒯 \displaystyle=\mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{P})+\mathtt{T}_{\Gamma}(\mathcal{P},\mathcal{T}). 
+
+ (A.7) 
+
+ Similarly, we can derive 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ∥ 𝒫 ) + 𝚃 Γ ​ ( 𝒫 ∥ 𝒯 ) subscript 𝚃 Γ conditional 𝒮 𝒯 subscript 𝚃 Γ conditional 𝒮 𝒫 subscript 𝚃 Γ conditional 𝒫 𝒯 \mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{P})+\mathtt{T}_{\Gamma}(\mathcal{P}\|\mathcal{T}) .
+∎
+
+ See 7 
+
+ Proof.
+
+ Let us first recall the definition of IPMs:
+
+ d ℱ ​ ( 𝒮 , 𝒯 ) = sup f ∈ ℱ | ∑ y ∫ f ​ ( x , y ) ​ ( p 𝒮 ​ ( x , y ) − p 𝒯 ​ ( x , y ) ) ​ 𝑑 x | . subscript 𝑑 ℱ 𝒮 𝒯 subscript supremum 𝑓 ℱ subscript 𝑦 𝑓 𝑥 𝑦 subscript 𝑝 𝒮 𝑥 𝑦 subscript 𝑝 𝒯 𝑥 𝑦 differential-d 𝑥 \displaystyle d_{\mathcal{F}}(\mathcal{S},\mathcal{T})=\sup_{f\in\mathcal{F}}\left|\sum_{y}\int f(x,y)(p_{\mathcal{S}}(x,y)-p_{\mathcal{T}}(x,y))dx\right|. 
+
+ (A.8) 
+
+ The symmetric transfer measure 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) superscript subscript 𝚃 Γ 𝚛 𝒮 𝒯 \mathtt{T}_{\Gamma}^{\mathtt{r}}(\mathcal{S},\mathcal{T}) and the total variation can be represented as:
+
+ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) = d ℱ Γ ​ ( 𝒮 , 𝒯 ) , d TV ​ ( 𝒮 , 𝒯 ) = d ℱ TV ​ ( 𝒮 , 𝒯 ) , formulae-sequence superscript subscript 𝚃 Γ 𝚛 𝒮 𝒯 subscript 𝑑 subscript ℱ Γ 𝒮 𝒯 subscript 𝑑 TV 𝒮 𝒯 subscript 𝑑 subscript ℱ TV 𝒮 𝒯 \displaystyle\mathtt{T}_{\Gamma}^{\mathtt{r}}(\mathcal{S},\mathcal{T})=d_{\mathcal{F}_{\Gamma}}(\mathcal{S},\mathcal{T}),\,d_{\rm TV}(\mathcal{S},\mathcal{T})=d_{\mathcal{F}_{\rm TV}}(\mathcal{S},\mathcal{T}), 
+
+ (A.9) 
+
+ with ℱ Γ := { ( x , y ) ↦ 𝟙 ​ ( h ​ ( x ) ≠ y ) , h ∈ Γ } assign subscript ℱ Γ formulae-sequence maps-to 𝑥 𝑦 1 ℎ 𝑥 𝑦 ℎ Γ \mathcal{F}_{\rm\Gamma}:=\{(x,y)\mapsto\mathds{1}(h(x)\neq y),h\in\Gamma\} , ℱ TV = { f : ‖ f ‖ ∞ ≤ 1 } subscript ℱ TV conditional-set 𝑓 subscript norm 𝑓 1 \mathcal{F}_{\rm TV}=\{f:\|f\|_{\infty}\leq 1\} (see also Section   B.2 ).
+The first sentence follows from ℱ Γ ⊆ ℱ TV subscript ℱ Γ subscript ℱ TV \mathcal{F}_{\Gamma}\subseteq\mathcal{F}_{\rm TV} , and the definition of IPM.
+
+ Now let us prove the case when Γ = ℋ t Γ subscript ℋ 𝑡 \Gamma=\mathcal{H}_{t} is unconstrained.
+Suppose 𝚃 ℋ t 𝚛 ​ ( 𝒮 , 𝒯 ) ≤ δ superscript subscript 𝚃 subscript ℋ 𝑡 𝚛 𝒮 𝒯 𝛿 \mathtt{T}_{\mathcal{H}_{t}}^{\mathtt{r}}(\mathcal{S},\mathcal{T})\leq\delta , then for any binary classifier h ℎ h , we have | ϵ 𝒮 ​ ( h ) − ϵ 𝒯 ​ ( h ) | ≤ δ subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ 𝒯 ℎ 𝛿 |\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{T}}(h)|\leq\delta . For simplicity, denote the difference of the two distributions as:
+
+ d ​ ( x , y ) := p 𝒮 ​ ( x , y ) − p 𝒯 ​ ( x , y ) . assign 𝑑 𝑥 𝑦 subscript 𝑝 𝒮 𝑥 𝑦 subscript 𝑝 𝒯 𝑥 𝑦 \displaystyle d(x,y):=p_{\mathcal{S}}(x,y)-p_{\mathcal{T}}(x,y). 
+
+ (A.10) 
+
+ Take h + subscript ℎ h_{+} to be the following (note that we allow the classifier to take a garbage value 0 0 ):
+
+ h + ​ ( x ) = { 0  if  ​ x ∈ ℬ >> := { x ∈ 𝒳 : d ​ ( x , 1 ) ≥ 0 ​  and  ​ d ​ ( x , − 1 ) ≥ 0 } − 1  if  ​ x ∈ ℬ > < := { x ∈ 𝒳 : d ​ ( x , 1 ) ≥ 0 , d ​ ( x , − 1 ) < 0 } 1  if  ​ x ∈ ℬ < > := { x ∈ 𝒳 : d ​ ( x , 1 ) < 0 , d ​ ( x , − 1 ) ≥ 0 } 1  if  ​ x ∈ ℬ << − := { x ∈ 𝒳 : d ​ ( x , 1 ) < d ​ ( x , − 1 ) < 0 } − 1  if  ​ x ∈ ℬ << + := { x ∈ 𝒳 : 0 > d ​ ( x , 1 ) ≥ d ​ ( x , − 1 ) } , subscript ℎ 𝑥 cases 0  if  𝑥 subscript ℬ much-greater-than assign conditional-set 𝑥 𝒳 𝑑 𝑥 1 0  and  𝑑 𝑥 1 0 1  if  𝑥 subscript ℬ absent assign conditional-set 𝑥 𝒳 formulae-sequence 𝑑 𝑥 1 0 𝑑 𝑥 1 0 1  if  𝑥 subscript ℬ absent assign conditional-set 𝑥 𝒳 formulae-sequence 𝑑 𝑥 1 0 𝑑 𝑥 1 0 1  if  𝑥 superscript subscript ℬ much-less-than assign conditional-set 𝑥 𝒳 𝑑 𝑥 1 𝑑 𝑥 1 0 1  if  𝑥 superscript subscript ℬ much-less-than assign conditional-set 𝑥 𝒳 0 𝑑 𝑥 1 𝑑 𝑥 1 \displaystyle h_{+}(x)=\begin{cases}0&\textrm{ if }x\in\mathcal{B}_{>>}:=\{x\in\mathcal{X}:d(x,1)\geq 0\textrm{ and }d(x,-1)\geq 0\}\\
+-1&\textrm{ if }x\in\mathcal{B}_{><}:=\{x\in\mathcal{X}:d(x,1)\geq 0,\,d(x,-1)<0\}\\
+1&\textrm{ if }x\in\mathcal{B}_{<>}:=\{x\in\mathcal{X}:d(x,1)<0,\,d(x,-1)\geq 0\}\\
+1&\textrm{ if }x\in\mathcal{B}_{<<}^{-}:=\{x\in\mathcal{X}:d(x,1)<d(x,-1)<0\}\\
+-1&\textrm{ if }x\in\mathcal{B}_{<<}^{+}:=\{x\in\mathcal{X}:0>d(x,1)\geq d(x,-1)\}\end{cases}, 
+
+ (A.11) 
+
+ and denote ℬ << := ℬ << − ∪ ℬ << + assign subscript ℬ much-less-than superscript subscript ℬ much-less-than superscript subscript ℬ much-less-than \mathcal{B}_{<<}:=\mathcal{B}_{<<}^{-}\cup\mathcal{B}_{<<}^{+} . Then we have from the definition:
+
+ ϵ 𝒮 ​ ( h + ) − ϵ 𝒯 ​ ( h + ) subscript italic-ϵ 𝒮 subscript ℎ subscript italic-ϵ 𝒯 subscript ℎ \displaystyle\epsilon_{\mathcal{S}}(h_{+})-\epsilon_{\mathcal{T}}(h_{+}) 
+ = ∑ y ∫ ( p 𝒮 ​ ( x , y ) − p 𝒯 ​ ( x , y ) ) ​ 𝟙 ​ ( h + ​ ( x ) ≠ y ) ​ 𝑑 x absent subscript 𝑦 subscript 𝑝 𝒮 𝑥 𝑦 subscript 𝑝 𝒯 𝑥 𝑦 1 subscript ℎ 𝑥 𝑦 differential-d 𝑥 \displaystyle=\sum_{y}\int(p_{\mathcal{S}}(x,y)-p_{\mathcal{T}}(x,y))\mathds{1}(h_{+}(x)\neq y)dx 
+
+ = ∫ d ​ ( x , 1 ) ​ 𝟙 ​ ( h + ​ ( x ) ≠ 1 ) + d ​ ( x , − 1 ) ​ 𝟙 ​ ( h + ​ ( x ) ≠ − 1 ) ​ d ​ x absent 𝑑 𝑥 1 1 subscript ℎ 𝑥 1 𝑑 𝑥 1 1 subscript ℎ 𝑥 1 𝑑 𝑥 \displaystyle=\int d(x,1)\mathds{1}(h_{+}(x)\neq 1)+d(x,-1)\mathds{1}(h_{+}(x)\neq-1)dx 
+
+ = ∫ ℬ >> d ​ ( x , 1 ) + d ​ ( x , − 1 ) ​ d ​ x + ∫ ℬ > < d ​ ( x , 1 ) ​ 𝑑 x + ∫ ℬ < > d ​ ( x , − 1 ) ​ 𝑑 x absent subscript subscript ℬ much-greater-than 𝑑 𝑥 1 𝑑 𝑥 1 𝑑 𝑥 subscript subscript ℬ absent 𝑑 𝑥 1 differential-d 𝑥 subscript subscript ℬ absent 𝑑 𝑥 1 differential-d 𝑥 \displaystyle=\int_{\mathcal{B}_{>>}}d(x,1)+d(x,-1)dx+\int_{\mathcal{B}_{><}}d(x,1)dx+\int_{\mathcal{B}_{<>}}d(x,-1)dx 
+
+ − ∫ ℬ << min ⁡ { − d ​ ( x , 1 ) , − d ​ ( x , − 1 ) } ​ 𝑑 x . subscript subscript ℬ much-less-than 𝑑 𝑥 1 𝑑 𝑥 1 differential-d 𝑥 \displaystyle-\int_{\mathcal{B}_{<<}}\min\{-d(x,1),-d(x,-1)\}dx. 
+
+ (A.12) 
+
+ Moreover, one can verify that ϵ 𝒮 ​ ( h + ) − ϵ 𝒯 ​ ( h + ) = sup h ∈ ℋ t ϵ 𝒮 ​ ( h ) − ϵ 𝒯 ​ ( h ) subscript italic-ϵ 𝒮 subscript ℎ subscript italic-ϵ 𝒯 subscript ℎ subscript supremum ℎ subscript ℋ 𝑡 subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ 𝒯 ℎ \epsilon_{\mathcal{S}}(h_{+})-\epsilon_{\mathcal{T}}(h_{+})=\sup_{h\in\mathcal{H}_{t}}\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{T}}(h) . Similarly, let us define h − subscript ℎ h_{-} to be:
+
+ h − ​ ( x ) = { 0  if  ​ x ∈ ℬ << := { x ∈ 𝒳 : d ​ ( x , 1 ) < 0 ​  and  ​ d ​ ( x , − 1 ) < 0 } − 1  if  ​ x ∈ ℬ < > := { x ∈ 𝒳 : d ​ ( x , 1 ) < 0 , d ​ ( x , − 1 ) ≥ 0 } 1  if  ​ x ∈ ℬ > < := { x ∈ 𝒳 : d ​ ( x , 1 ) ≥ 0 , d ​ ( x , − 1 ) < 0 } − 1  if  ​ x ∈ ℬ >> − := { x ∈ 𝒳 : 0 ≤ d ​ ( x , 1 ) < d ​ ( x , − 1 ) } 1  if  ​ x ∈ ℬ >> + := { x ∈ 𝒳 : d ​ ( x , 1 ) ≥ d ​ ( x , − 1 ) ≥ 0 } . subscript ℎ 𝑥 cases 0  if  𝑥 subscript ℬ much-less-than assign conditional-set 𝑥 𝒳 𝑑 𝑥 1 0  and  𝑑 𝑥 1 0 1  if  𝑥 subscript ℬ absent assign conditional-set 𝑥 𝒳 formulae-sequence 𝑑 𝑥 1 0 𝑑 𝑥 1 0 1  if  𝑥 subscript ℬ absent assign conditional-set 𝑥 𝒳 formulae-sequence 𝑑 𝑥 1 0 𝑑 𝑥 1 0 1  if  𝑥 superscript subscript ℬ much-greater-than assign conditional-set 𝑥 𝒳 0 𝑑 𝑥 1 𝑑 𝑥 1 1  if  𝑥 superscript subscript ℬ much-greater-than assign conditional-set 𝑥 𝒳 𝑑 𝑥 1 𝑑 𝑥 1 0 \displaystyle h_{-}(x)=\begin{cases}0&\textrm{ if }x\in\mathcal{B}_{<<}:=\{x\in\mathcal{X}:d(x,1)<0\textrm{ and }d(x,-1)<0\}\\
+-1&\textrm{ if }x\in\mathcal{B}_{<>}:=\{x\in\mathcal{X}:d(x,1)<0,\,d(x,-1)\geq 0\}\\
+1&\textrm{ if }x\in\mathcal{B}_{><}:=\{x\in\mathcal{X}:d(x,1)\geq 0,\,d(x,-1)<0\}\\
+-1&\textrm{ if }x\in\mathcal{B}_{>>}^{-}:=\{x\in\mathcal{X}:0\leq d(x,1)<d(x,-1)\}\\
+1&\textrm{ if }x\in\mathcal{B}_{>>}^{+}:=\{x\in\mathcal{X}:d(x,1)\geq d(x,-1)\geq 0\}\end{cases}. 
+
+ (A.13) 
+
+ Then we have from the definition:
+
+ ϵ 𝒯 ​ ( h − ) − ϵ 𝒮 ​ ( h − ) subscript italic-ϵ 𝒯 subscript ℎ subscript italic-ϵ 𝒮 subscript ℎ \displaystyle\epsilon_{\mathcal{T}}(h_{-})-\epsilon_{\mathcal{S}}(h_{-}) 
+ = − ∑ y ∫ ( p 𝒮 ​ ( x , y ) − p 𝒯 ​ ( x , y ) ) ​ 𝟙 ​ ( h − ​ ( x ) ≠ y ) ​ 𝑑 x absent subscript 𝑦 subscript 𝑝 𝒮 𝑥 𝑦 subscript 𝑝 𝒯 𝑥 𝑦 1 subscript ℎ 𝑥 𝑦 differential-d 𝑥 \displaystyle=-\sum_{y}\int(p_{\mathcal{S}}(x,y)-p_{\mathcal{T}}(x,y))\mathds{1}(h_{-}(x)\neq y)dx 
+
+ = ∫ − d ​ ( x , 1 ) ​ 𝟙 ​ ( h − ​ ( x ) ≠ 1 ) − d ​ ( x , − 1 ) ​ 𝟙 ​ ( h − ​ ( x ) ≠ − 1 ) ​ d ​ x absent 𝑑 𝑥 1 1 subscript ℎ 𝑥 1 𝑑 𝑥 1 1 subscript ℎ 𝑥 1 𝑑 𝑥 \displaystyle=\int-d(x,1)\mathds{1}(h_{-}(x)\neq 1)-d(x,-1)\mathds{1}(h_{-}(x)\neq-1)dx 
+
+ = ∫ ℬ << − d ​ ( x , 1 ) − d ​ ( x , − 1 ) ​ d ​ x + ∫ ℬ > < − d ​ ( x , − 1 ) ​ d ​ x + ∫ ℬ < > − d ​ ( x , 1 ) ​ d ​ x absent subscript subscript ℬ much-less-than 𝑑 𝑥 1 𝑑 𝑥 1 𝑑 𝑥 subscript subscript ℬ absent 𝑑 𝑥 1 𝑑 𝑥 subscript subscript ℬ absent 𝑑 𝑥 1 𝑑 𝑥 \displaystyle=\int_{\mathcal{B}_{<<}}-d(x,1)-d(x,-1)dx+\int_{\mathcal{B}_{><}}-d(x,-1)dx+\int_{\mathcal{B}_{<>}}-d(x,1)dx 
+
+ − ∫ ℬ >> min ⁡ { d ​ ( x , 1 ) , d ​ ( x , − 1 ) } ​ 𝑑 x . subscript subscript ℬ much-greater-than 𝑑 𝑥 1 𝑑 𝑥 1 differential-d 𝑥 \displaystyle-\int_{\mathcal{B}_{>>}}\min\{d(x,1),d(x,-1)\}dx. 
+
+ (A.14) 
+
+ Moreover, ϵ 𝒯 ​ ( h − ) − ϵ 𝒮 ​ ( h − ) = sup h ∈ ℋ t ϵ 𝒯 ​ ( h ) − ϵ 𝒮 ​ ( h ) subscript italic-ϵ 𝒯 subscript ℎ subscript italic-ϵ 𝒮 subscript ℎ subscript supremum ℎ subscript ℋ 𝑡 subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ 𝒮 ℎ \epsilon_{\mathcal{T}}(h_{-})-\epsilon_{\mathcal{S}}(h_{-})=\sup_{h\in\mathcal{H}_{t}}\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{S}}(h) . Summing over ( A ) and ( A ) we have:
+
+ 2 ​ sup h ∈ ℋ t | ϵ 𝒮 ​ ( h ) − ϵ 𝒯 ​ ( h ) | 2 subscript supremum ℎ subscript ℋ 𝑡 subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ 𝒯 ℎ \displaystyle 2\sup_{h\in\mathcal{H}_{t}}|\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{T}}(h)| 
+ ≥ | ϵ 𝒮 ​ ( h + ) − ϵ 𝒯 ​ ( h + ) | + | ϵ 𝒯 ​ ( h − ) − ϵ 𝒮 ​ ( h − ) | absent subscript italic-ϵ 𝒮 subscript ℎ subscript italic-ϵ 𝒯 subscript ℎ subscript italic-ϵ 𝒯 subscript ℎ subscript italic-ϵ 𝒮 subscript ℎ \displaystyle\geq|\epsilon_{\mathcal{S}}(h_{+})-\epsilon_{\mathcal{T}}(h_{+})|+|\epsilon_{\mathcal{T}}(h_{-})-\epsilon_{\mathcal{S}}(h_{-})| 
+
+ ≥ ϵ 𝒮 ​ ( h + ) − ϵ 𝒯 ​ ( h + ) + ϵ 𝒯 ​ ( h − ) − ϵ 𝒮 ​ ( h − ) absent subscript italic-ϵ 𝒮 subscript ℎ subscript italic-ϵ 𝒯 subscript ℎ subscript italic-ϵ 𝒯 subscript ℎ subscript italic-ϵ 𝒮 subscript ℎ \displaystyle\geq\epsilon_{\mathcal{S}}(h_{+})-\epsilon_{\mathcal{T}}(h_{+})+\epsilon_{\mathcal{T}}(h_{-})-\epsilon_{\mathcal{S}}(h_{-}) 
+
+ = ∫ ℬ >> max ⁡ { d ​ ( x , 1 ) , d ​ ( x , − 1 ) } ​ 𝑑 x + ∫ ℬ > < d ​ ( x , 1 ) − d ​ ( x , − 1 ) ​ d ​ x absent subscript subscript ℬ much-greater-than 𝑑 𝑥 1 𝑑 𝑥 1 differential-d 𝑥 subscript subscript ℬ absent 𝑑 𝑥 1 𝑑 𝑥 1 𝑑 𝑥 \displaystyle=\int_{\mathcal{B}_{>>}}\max\{d(x,1),d(x,-1)\}dx+\int_{\mathcal{B}_{><}}d(x,1)-d(x,-1)dx 
+
+ + ∫ ℬ < > − d ​ ( x , 1 ) + d ​ ( x , − 1 ) ​ d ​ x + ∫ ℬ << max ⁡ { − d ​ ( x , 1 ) , − d ​ ( x , − 1 ) } ​ 𝑑 x . subscript subscript ℬ absent 𝑑 𝑥 1 𝑑 𝑥 1 𝑑 𝑥 subscript subscript ℬ much-less-than 𝑑 𝑥 1 𝑑 𝑥 1 differential-d 𝑥 \displaystyle+\int_{\mathcal{B}_{<>}}-d(x,1)+d(x,-1)dx+\int_{\mathcal{B}_{<<}}\max\{-d(x,1),-d(x,-1)\}dx. 
+
+ (A.15) 
+
+ On the other hand, we can compute the total variation between 𝒮 𝒮 \mathcal{S} and 𝒯 𝒯 \mathcal{T} :
+
+ d TV ​ ( 𝒮 , 𝒯 ) subscript 𝑑 TV 𝒮 𝒯 \displaystyle d_{\rm TV}(\mathcal{S},\mathcal{T}) 
+ = ∑ y ∫ | p 𝒮 ​ ( x , y ) − p 𝒯 ​ ( x , y ) | ​ 𝑑 x absent subscript 𝑦 subscript 𝑝 𝒮 𝑥 𝑦 subscript 𝑝 𝒯 𝑥 𝑦 differential-d 𝑥 \displaystyle=\sum_{y}\int|p_{\mathcal{S}}(x,y)-p_{\mathcal{T}}(x,y)|dx 
+
+ = ∫ | d ​ ( x , 1 ) | + | d ​ ( x , − 1 ) | ​ d ​ x absent 𝑑 𝑥 1 𝑑 𝑥 1 𝑑 𝑥 \displaystyle=\int|d(x,1)|+|d(x,-1)|dx 
+
+ = ∫ ℬ >> d ​ ( x , 1 ) + d ​ ( x , − 1 ) ​ d ​ x + ∫ ℬ > < d ​ ( x , 1 ) − d ​ ( x , − 1 ) ​ d ​ x absent subscript subscript ℬ much-greater-than 𝑑 𝑥 1 𝑑 𝑥 1 𝑑 𝑥 subscript subscript ℬ absent 𝑑 𝑥 1 𝑑 𝑥 1 𝑑 𝑥 \displaystyle=\int_{\mathcal{B}_{>>}}d(x,1)+d(x,-1)dx+\int_{\mathcal{B}_{><}}d(x,1)-d(x,-1)dx 
+
+ + ∫ ℬ < > − d ​ ( x , 1 ) + d ​ ( x , − 1 ) ​ d ​ x + ∫ ℬ << − d ​ ( x , 1 ) − d ​ ( x , − 1 ) ​ d ​ x subscript subscript ℬ absent 𝑑 𝑥 1 𝑑 𝑥 1 𝑑 𝑥 subscript subscript ℬ much-less-than 𝑑 𝑥 1 𝑑 𝑥 1 𝑑 𝑥 \displaystyle+\int_{\mathcal{B}_{<>}}-d(x,1)+d(x,-1)dx+\int_{\mathcal{B}_{<<}}-d(x,1)-d(x,-1)dx 
+
+ ≤ 2 ​ ∫ ℬ >> max ⁡ { d ​ ( x , 1 ) , d ​ ( x , − 1 ) } ​ 𝑑 x + 2 ​ ∫ ℬ > < d ​ ( x , 1 ) − d ​ ( x , − 1 ) ​ d ​ x absent 2 subscript subscript ℬ much-greater-than 𝑑 𝑥 1 𝑑 𝑥 1 differential-d 𝑥 2 subscript subscript ℬ absent 𝑑 𝑥 1 𝑑 𝑥 1 𝑑 𝑥 \displaystyle\leq 2\int_{\mathcal{B}_{>>}}\max\{d(x,1),d(x,-1)\}dx+2\int_{\mathcal{B}_{><}}d(x,1)-d(x,-1)dx 
+
+ + 2 ​ ∫ ℬ < > − d ​ ( x , 1 ) + d ​ ( x , − 1 ) ​ d ​ x + ∫ ℬ << 2 ​ max ⁡ { − d ​ ( x , 1 ) , − d ​ ( x , − 1 ) } ​ 𝑑 x 2 subscript subscript ℬ absent 𝑑 𝑥 1 𝑑 𝑥 1 𝑑 𝑥 subscript subscript ℬ much-less-than 2 𝑑 𝑥 1 𝑑 𝑥 1 differential-d 𝑥 \displaystyle+2\int_{\mathcal{B}_{<>}}-d(x,1)+d(x,-1)dx+\int_{\mathcal{B}_{<<}}2\max\{-d(x,1),-d(x,-1)\}dx 
+
+ ≤ 4 ​ sup h ∈ ℋ t | ϵ 𝒮 ​ ( h ) − ϵ 𝒯 ​ ( h ) | = 4 ​ 𝚃 ℋ t 𝚛 ​ ( 𝒮 , 𝒯 ) , absent 4 subscript supremum ℎ subscript ℋ 𝑡 subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ 𝒯 ℎ 4 superscript subscript 𝚃 subscript ℋ 𝑡 𝚛 𝒮 𝒯 \displaystyle\leq 4\sup_{h\in\mathcal{H}_{t}}|\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{T}}(h)|=4\mathtt{T}_{\mathcal{H}_{t}}^{\mathtt{r}}(\mathcal{S},\mathcal{T}), 
+
+ (A.16) 
+
+ where in the last line we used ( A ).
+∎
+
+ In the proof above, we assumed a classifier h ∈ Γ ℎ Γ h\in\Gamma is allowed to take a garbage value 0 0 if it is not sure which label to choose. This is a mild assumption that can hold in practice.
+
+ Lemma 9’ ( reduction of estimation error ) . 
+
+ Suppose 𝒮 ^ ^ 𝒮 \widehat{\mathcal{S}} and 𝒯 ^ ^ 𝒯 \widehat{\mathcal{T}} are i.i.d. sample distributions drawn from distributions of 𝒮 𝒮 \mathcal{S} and 𝒯 𝒯 \mathcal{T} , then for any Γ ⊆ ℋ Γ ℋ \Gamma\subseteq\mathcal{H} we have: 
+
+ 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ ∥ 𝒯 ^ ) + 2 ​ e ​ s ​ t Γ ​ ( 𝒮 ) + 2 ​ e ​ s ​ t Γ ​ ( 𝒯 ) , subscript 𝚃 Γ conditional 𝒮 𝒯 subscript 𝚃 Γ conditional ^ 𝒮 ^ 𝒯 2 e s subscript t Γ 𝒮 2 e s subscript t Γ 𝒯 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}}\|\widehat{\mathcal{T}})+2{\rm est}_{\Gamma}(\mathcal{S})+2{\rm est}_{\Gamma}(\mathcal{T}), 
+
+ (A.17) 
+
+ 𝚃 Γ ​ ( 𝒮 , 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ , 𝒯 ^ ) + 2 ​ e ​ s ​ t Γ ​ ( 𝒮 ) + 2 ​ e ​ s ​ t Γ ​ ( 𝒯 ) , subscript 𝚃 Γ 𝒮 𝒯 subscript 𝚃 Γ ^ 𝒮 ^ 𝒯 2 e s subscript t Γ 𝒮 2 e s subscript t Γ 𝒯 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}},\widehat{\mathcal{T}})+2{\rm est}_{\Gamma}(\mathcal{S})+2{\rm est}_{\Gamma}(\mathcal{T}), 
+
+ (A.18) 
+
+ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) ≤ 𝚃 Γ 𝚛 ​ ( 𝒮 ^ , 𝒯 ^ ) + est Γ ​ ( 𝒮 ) + est Γ ​ ( 𝒯 ) , subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 subscript superscript 𝚃 𝚛 Γ ^ 𝒮 ^ 𝒯 subscript est Γ 𝒮 subscript est Γ 𝒯 \displaystyle\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\mathtt{T}^{\mathtt{r}}_{\Gamma}(\widehat{\mathcal{S}},\widehat{\mathcal{T}})+{\rm est}_{\Gamma}(\mathcal{S})+{\rm est}_{\Gamma}(\mathcal{T}), 
+
+ (A.19) 
+
+ where we define 
+
+ est Γ ​ ( 𝒮 ) = sup h ∈ Γ | ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ^ ​ ( h ) | , est Γ ​ ( 𝒯 ) = sup h ∈ Γ | ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ^ ​ ( h ) | . formulae-sequence subscript est Γ 𝒮 subscript supremum ℎ Γ subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ ^ 𝒮 ℎ subscript est Γ 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ ^ 𝒯 ℎ \displaystyle{\rm est}_{\Gamma}(\mathcal{S})=\sup_{h\in\Gamma}|\epsilon_{\mathcal{S}}(h)-\epsilon_{\widehat{\mathcal{S}}}(h)|,\,{\rm est}_{\Gamma}(\mathcal{T})=\sup_{h\in\Gamma}|\epsilon_{\mathcal{T}}(h)-\epsilon_{\widehat{\mathcal{T}}}(h)|. 
+
+ (A.20) 
+
+ Proof.
+
+ We prove the first inequality for example and others follow similarly. Note that:
+
+ ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ∗ − ϵ 𝒮 ​ ( h ) + ϵ 𝒮 ∗ subscript italic-ϵ 𝒯 ℎ superscript subscript italic-ϵ 𝒯 subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 \displaystyle\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{T}}^{*}-\epsilon_{\mathcal{S}}(h)+\epsilon_{\mathcal{S}}^{*} 
+ = ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ^ ​ ( h ) + ϵ 𝒯 ^ ​ ( h ) − ϵ 𝒯 ∗ − ϵ 𝒯 ^ ∗ + ϵ 𝒯 ^ ∗ − ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ^ ​ ( h ) + ϵ 𝒮 ^ ​ ( h ) + absent subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ ^ 𝒯 ℎ subscript italic-ϵ ^ 𝒯 ℎ superscript subscript italic-ϵ 𝒯 superscript subscript italic-ϵ ^ 𝒯 superscript subscript italic-ϵ ^ 𝒯 subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ ^ 𝒮 ℎ limit-from subscript italic-ϵ ^ 𝒮 ℎ \displaystyle=\epsilon_{\mathcal{T}}(h)-\epsilon_{\widehat{\mathcal{T}}}(h)+\epsilon_{\widehat{\mathcal{T}}}(h)-\epsilon_{\mathcal{T}}^{*}-\epsilon_{\widehat{\mathcal{T}}}^{*}+\epsilon_{\widehat{\mathcal{T}}}^{*}-\epsilon_{\mathcal{S}}(h)-\epsilon_{\widehat{\mathcal{S}}}(h)+\epsilon_{\widehat{\mathcal{S}}}(h)+ 
+
+ + ϵ 𝒮 ∗ − ϵ 𝒮 ^ ∗ + ϵ 𝒮 ^ ∗ superscript subscript italic-ϵ 𝒮 superscript subscript italic-ϵ ^ 𝒮 superscript subscript italic-ϵ ^ 𝒮 \displaystyle+\epsilon_{\mathcal{S}}^{*}-\epsilon_{\widehat{\mathcal{S}}}^{*}+\epsilon_{\widehat{\mathcal{S}}}^{*} 
+
+ = ( ϵ 𝒯 ^ ​ ( h ) − ϵ 𝒯 ^ ∗ − ϵ 𝒮 ^ ​ ( h ) + ϵ 𝒮 ^ ∗ ) + ( ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ^ ​ ( h ) ) + ( ϵ 𝒯 ^ ∗ − ϵ 𝒯 ∗ ) + absent subscript italic-ϵ ^ 𝒯 ℎ superscript subscript italic-ϵ ^ 𝒯 subscript italic-ϵ ^ 𝒮 ℎ superscript subscript italic-ϵ ^ 𝒮 subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ ^ 𝒯 ℎ limit-from superscript subscript italic-ϵ ^ 𝒯 superscript subscript italic-ϵ 𝒯 \displaystyle=(\epsilon_{\widehat{\mathcal{T}}}(h)-\epsilon_{\widehat{\mathcal{T}}}^{*}-\epsilon_{\widehat{\mathcal{S}}}(h)+\epsilon_{\widehat{\mathcal{S}}}^{*})+(\epsilon_{\mathcal{T}}(h)-\epsilon_{\widehat{\mathcal{T}}}(h))+(\epsilon_{\widehat{\mathcal{T}}}^{*}-\epsilon_{\mathcal{T}}^{*})+ 
+
+ + ( ϵ 𝒮 ^ ​ ( h ) − ϵ 𝒮 ​ ( h ) ) + ( ϵ 𝒮 ∗ − ϵ 𝒮 ^ ∗ ) . subscript italic-ϵ ^ 𝒮 ℎ subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 superscript subscript italic-ϵ ^ 𝒮 \displaystyle+(\epsilon_{\widehat{\mathcal{S}}}(h)-\epsilon_{\mathcal{S}}(h))+(\epsilon_{\mathcal{S}}^{*}-\epsilon_{\widehat{\mathcal{S}}}^{*}). 
+
+ (A.21) 
+
+ Taking the supremum on both sides we have:
+
+ 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ ∥ 𝒯 ^ ) + sup h ∈ Γ | ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ^ ​ ( h ) | + ϵ 𝒯 ^ ∗ − ϵ 𝒯 ∗ + sup h ∈ Γ | ϵ 𝒮 ^ ​ ( h ) − ϵ 𝒮 ​ ( h ) | + ϵ 𝒮 ∗ − ϵ 𝒮 ^ ∗ . subscript 𝚃 Γ conditional 𝒮 𝒯 subscript 𝚃 Γ conditional ^ 𝒮 ^ 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ ^ 𝒯 ℎ superscript subscript italic-ϵ ^ 𝒯 superscript subscript italic-ϵ 𝒯 subscript supremum ℎ Γ subscript italic-ϵ ^ 𝒮 ℎ subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 superscript subscript italic-ϵ ^ 𝒮 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}}\|\widehat{\mathcal{T}})+\sup_{h\in\Gamma}|\epsilon_{\mathcal{T}}(h)-\epsilon_{\widehat{\mathcal{T}}}(h)|+\epsilon_{\widehat{\mathcal{T}}}^{*}-\epsilon_{{\mathcal{T}}}^{*}+\sup_{h\in\Gamma}|\epsilon_{\widehat{\mathcal{S}}}(h)-\epsilon_{{\mathcal{S}}}(h)|+\epsilon_{\mathcal{S}}^{*}-\epsilon_{\hat{\mathcal{S}}}^{*}. 
+
+ (A.22) 
+
+ Take h 𝒯 ∗ ∈ argmin h ∈ Γ ϵ 𝒯 ​ ( h ) superscript subscript ℎ 𝒯 subscript argmin ℎ Γ subscript italic-ϵ 𝒯 ℎ h_{\mathcal{T}}^{*}\in\mathop{\mathrm{argmin}}_{h\in\Gamma}\epsilon_{\mathcal{T}}(h) to be an optimal classifier. We can derive:
+
+ ϵ 𝒯 ^ ∗ ≤ ϵ 𝒯 ^ ​ ( h 𝒯 ∗ ) ≤ ϵ 𝒯 ∗ ​ ( h 𝒯 ∗ ) + est Γ ​ ( 𝒯 ) = ϵ 𝒯 ∗ + est Γ ​ ( 𝒯 ) . superscript subscript italic-ϵ ^ 𝒯 subscript italic-ϵ ^ 𝒯 superscript subscript ℎ 𝒯 superscript subscript italic-ϵ 𝒯 superscript subscript ℎ 𝒯 subscript est Γ 𝒯 superscript subscript italic-ϵ 𝒯 subscript est Γ 𝒯 \displaystyle\epsilon_{\widehat{\mathcal{T}}}^{*}\leq\epsilon_{\widehat{\mathcal{T}}}(h_{\mathcal{T}}^{*})\leq\epsilon_{\mathcal{T}}^{*}(h_{\mathcal{T}}^{*})+{\rm est}_{\Gamma}(\mathcal{T})=\epsilon_{\mathcal{T}}^{*}+{\rm est}_{\Gamma}(\mathcal{T}). 
+
+ (A.23) 
+
+ Therefore, ϵ 𝒯 ^ ∗ − ϵ 𝒯 ∗ ≤ est Γ ​ ( 𝒯 ) superscript subscript italic-ϵ ^ 𝒯 superscript subscript italic-ϵ 𝒯 subscript est Γ 𝒯 \epsilon_{\widehat{\mathcal{T}}}^{*}-\epsilon_{\mathcal{T}}^{*}\leq{\rm est}_{\Gamma}(\mathcal{T}) . Similarly, ϵ 𝒮 ∗ − ϵ 𝒮 ^ ∗ ≤ est Γ ​ ( 𝒮 ) superscript subscript italic-ϵ 𝒮 superscript subscript italic-ϵ ^ 𝒮 subscript est Γ 𝒮 \epsilon_{\mathcal{S}}^{*}-\epsilon_{\widehat{\mathcal{S}}}^{*}\leq{\rm est}_{\Gamma}(\mathcal{S}) . Combining all those above we obtain ( A.17 ).
+∎
+
+ Theorem 10’ ( estimation error with Rademacher complexity ) . 
+
+ Given 0-1 loss ϵ 𝒟 = ϵ 𝒟 0 − 1 subscript italic-ϵ 𝒟 superscript subscript italic-ϵ 𝒟 0 1 \epsilon_{\mathcal{D}}=\epsilon_{\mathcal{D}}^{\rm 0-1} , suppose 𝒮 ^ ^ 𝒮 \widehat{\mathcal{S}} and 𝒯 ^ ^ 𝒯 \widehat{\mathcal{T}} are sample sets with m 𝑚 m and k 𝑘 k samples drawn i.i.d. from distributions 𝒮 𝒮 \mathcal{S} and 𝒯 𝒯 \mathcal{T} , respectively. For any Γ ⊆ ℋ Γ ℋ \Gamma\subseteq\mathcal{H} any of the following holds w.p.  1 − δ 1 𝛿 1-\delta : 
+
+ 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ ∥ 𝒯 ^ ) + 4 ​ ℜ m ​ ( ℱ Γ ) + 4 ​ ℜ k ​ ( ℱ Γ ) + 2 ​ log ⁡ ( 4 / δ ) 2 ​ m + 2 ​ log ⁡ ( 4 / δ ) 2 ​ k , subscript 𝚃 Γ conditional 𝒮 𝒯 subscript 𝚃 Γ conditional ^ 𝒮 ^ 𝒯 4 subscript ℜ 𝑚 subscript ℱ Γ 4 subscript ℜ 𝑘 subscript ℱ Γ 2 4 𝛿 2 𝑚 2 4 𝛿 2 𝑘 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}}\|\widehat{\mathcal{T}})+4\mathfrak{R}_{m}(\mathcal{F}_{\Gamma})+4\mathfrak{R}_{k}(\mathcal{F}_{\Gamma})+2\sqrt{\frac{\log(4/\delta)}{2m}}+2\sqrt{\frac{\log(4/\delta)}{2k}}, 
+
+ (A.24) 
+
+ 𝚃 Γ ​ ( 𝒮 , 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ , 𝒯 ^ ) + 4 ​ ℜ m ​ ( ℱ Γ ) + 4 ​ ℜ k ​ ( ℱ Γ ) + 2 ​ log ⁡ ( 4 / δ ) 2 ​ m + 2 ​ log ⁡ ( 4 / δ ) 2 ​ k , subscript 𝚃 Γ 𝒮 𝒯 subscript 𝚃 Γ ^ 𝒮 ^ 𝒯 4 subscript ℜ 𝑚 subscript ℱ Γ 4 subscript ℜ 𝑘 subscript ℱ Γ 2 4 𝛿 2 𝑚 2 4 𝛿 2 𝑘 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}},\widehat{\mathcal{T}})+4\mathfrak{R}_{m}(\mathcal{F}_{\Gamma})+4\mathfrak{R}_{k}(\mathcal{F}_{\Gamma})+2\sqrt{\frac{\log(4/\delta)}{2m}}+2\sqrt{\frac{\log(4/\delta)}{2k}}, 
+
+ (A.25) 
+
+ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) ≤ 𝚃 Γ 𝚛 ​ ( 𝒮 ^ , 𝒯 ^ ) + 2 ​ ℜ m ​ ( ℱ Γ ) + 2 ​ ℜ k ​ ( ℱ Γ ) + log ⁡ ( 4 / δ ) 2 ​ m + log ⁡ ( 4 / δ ) 2 ​ k , subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 subscript superscript 𝚃 𝚛 Γ ^ 𝒮 ^ 𝒯 2 subscript ℜ 𝑚 subscript ℱ Γ 2 subscript ℜ 𝑘 subscript ℱ Γ 4 𝛿 2 𝑚 4 𝛿 2 𝑘 \displaystyle\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\mathtt{T}^{\mathtt{r}}_{\Gamma}(\widehat{\mathcal{S}},\widehat{\mathcal{T}})+2\mathfrak{R}_{m}(\mathcal{F}_{\Gamma})+2\mathfrak{R}_{k}(\mathcal{F}_{\Gamma})+\sqrt{\frac{\log(4/\delta)}{2m}}+\sqrt{\frac{\log(4/\delta)}{2k}}, 
+
+ (A.26) 
+
+ where ℱ Γ := { ( z , y ) ↦ 𝟙 ​ ( h ​ ( z ) ≠ y ) , h ∈ Γ } assign subscript ℱ Γ formulae-sequence maps-to 𝑧 𝑦 1 ℎ 𝑧 𝑦 ℎ Γ \mathcal{F}_{\Gamma}:=\{(z,y)\mapsto\mathds{1}(h(z)\neq y),\,h\in\Gamma\} . If furthermore, Γ Γ \Gamma is a set of binary classifiers with labels { − 1 , 1 } 1 1 \{-1,1\} , then 2 ​ ℜ m ​ ( ℱ Γ ) = ℜ m ​ ( Γ ) ,  2 ​ ℜ k ​ ( ℱ Γ ) = ℜ k ​ ( Γ ) formulae-sequence 2 subscript ℜ 𝑚 subscript ℱ Γ subscript ℜ 𝑚 Γ 2 subscript ℜ 𝑘 subscript ℱ Γ subscript ℜ 𝑘 Γ 2\mathfrak{R}_{m}(\mathcal{F}_{\Gamma})=\mathfrak{R}_{m}(\Gamma),\,2\mathfrak{R}_{k}(\mathcal{F}_{\Gamma})=\mathfrak{R}_{k}(\Gamma) . 
+
+ Proof.
+
+ We use the following lemma, which a slight adaptation of Mohri et al. [ 34 ] , Theorem 3.3:
+
+ Lemma 11 . 
+
+ Let ℱ ℱ \mathcal{F} be a family of functions from 𝒳 × 𝒴 𝒳 𝒴 \mathcal{X}\times\mathcal{Y} to [ 0 , 1 ] 0 1 [0,1] . Then for any δ > 0 𝛿 0 \delta>0 , with probability at least 1 − δ 1 𝛿 1-\delta over the draw from a distribution 𝒮 𝒮 \mathcal{S} of an i.i.d. samples S 𝑆 S of size m 𝑚 m , { w i } i = 1 m superscript subscript subscript 𝑤 𝑖 𝑖 1 𝑚 \{w_{i}\}_{i=1}^{m} , the following holds for all f ∈ ℱ 𝑓 ℱ f\in\mathcal{F} , 
+
+ | 𝔼 ​ [ f ​ ( w ) ] − 1 m ​ ∑ i = 1 m f ​ ( w i ) | ≤ 2 ​ ℜ m ​ ( ℱ ) + log ⁡ ( 2 / δ ) 2 ​ m . 𝔼 delimited-[] 𝑓 𝑤 1 𝑚 superscript subscript 𝑖 1 𝑚 𝑓 subscript 𝑤 𝑖 2 subscript ℜ 𝑚 ℱ 2 𝛿 2 𝑚 \displaystyle\left|\mathbb{E}[f(w)]-\frac{1}{m}\sum_{i=1}^{m}f(w_{i})\right|\leq 2\mathfrak{R}_{m}(\mathcal{F})+\sqrt{\frac{\log(2/\delta)}{2m}}. 
+
+ (A.27) 
+
+ Proof.
+
+ From Mohri et al. [ 34 ] , Theorem 3.3, we know with probability at least 1 − δ / 2 1 𝛿 2 1-\delta/2 , the following holds
+
+ 𝔼 ​ [ f ​ ( w ) ] − 1 m ​ ∑ i = 1 m f ​ ( w i ) ≤ 2 ​ ℜ m ​ ( ℱ ) + log ⁡ ( 2 / δ ) 2 ​ m . 𝔼 delimited-[] 𝑓 𝑤 1 𝑚 superscript subscript 𝑖 1 𝑚 𝑓 subscript 𝑤 𝑖 2 subscript ℜ 𝑚 ℱ 2 𝛿 2 𝑚 \displaystyle\mathbb{E}[f(w)]-\frac{1}{m}\sum_{i=1}^{m}f(w_{i})\leq 2\mathfrak{R}_{m}(\mathcal{F})+\sqrt{\frac{\log(2/\delta)}{2m}}. 
+
+ (A.28) 
+
+ This result relies on applying McDiarmid’s inequality on Φ ​ ( S ) = sup f ∈ ℱ 𝔼 ​ [ f ] − 1 m ​ ∑ i = 1 m f ​ ( w i ) Φ 𝑆 subscript supremum 𝑓 ℱ 𝔼 delimited-[] 𝑓 1 𝑚 superscript subscript 𝑖 1 𝑚 𝑓 subscript 𝑤 𝑖 \Phi(S)=\sup_{f\in\mathcal{F}}\mathbb{E}[f]-\frac{1}{m}\sum_{i=1}^{m}f(w_{i}) . By repeating the same proof and applying McDiarmid’s inequality on Φ ′ ​ ( S ) = sup f ∈ ℱ 1 m ​ ∑ i = 1 m f ​ ( w i ) − 𝔼 ​ [ f ] superscript Φ ′ 𝑆 subscript supremum 𝑓 ℱ 1 𝑚 superscript subscript 𝑖 1 𝑚 𝑓 subscript 𝑤 𝑖 𝔼 delimited-[] 𝑓 \Phi^{\prime}(S)=\sup_{f\in\mathcal{F}}\frac{1}{m}\sum_{i=1}^{m}f(w_{i})-\mathbb{E}[f] , we conclude that
+with probability at least 1 − δ / 2 1 𝛿 2 1-\delta/2 , the following holds
+
+ 1 m ​ ∑ i = 1 m f ​ ( w i ) − 𝔼 ​ [ f ​ ( w ) ] ≤ 2 ​ ℜ m ​ ( ℱ ) + log ⁡ ( 2 / δ ) 2 ​ m . 1 𝑚 superscript subscript 𝑖 1 𝑚 𝑓 subscript 𝑤 𝑖 𝔼 delimited-[] 𝑓 𝑤 2 subscript ℜ 𝑚 ℱ 2 𝛿 2 𝑚 \displaystyle\frac{1}{m}\sum_{i=1}^{m}f(w_{i})-\mathbb{E}[f(w)]\leq 2\mathfrak{R}_{m}(\mathcal{F})+\sqrt{\frac{\log(2/\delta)}{2m}}. 
+
+ (A.29) 
+
+ Therefore, with union bound we obtain that with probability (w.p.) at least 1 − δ 1 𝛿 1-\delta , we have ( A.27 ).
+
+ ∎
+
+ Let us now go back to the proof of 10’ . Taking ℱ Γ = { ( z , y ) ↦ 𝟙 ​ ( h ​ ( z ) ≠ y ) , h ∈ Γ } subscript ℱ Γ formulae-sequence maps-to 𝑧 𝑦 1 ℎ 𝑧 𝑦 ℎ Γ \mathcal{F}_{\Gamma}=\{(z,y)\mapsto\mathds{1}(h(z)\neq y),\,h\in\Gamma\} , we can derive from the theorem above that w.p. at least 1 − δ 1 𝛿 1-\delta :
+
+ est Γ ​ ( 𝒮 ) = sup h ∈ Γ | ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ^ ​ ( h ) | ≤ 2 ​ ℜ m ​ ( ℱ Γ ) + log ⁡ ( 2 / δ ) 2 ​ m . subscript est Γ 𝒮 subscript supremum ℎ Γ subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ ^ 𝒮 ℎ 2 subscript ℜ 𝑚 subscript ℱ Γ 2 𝛿 2 𝑚 \displaystyle{\rm est}_{\Gamma}(\mathcal{S})=\sup_{h\in\Gamma}|\epsilon_{\mathcal{S}}(h)-\epsilon_{\hat{\mathcal{S}}}(h)|\leq 2\mathfrak{R}_{m}(\mathcal{F}_{\Gamma})+\sqrt{\frac{\log(2/\delta)}{2m}}. 
+
+ (A.30) 
+
+ With ( A.30 ) we know that with probability at least 1 − δ / 2 1 𝛿 2 1-\delta/2 :
+
+ est Γ ​ ( 𝒮 ) = sup h ∈ Γ | ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ^ ​ ( h ) | ≤ 2 ​ ℜ m ​ ( ℱ Γ ) + log ⁡ ( 4 / δ ) 2 ​ m , subscript est Γ 𝒮 subscript supremum ℎ Γ subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ ^ 𝒮 ℎ 2 subscript ℜ 𝑚 subscript ℱ Γ 4 𝛿 2 𝑚 \displaystyle{\rm est}_{\Gamma}(\mathcal{S})=\sup_{h\in\Gamma}|\epsilon_{\mathcal{S}}(h)-\epsilon_{\hat{\mathcal{S}}}(h)|\leq 2\mathfrak{R}_{m}(\mathcal{F}_{\Gamma})+\sqrt{\frac{\log(4/\delta)}{2m}}, 
+
+ (A.31) 
+
+ and w.p. at least 1 − δ / 2 1 𝛿 2 1-\delta/2 :
+
+ est Γ ​ ( 𝒯 ) = sup h ∈ Γ | ϵ 𝒯 ​ ( h ) − ϵ 𝒯 ^ ​ ( h ) | ≤ 2 ​ ℜ k ​ ( ℱ Γ ) + log ⁡ ( 4 / δ ) 2 ​ k , subscript est Γ 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ ^ 𝒯 ℎ 2 subscript ℜ 𝑘 subscript ℱ Γ 4 𝛿 2 𝑘 \displaystyle{\rm est}_{\Gamma}(\mathcal{T})=\sup_{h\in\Gamma}|\epsilon_{\mathcal{T}}(h)-\epsilon_{\hat{\mathcal{T}}}(h)|\leq 2\mathfrak{R}_{k}(\mathcal{F}_{\Gamma})+\sqrt{\frac{\log(4/\delta)}{2k}}, 
+
+ (A.32) 
+
+ therefore from union bound w.p. at least 1 − δ 1 𝛿 1-\delta we have:
+
+ est Γ ​ ( 𝒮 ) + est Γ ​ ( 𝒯 ) ≤ 2 ​ ℜ m ​ ( ℱ Γ ) + 2 ​ ℜ k ​ ( ℱ Γ ) + log ⁡ ( 4 / δ ) 2 ​ m + log ⁡ ( 4 / δ ) 2 ​ k . subscript est Γ 𝒮 subscript est Γ 𝒯 2 subscript ℜ 𝑚 subscript ℱ Γ 2 subscript ℜ 𝑘 subscript ℱ Γ 4 𝛿 2 𝑚 4 𝛿 2 𝑘 \displaystyle{\rm est}_{\Gamma}(\mathcal{S})+{\rm est}_{\Gamma}(\mathcal{T})\leq 2\mathfrak{R}_{m}(\mathcal{F}_{\Gamma})+2\mathfrak{R}_{k}(\mathcal{F}_{\Gamma})+\sqrt{\frac{\log(4/\delta)}{2m}}+\sqrt{\frac{\log(4/\delta)}{2k}}. 
+
+ (A.33) 
+
+ Moreover, from Lemma 3.4 of Mohri et al. [ 34 ] we have
+
+ 2 ​ ℜ m ​ ( ℱ Γ ) = ℜ m ​ ( Γ ) ,  2 ​ ℜ k ​ ( ℱ Γ ) = ℜ k ​ ( Γ ) , formulae-sequence 2 subscript ℜ 𝑚 subscript ℱ Γ subscript ℜ 𝑚 Γ 2 subscript ℜ 𝑘 subscript ℱ Γ subscript ℜ 𝑘 Γ \displaystyle 2\mathfrak{R}_{m}(\mathcal{F}_{\Gamma})=\mathfrak{R}_{m}(\Gamma),\,2\mathfrak{R}_{k}(\mathcal{F}_{\Gamma})=\mathfrak{R}_{k}(\Gamma), 
+
+ (A.34) 
+
+ for binary classification.
+The rest follows from Lemma 9’ .
+∎
+
+ See 11 
+
+ Proof.
+
+ Suppose ( 8 ) holds and thus for any h ∈ argmin ( ϵ 𝒮 , δ 𝒮 ) ℎ argmin subscript italic-ϵ 𝒮 subscript 𝛿 𝒮 h\in\mathop{\mathrm{argmin}}(\epsilon_{\mathcal{S}},\delta_{\mathcal{S}}) we have:
+
+ ϵ 𝒯 0 − 1 ​ ( h ) ≤ ϵ 𝒯 ​ ( h ) ≤ ( ϵ 𝒮 ​ ( h ) − ϵ 𝒮 ∗ ) + δ + ϵ 𝒯 ∗ ≤ δ 𝒮 + δ + ϵ 𝒯 ∗ . superscript subscript italic-ϵ 𝒯 0 1 ℎ subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒮 𝛿 superscript subscript italic-ϵ 𝒯 subscript 𝛿 𝒮 𝛿 superscript subscript italic-ϵ 𝒯 \displaystyle\epsilon_{\mathcal{T}}^{\rm 0-1}(h)\leq\epsilon_{\mathcal{T}}(h)\leq(\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{S}}^{*})+\delta+\epsilon_{\mathcal{T}}^{*}\leq\delta_{\mathcal{S}}+\delta+\epsilon_{\mathcal{T}}^{*}. 
+
+ (A.35) 
+
+ The rest follows from definitions.
+∎
+
+ Proposition 11 ( domain generalization guarantee ) . 
+
+ Suppose we have n 𝑛 n distributions 𝒮 1 g , … , 𝒮 n g subscript superscript 𝒮 𝑔 1 … subscript superscript 𝒮 𝑔 𝑛 \mathcal{S}^{g}_{1},\dots,\mathcal{S}^{g}_{n} which satisfy 
+
+ sup h ∈ Γ max i ⁡ ϵ 𝒮 i g ​ ( h ) − min j ⁡ ϵ 𝒮 j g ​ ( h ) ≤ δ . subscript supremum ℎ Γ subscript 𝑖 subscript italic-ϵ subscript superscript 𝒮 𝑔 𝑖 ℎ subscript 𝑗 subscript italic-ϵ subscript superscript 𝒮 𝑔 𝑗 ℎ 𝛿 \displaystyle\sup_{h\in\Gamma}\max_{i}\epsilon_{\mathcal{S}^{g}_{i}}(h)-\min_{j}\epsilon_{\mathcal{S}^{g}_{j}}(h)\leq\delta. 
+
+ (A.36) 
+
+ Then for any two distributions 𝒯 1 g , 𝒯 2 g subscript superscript 𝒯 𝑔 1 subscript superscript 𝒯 𝑔 2 \mathcal{T}^{g}_{1},\mathcal{T}^{g}_{2} in conv ​ ( 𝒮 1 g , … , 𝒮 n g ) conv subscript superscript 𝒮 𝑔 1 … subscript superscript 𝒮 𝑔 𝑛 {\rm conv}(\mathcal{S}^{g}_{1},\dots,\mathcal{S}^{g}_{n}) , we have 𝚃 Γ 𝚛 ​ ( 𝒯 1 g , 𝒯 2 g ) ≤ δ superscript subscript 𝚃 Γ 𝚛 subscript superscript 𝒯 𝑔 1 subscript superscript 𝒯 𝑔 2 𝛿 \mathtt{T}_{\Gamma}^{\mathtt{r}}(\mathcal{T}^{g}_{1},\mathcal{T}^{g}_{2})\leq\delta . 
+
+ Proof.
+
+ For the ease of notation we omit the superscript g 𝑔 g in the proof. We treat distributions as probabilistic measures and thus for any h ∈ ℋ ℎ ℋ h\in\mathcal{H} , ϵ 𝒟 ​ ( h ) subscript italic-ϵ 𝒟 ℎ \epsilon_{\mathcal{D}}(h) is a linear function of 𝒟 𝒟 \mathcal{D} , if we treat 𝒟 𝒟 \mathcal{D} as a probability measure. It suffices to prove for a linear function f 𝑓 f , we have:
+
+ | f ​ ( ∑ i π i ​ 𝒮 i ) − f ​ ( ∑ j π j ′ ​ 𝒮 j ) | ≤ max i ⁡ f ​ ( 𝒮 i ) − min j ⁡ f ​ ( 𝒮 j ) , 𝑓 subscript 𝑖 subscript 𝜋 𝑖 subscript 𝒮 𝑖 𝑓 subscript 𝑗 subscript superscript 𝜋 ′ 𝑗 subscript 𝒮 𝑗 subscript 𝑖 𝑓 subscript 𝒮 𝑖 subscript 𝑗 𝑓 subscript 𝒮 𝑗 \displaystyle|f(\sum_{i}\pi_{i}\mathcal{S}_{i})-f(\sum_{j}\pi^{\prime}_{j}\mathcal{S}_{j})|\leq\max_{i}f(\mathcal{S}_{i})-\min_{j}f(\mathcal{S}_{j}), 
+
+ (A.37) 
+
+ where π i , π j ′ ≥ 0 subscript 𝜋 𝑖 subscript superscript 𝜋 ′ 𝑗 0 \pi_{i},\pi^{\prime}_{j}\geq 0 and ∑ i π i = ∑ j π j ′ = 1 subscript 𝑖 subscript 𝜋 𝑖 subscript 𝑗 subscript superscript 𝜋 ′ 𝑗 1 \sum_{i}\pi_{i}=\sum_{j}\pi^{\prime}_{j}=1 . This is because
+
+ | f ​ ( ∑ i π i ​ 𝒮 i ) − f ​ ( ∑ j π j ′ ​ 𝒮 j ) | 𝑓 subscript 𝑖 subscript 𝜋 𝑖 subscript 𝒮 𝑖 𝑓 subscript 𝑗 subscript superscript 𝜋 ′ 𝑗 subscript 𝒮 𝑗 \displaystyle|f(\sum_{i}\pi_{i}\mathcal{S}_{i})-f(\sum_{j}\pi^{\prime}_{j}\mathcal{S}_{j})| 
+ = | f ( ∑ i , j π i π j ′ 𝒮 i ) − f ( ∑ i , j π i π j ′ 𝒮 j ) ) | \displaystyle=|f(\sum_{i,j}\pi_{i}\pi^{\prime}_{j}\mathcal{S}_{i})-f(\sum_{i,j}\pi_{i}\pi^{\prime}_{j}\mathcal{S}_{j}))| 
+
+ = | f ​ ( ∑ i , j π i ​ π j ′ ​ ( 𝒮 i − 𝒮 j ) ) | absent 𝑓 subscript 𝑖 𝑗 subscript 𝜋 𝑖 subscript superscript 𝜋 ′ 𝑗 subscript 𝒮 𝑖 subscript 𝒮 𝑗 \displaystyle=|f(\sum_{i,j}\pi_{i}\pi^{\prime}_{j}(\mathcal{S}_{i}-\mathcal{S}_{j}))| 
+
+ = | ∑ i , j π i ​ π j ′ ​ f ​ ( 𝒮 i − 𝒮 j ) | absent subscript 𝑖 𝑗 subscript 𝜋 𝑖 subscript superscript 𝜋 ′ 𝑗 𝑓 subscript 𝒮 𝑖 subscript 𝒮 𝑗 \displaystyle=|\sum_{i,j}\pi_{i}\pi^{\prime}_{j}f(\mathcal{S}_{i}-\mathcal{S}_{j})| 
+
+ ≤ ∑ i , j π i ​ π j ′ ​ | f ​ ( 𝒮 i − 𝒮 j ) | absent subscript 𝑖 𝑗 subscript 𝜋 𝑖 subscript superscript 𝜋 ′ 𝑗 𝑓 subscript 𝒮 𝑖 subscript 𝒮 𝑗 \displaystyle\leq\sum_{i,j}\pi_{i}\pi^{\prime}_{j}|f(\mathcal{S}_{i}-\mathcal{S}_{j})| 
+
+ ≤ max i , j ⁡ | f ​ ( 𝒮 i ) − f ​ ( 𝒮 j ) | absent subscript 𝑖 𝑗 𝑓 subscript 𝒮 𝑖 𝑓 subscript 𝒮 𝑗 \displaystyle\leq\max_{i,j}|f(\mathcal{S}_{i})-f(\mathcal{S}_{j})| 
+
+ = max i ⁡ f ​ ( 𝒮 i ) − min j ⁡ f ​ ( 𝒮 j ) . absent subscript 𝑖 𝑓 subscript 𝒮 𝑖 subscript 𝑗 𝑓 subscript 𝒮 𝑗 \displaystyle=\max_{i}f(\mathcal{S}_{i})-\min_{j}f(\mathcal{S}_{j}). 
+
+ (A.38) 
+
+ The second and the third lines follow from the linearity of f 𝑓 f and the fourth line follows from triangle inequality. Therefore, taking f : 𝒟 ↦ ϵ 𝒟 ​ ( h ) : 𝑓 maps-to 𝒟 subscript italic-ϵ 𝒟 ℎ f:\mathcal{D}\mapsto\epsilon_{\mathcal{D}}(h) for any h ∈ Γ ℎ Γ h\in\Gamma , and 𝒯 1 = ∑ i π i ​ 𝒮 i subscript 𝒯 1 subscript 𝑖 subscript 𝜋 𝑖 subscript 𝒮 𝑖 \mathcal{T}_{1}=\sum_{i}\pi_{i}\mathcal{S}_{i} , 𝒯 2 = ∑ j π j ′ ​ 𝒮 j subscript 𝒯 2 subscript 𝑗 subscript superscript 𝜋 ′ 𝑗 subscript 𝒮 𝑗 \mathcal{T}_{2}=\sum_{j}\pi^{\prime}_{j}\mathcal{S}_{j} , we can derive from ( A ) that:
+
+ | ϵ 𝒯 1 ​ ( h ) − ϵ 𝒯 2 ​ ( h ) | ≤ max i ⁡ ϵ 𝒮 i ​ ( h ) − min j ⁡ ϵ 𝒮 j ​ ( h ) , subscript italic-ϵ subscript 𝒯 1 ℎ subscript italic-ϵ subscript 𝒯 2 ℎ subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ℎ subscript 𝑗 subscript italic-ϵ subscript 𝒮 𝑗 ℎ \displaystyle|\epsilon_{\mathcal{T}_{1}}(h)-\epsilon_{\mathcal{T}_{2}}(h)|\leq\max_{i}\epsilon_{\mathcal{S}_{i}}(h)-\min_{j}\epsilon_{\mathcal{S}_{j}}(h), 
+
+ (A.39) 
+
+ for any h ∈ Γ ℎ Γ h\in\Gamma . Taking the supremum over h ℎ h on both sides we finish the proof.
+∎
+
+ See 12 
+
+ Proof.
+
+ From ( 15 ) we know that:
+
+ max i ​ ϵ 𝒮 i ​ ( h ′ ∘ g ) − min i ​ ϵ 𝒮 i ​ ( h ′ ∘ g ) ≤ η , subscript max 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 subscript min 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 𝜂 \displaystyle{\rm max}_{i}\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g)-{\rm min}_{i}\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g)\leq{\eta}, 
+
+ (A.40) 
+
+ for any h ′ = q ​ ( θ ′ , ⋅ ) superscript ℎ ′ 𝑞 superscript 𝜃 ′ ⋅ h^{\prime}=q(\theta^{\prime},\cdot) and ‖ θ ′ − θ ‖ 2 ≤ δ subscript norm superscript 𝜃 ′ 𝜃 2 𝛿 \|\theta^{\prime}-\theta\|_{2}\leq\delta . Taking h ′ = h superscript ℎ ′ ℎ h^{\prime}=h , we obtain that:
+
+ max i ⁡ ϵ 𝒮 i ​ ( h ∘ g ) subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 \displaystyle\max_{i}\epsilon_{\mathcal{S}_{i}}(h\circ g) 
+ = min i ⁡ ϵ 𝒮 i ​ ( h ∘ g ) + max i ⁡ ϵ 𝒮 i ​ ( h ∘ g ) − min i ⁡ ϵ 𝒮 i ​ ( h ∘ g ) absent subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 \displaystyle=\min_{i}\epsilon_{\mathcal{S}_{i}}(h\circ g)+\max_{i}\epsilon_{\mathcal{S}_{i}}(h\circ g)-\min_{i}\epsilon_{\mathcal{S}_{i}}(h\circ g) 
+
+ ≤ 1 n ​ ∑ i = 1 n ϵ 𝒮 i ​ ( h ∘ g ) + max i ⁡ ϵ 𝒮 i ​ ( h ∘ g ) − min i ⁡ ϵ 𝒮 i ​ ( h ∘ g ) absent 1 𝑛 superscript subscript 𝑖 1 𝑛 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 subscript 𝑖 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 \displaystyle\leq\frac{1}{n}\sum_{i=1}^{n}\epsilon_{\mathcal{S}_{i}}(h\circ g)+\max_{i}\epsilon_{\mathcal{S}_{i}}(h\circ g)-\min_{i}\epsilon_{\mathcal{S}_{i}}(h\circ g) 
+
+ ≤ η . absent 𝜂 \displaystyle\leq\eta. 
+
+ (A.41) 
+
+ In other words, for any i ∈ [ n ] = { 1 , … , n } 𝑖 delimited-[] 𝑛 1 … 𝑛 i\in[n]=\{1,\dots,n\} , ϵ 𝒮 i ​ ( h ∘ g ) ≤ η subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 𝜂 \epsilon_{\mathcal{S}_{i}}(h\circ g)\leq\eta holds.
+We have from Theorem 24 ‖ h − h ′ ‖ 1 , 𝒟 ≤ L θ ​ δ subscript norm ℎ superscript ℎ ′ 1 𝒟 subscript 𝐿 𝜃 𝛿 \|h-h^{\prime}\|_{1,\mathcal{D}}\leq L_{\theta}\delta for any probability measure 𝒟 𝒟 \mathcal{D} . Using Definition 18 we know that | ϵ 𝒮 i ​ ( h ′ ∘ g ) − ϵ 𝒮 i ​ ( h ∘ g ) | ≤ L ℓ ​ L θ ​ δ subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 subscript 𝐿 ℓ subscript 𝐿 𝜃 𝛿 |\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g)-\epsilon_{\mathcal{S}_{i}}(h\circ g)|\leq L_{\ell}L_{\theta}\delta . Therefore, for any h ′ ∈ Γ superscript ℎ ′ Γ h^{\prime}\in\Gamma , we have:
+
+ ϵ 𝒮 i ​ ( h ′ ∘ g ) ≤ ϵ 𝒮 i ​ ( h ∘ g ) + L ℓ ​ L θ ​ δ ≤ η + L ℓ ​ L θ ​ δ . subscript italic-ϵ subscript 𝒮 𝑖 superscript ℎ ′ 𝑔 subscript italic-ϵ subscript 𝒮 𝑖 ℎ 𝑔 subscript 𝐿 ℓ subscript 𝐿 𝜃 𝛿 𝜂 subscript 𝐿 ℓ subscript 𝐿 𝜃 𝛿 \displaystyle\epsilon_{\mathcal{S}_{i}}(h^{\prime}\circ g)\leq\epsilon_{\mathcal{S}_{i}}(h\circ g)+L_{\ell}L_{\theta}\delta\leq\eta+L_{\ell}L_{\theta}\delta. 
+
+ (A.42) 
+
+ From ( A.40 ) and Prop.  11 , for any 𝒯 ∈ conv ( 𝒮 1 , … , 𝒮 n ) 𝒯 conv subscript 𝒮 1 … subscript 𝒮 𝑛 \mathcal{T}\in\mathop{\mathrm{conv}}(\mathcal{S}_{1},\dots,\mathcal{S}_{n}) and any 𝒮 i subscript 𝒮 𝑖 \mathcal{S}_{i} , 𝚃 Γ 𝚛 ​ ( 𝒯 , 𝒮 i ) ≤ η superscript subscript 𝚃 Γ 𝚛 𝒯 subscript 𝒮 𝑖 𝜂 \mathtt{T}_{\Gamma}^{\mathtt{r}}(\mathcal{T},\mathcal{S}_{i})\leq\eta holds, and thus from the definition of 𝚃 Γ 𝚛 superscript subscript 𝚃 Γ 𝚛 \mathtt{T}_{\Gamma}^{\mathtt{r}} we have the third inequality of
+( 16 ). The first inequality of ( 16 ) follows from 11 .
+∎
+
+ Appendix B Additional theoretical results
+
+ In this appendix we present additional theoretical results as supplementary material.
+
+ B.1 Necessity of excess risks
+
+ We give an example where the realizable transfer measure is large but the source domain is transferable to the target domain.
+
+ Example 12 . 
+
+ Consider two distributions: 
+
+ p 𝒮 ​ ( X , Y ) = { 0.5 Y = 1 , − 1 ≤ X < 0 , 0.5 Y = − 1 ,  0 ≤ X < 1 , p 𝒯 ​ ( X , Y ) = { 0.2 Y = 1 , − 1 ≤ X < 0 , 0.2 Y = − 1 ,  0 ≤ X < 1 0.3 Y = 1 , − 1 ≤ X < 1 0.3 Y = − 1 , − 1 ≤ X < 1 , formulae-sequence subscript 𝑝 𝒮 𝑋 𝑌 cases 0.5 formulae-sequence 𝑌 1 1 𝑋 0 0.5 formulae-sequence 𝑌 1  0 𝑋 1 subscript 𝑝 𝒯 𝑋 𝑌 cases 0.2 formulae-sequence 𝑌 1 1 𝑋 0 0.2 formulae-sequence 𝑌 1  0 𝑋 1 0.3 formulae-sequence 𝑌 1 1 𝑋 1 0.3 formulae-sequence 𝑌 1 1 𝑋 1 \displaystyle p_{\mathcal{S}}(X,Y)=\begin{cases}0.5&Y=1,\,-1\leq X<0,\\
+0.5&Y=-1,\,0\leq X<1\end{cases},\,p_{\mathcal{T}}(X,Y)=\begin{cases}0.2&Y=1,\,-1\leq X<0,\\
+0.2&Y=-1,\,0\leq X<1\\
+0.3&Y=1,\,-1\leq X<1\\
+0.3&Y=-1,\,-1\leq X<1\end{cases}, 
+
+ (B.1) 
+
+ and the hypothesis class ℋ ℋ \mathcal{H} to be the same as 8 . Then 𝒮 𝒮 \mathcal{S} is ( 0.5 ​ δ , 0.2 ​ δ ) 0.5 𝛿 0.2 𝛿 (0.5\delta,0.2\delta) -transferable (Definition 1 ) for small δ 𝛿 \delta . However, for any Γ Γ \Gamma that includes the optimal (source and target) classifier h 0 subscript ℎ 0 h_{0} we have 
+
+ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) = sup h ∈ Γ | ϵ 𝒮 ​ ( h ) − ϵ 𝒯 ​ ( h ) | ≥ | ϵ 𝒮 ​ ( h 0 ) − ϵ 𝒯 ​ ( h 0 ) | = 0.3 . subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ 𝒮 subscript ℎ 0 subscript italic-ϵ 𝒯 subscript ℎ 0 0.3 \displaystyle\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})=\sup_{h\in\Gamma}|\epsilon_{\mathcal{S}}(h)-\epsilon_{\mathcal{T}}(h)|\geq|\epsilon_{\mathcal{S}}(h_{0})-\epsilon_{\mathcal{T}}(h_{0})|=0.3. 
+
+ (B.2) 
+
+ The example above shows that when the optimal errors of two domains are dissimilar, simply measuring the difference of errors cannot fully describe the transferability. Instead, we should consider the difference of the excess risks as in Definition   1 .
+
+ B.2 Other IPMs
+
+ Different choices the the function class in ( 6 ) could lead to various definitions [ 46 ] :
+
+ • 
+
+ maximum mean discrepancy (MMD): ℱ MMD = { f : ‖ f ‖ Hilbert ≤ 1 } subscript ℱ MMD conditional-set 𝑓 subscript norm 𝑓 Hilbert 1 \mathcal{F}_{\rm MMD}=\{f:\|f\|_{\rm Hilbert}\leq 1\} where the norm ‖ f ‖ Hilbert subscript norm 𝑓 Hilbert \|f\|_{\rm Hilbert} is defined on a reproducing kernel Hilbert space (RKHS).
+
+ • 
+
+ Wasserstein distance: ℱ Wasserstein = { f : ‖ f ‖ L ≤ 1 } subscript ℱ Wasserstein conditional-set 𝑓 subscript norm 𝑓 𝐿 1 \mathcal{F}_{\rm Wasserstein}=\{f:\|f\|_{L}\leq 1\} where ‖ f ‖ L = 1 subscript norm 𝑓 𝐿 1 \|f\|_{L}=1 is the Lipschitz semi-norm of a real valued function f 𝑓 f . It is also known as the Kantorovich metric.
+
+ • 
+
+ total variation metric: ℱ TV = { ‖ f ‖ ∞ ≤ 1 } subscript ℱ TV subscript norm 𝑓 1 \mathcal{F}_{\rm TV}=\{\|f\|_{\infty}\leq 1\} where ‖ f ‖ ∞ = sup x { | f ​ ( x ) | } subscript norm 𝑓 subscript supremum 𝑥 𝑓 𝑥 \|f\|_{\infty}=\sup_{x}\{|f(x)|\} is the bound of f 𝑓 f . This measures the total difference of the probability density functions (PDFs).
+
+ • 
+
+ Dudley metric: ℱ Dudley = { ‖ f ‖ ∞ + ‖ f ‖ L ≤ 1 } subscript ℱ Dudley subscript norm 𝑓 subscript norm 𝑓 𝐿 1 \mathcal{F}_{\rm Dudley}=\{\|f\|_{\infty}+\|f\|_{L}\leq 1\} .
+
+ • 
+
+ Kolmogorov distance: ℱ Kolmogorov = { x ↦ 𝟙 ​ ( x ≤ t ) , t ∈ ℝ d } subscript ℱ Kolmogorov formulae-sequence maps-to 𝑥 1 𝑥 𝑡 𝑡 superscript ℝ 𝑑 \mathcal{F}_{\rm Kolmogorov}=\{x\mapsto\mathds{1}({x\leq t}),t\in\mathbb{R}^{d}\} where we have x ∈ ℝ d 𝑥 superscript ℝ 𝑑 x\in\mathbb{R}^{d} and x ≤ t 𝑥 𝑡 x\leq t means that for all components we have x i ≤ t i subscript 𝑥 𝑖 subscript 𝑡 𝑖 x_{i}\leq t_{i} . This measures the total difference of the cumulative density functions (CDFs).
+
+ B.3 Estimation of transfer measures with VC dimension and Natarajan dimension
+
+ In this section, we review Rademacher complexity and show that it can be upper bounded by VC dimension [e.g. 44 ] . We use VCdim ​ ( ⋅ ) VCdim ⋅ {\rm VCdim}(\cdot) to represent the VC dimension of a function class. We also show that the estimation error in 9’ can be upper bounded with Natarajan dimension.
+
+ Definition 13 ( Rademacher complexity ) . 
+
+ The Rademacher complexity of an i.i.d. drawn sample set S = { w i } i = 1 m 𝑆 superscript subscript subscript 𝑤 𝑖 𝑖 1 𝑚 S=\{w_{i}\}_{i=1}^{m} , over ℱ ℱ \mathcal{F} is defined as: 
+
+ ℜ m ​ ( ℱ ) = 𝔼 S ​ [ 𝔼 σ i ​ sup f ∈ ℱ 1 m ​ ∑ i = 1 m σ i ​ f ​ ( w i ) ] ,  where subscript ℜ 𝑚 ℱ subscript 𝔼 𝑆 delimited-[] subscript 𝔼 subscript 𝜎 𝑖 subscript supremum 𝑓 ℱ 1 𝑚 superscript subscript 𝑖 1 𝑚 subscript 𝜎 𝑖 𝑓 subscript 𝑤 𝑖  where \displaystyle\mathfrak{R}_{m}(\mathcal{F})=\mathbb{E}_{S}\left[\mathbb{E}_{\sigma_{i}}\sup_{f\in\mathcal{F}}\frac{1}{m}\sum_{i=1}^{m}\sigma_{i}f(w_{i})\right],\mbox{ where } 
+
+ { σ i } i = 1 m ​  are independently drawn such that  ​ P ​ r ​ ( σ i = 1 ) = P ​ r ​ ( σ i = − 1 ) = 1 2 . superscript subscript subscript 𝜎 𝑖 𝑖 1 𝑚  are independently drawn such that  𝑃 𝑟 subscript 𝜎 𝑖 1 𝑃 𝑟 subscript 𝜎 𝑖 1 1 2 \displaystyle\{\sigma_{i}\}_{i=1}^{m}\mbox{ are independently drawn such that }Pr(\sigma_{i}=1)=Pr(\sigma_{i}=-1)=\frac{1}{2}. 
+
+ Lemma 14 . 
+
+ Denote d = VCdim ​ ( Γ ) 𝑑 VCdim Γ d=\textrm{VCdim}(\Gamma) where Γ Γ \Gamma is a set of functions taking values { − 1 , + 1 } 1 1 \{-1,+1\} . For any m ∈ ℕ + 𝑚 subscript ℕ m\in\mathbb{N}_{+} , we have: 
+
+ ℜ m ​ ( Γ ) ≤ 2 m ​ log ​ ∑ i = 0 d ( m i ) , subscript ℜ 𝑚 Γ 2 𝑚 superscript subscript 𝑖 0 𝑑 binomial 𝑚 𝑖 \displaystyle\mathfrak{R}_{m}(\Gamma)\leq\sqrt{\frac{2}{m}\log\sum_{i=0}^{d}\binom{m}{i}}, 
+
+ (B.3) 
+
+ if m ≥ d 𝑚 𝑑 m\geq d , then 
+
+ ℜ m ​ ( Γ ) ≤ 2 ​ d m ​ log ⁡ e ​ m d . subscript ℜ 𝑚 Γ 2 𝑑 𝑚 𝑒 𝑚 𝑑 \displaystyle\mathfrak{R}_{m}(\Gamma)\leq\sqrt{\frac{2d}{m}\log\frac{em}{d}}. 
+
+ (B.4) 
+
+ Proof.
+
+ This lemma follows from Corollary 3.8, Theorem 3.17 and Corollary 3.18 of Mohri et al. [ 34 ] .
+∎
+
+ Combining Theorem 10’ and Lemma 14 , we obtain the
+following corollary:
+
+ Corollary 15 . 
+
+ Suppose 𝒮 ^ ^ 𝒮 \widehat{\mathcal{S}} and 𝒯 ^ ^ 𝒯 \widehat{\mathcal{T}} are sample distributions of 𝒮 𝒮 \mathcal{S} and 𝒯 𝒯 \mathcal{T} , with samples drawn i.i.d. Denote the sample numbers of 𝒮 ^ ^ 𝒮 \widehat{\mathcal{S}} and 𝒯 ^ ^ 𝒯 \widehat{\mathcal{T}} are separately m 𝑚 m and k 𝑘 k . If ℋ ℋ \mathcal{H} is a set of binary classifiers with labels { − 1 , 1 } 1 1 \{-1,1\} , then for any Γ ⊆ ℋ Γ ℋ \Gamma\subseteq\mathcal{H} with d = VCdim ​ ( Γ ) 𝑑 VCdim Γ d={\rm VCdim}(\Gamma) , any of the following holds w.p.  1 − δ 1 𝛿 1-\delta : 
+
+ 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ ∥ 𝒯 ^ ) + 2 ​ 2 m ​ log ​ ∑ i = 0 d ( m i ) + 2 ​ 2 k ​ log ​ ∑ i = 0 d ( k i ) + 2 ​ log ⁡ ( 4 / δ ) 2 ​ m + 2 ​ log ⁡ ( 4 / δ ) 2 ​ k , subscript 𝚃 Γ conditional 𝒮 𝒯 subscript 𝚃 Γ conditional ^ 𝒮 ^ 𝒯 2 2 𝑚 superscript subscript 𝑖 0 𝑑 binomial 𝑚 𝑖 2 2 𝑘 superscript subscript 𝑖 0 𝑑 binomial 𝑘 𝑖 2 4 𝛿 2 𝑚 2 4 𝛿 2 𝑘 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}}\|\widehat{\mathcal{T}})+2\sqrt{\frac{2}{m}\log\sum_{i=0}^{d}\binom{m}{i}}+2\sqrt{\frac{2}{k}\log\sum_{i=0}^{d}\binom{k}{i}}+2\sqrt{\frac{\log(4/\delta)}{2m}}+2\sqrt{\frac{\log(4/\delta)}{2k}}, 
+
+ (B.5) 
+
+ 𝚃 Γ ​ ( 𝒮 , 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ , 𝒯 ^ ) + 2 ​ 2 m ​ log ​ ∑ i = 0 d ( m i ) + 2 ​ 2 k ​ log ​ ∑ i = 0 d ( k i ) + 2 ​ log ⁡ ( 4 / δ ) 2 ​ m + 2 ​ log ⁡ ( 4 / δ ) 2 ​ k , subscript 𝚃 Γ 𝒮 𝒯 subscript 𝚃 Γ ^ 𝒮 ^ 𝒯 2 2 𝑚 superscript subscript 𝑖 0 𝑑 binomial 𝑚 𝑖 2 2 𝑘 superscript subscript 𝑖 0 𝑑 binomial 𝑘 𝑖 2 4 𝛿 2 𝑚 2 4 𝛿 2 𝑘 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}},\widehat{\mathcal{T}})+2\sqrt{\frac{2}{m}\log\sum_{i=0}^{d}\binom{m}{i}}+2\sqrt{\frac{2}{k}\log\sum_{i=0}^{d}\binom{k}{i}}+2\sqrt{\frac{\log(4/\delta)}{2m}}+2\sqrt{\frac{\log(4/\delta)}{2k}}, 
+
+ (B.6) 
+
+ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) ≤ 𝚃 Γ 𝚛 ​ ( 𝒮 ^ , 𝒯 ^ ) + 2 m ​ log ​ ∑ i = 0 d ( m i ) + 2 k ​ log ​ ∑ i = 0 d ( k i ) + log ⁡ ( 4 / δ ) 2 ​ m + log ⁡ ( 4 / δ ) 2 ​ k . subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 subscript superscript 𝚃 𝚛 Γ ^ 𝒮 ^ 𝒯 2 𝑚 superscript subscript 𝑖 0 𝑑 binomial 𝑚 𝑖 2 𝑘 superscript subscript 𝑖 0 𝑑 binomial 𝑘 𝑖 4 𝛿 2 𝑚 4 𝛿 2 𝑘 \displaystyle\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\mathtt{T}^{\mathtt{r}}_{\Gamma}(\widehat{\mathcal{S}},\widehat{\mathcal{T}})+\sqrt{\frac{2}{m}\log\sum_{i=0}^{d}\binom{m}{i}}+\sqrt{\frac{2}{k}\log\sum_{i=0}^{d}\binom{k}{i}}+\sqrt{\frac{\log(4/\delta)}{2m}}+\sqrt{\frac{\log(4/\delta)}{2k}}. 
+
+ (B.7) 
+
+ If m ≥ d 𝑚 𝑑 m\geq d and k ≥ d 𝑘 𝑑 k\geq d , then any of the following holds w.p.  1 − δ 1 𝛿 1-\delta : 
+
+ 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ ∥ 𝒯 ^ ) + 2 ​ 2 ​ d m ​ log ⁡ e ​ m d + 2 ​ 2 ​ d k ​ log ⁡ e ​ k d + 2 ​ log ⁡ ( 4 / δ ) 2 ​ m + 2 ​ log ⁡ ( 4 / δ ) 2 ​ k , subscript 𝚃 Γ conditional 𝒮 𝒯 subscript 𝚃 Γ conditional ^ 𝒮 ^ 𝒯 2 2 𝑑 𝑚 𝑒 𝑚 𝑑 2 2 𝑑 𝑘 𝑒 𝑘 𝑑 2 4 𝛿 2 𝑚 2 4 𝛿 2 𝑘 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}}\|\widehat{\mathcal{T}})+2\sqrt{\frac{2d}{m}\log\frac{em}{d}}+2\sqrt{\frac{2d}{k}\log\frac{ek}{d}}+2\sqrt{\frac{\log(4/\delta)}{2m}}+2\sqrt{\frac{\log(4/\delta)}{2k}}, 
+
+ (B.8) 
+
+ 𝚃 Γ ​ ( 𝒮 , 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ , 𝒯 ^ ) + 2 ​ 2 ​ d m ​ log ⁡ e ​ m d + 2 ​ 2 ​ d k ​ log ⁡ e ​ k d + 2 ​ log ⁡ ( 4 / δ ) 2 ​ m + 2 ​ log ⁡ ( 4 / δ ) 2 ​ k , subscript 𝚃 Γ 𝒮 𝒯 subscript 𝚃 Γ ^ 𝒮 ^ 𝒯 2 2 𝑑 𝑚 𝑒 𝑚 𝑑 2 2 𝑑 𝑘 𝑒 𝑘 𝑑 2 4 𝛿 2 𝑚 2 4 𝛿 2 𝑘 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}},\widehat{\mathcal{T}})+2\sqrt{\frac{2d}{m}\log\frac{em}{d}}+2\sqrt{\frac{2d}{k}\log\frac{ek}{d}}+2\sqrt{\frac{\log(4/\delta)}{2m}}+2\sqrt{\frac{\log(4/\delta)}{2k}}, 
+
+ (B.9) 
+
+ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) ≤ 𝚃 Γ 𝚛 ​ ( 𝒮 ^ , 𝒯 ^ ) + 2 ​ d m ​ log ⁡ e ​ m d + 2 ​ d k ​ log ⁡ e ​ k d + log ⁡ ( 4 / δ ) 2 ​ m + log ⁡ ( 4 / δ ) 2 ​ k . subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 subscript superscript 𝚃 𝚛 Γ ^ 𝒮 ^ 𝒯 2 𝑑 𝑚 𝑒 𝑚 𝑑 2 𝑑 𝑘 𝑒 𝑘 𝑑 4 𝛿 2 𝑚 4 𝛿 2 𝑘 \displaystyle\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\mathtt{T}^{\mathtt{r}}_{\Gamma}(\widehat{\mathcal{S}},\widehat{\mathcal{T}})+\sqrt{\frac{2d}{m}\log\frac{em}{d}}+\sqrt{\frac{2d}{k}\log\frac{ek}{d}}+\sqrt{\frac{\log(4/\delta)}{2m}}+\sqrt{\frac{\log(4/\delta)}{2k}}. 
+
+ (B.10) 
+
+ Moreover, if the hypothesis class ℋ ℋ \mathcal{H} is the set of all possible functions that can be constructed through a fixed structure ReLU/LeakyReLU network, with W 𝑊 W the number of parameters and L 𝐿 L the number of layers, then there exists an absolute constant C 𝐶 C such that d ≤ C ​ W ​ L ​ log ⁡ W 𝑑 𝐶 𝑊 𝐿 𝑊 d\leq CWL\log W [ 7 ] .
+
+ A generalization of VC dimension is called Natarajan dimension [ 38 ] , which coincides with VC dimension when the classification task is binary. We have the following result [ 44 , Theorem 29.3] :
+
+ Lemma 16 . 
+
+ Suppose the Natarajan dimension of Γ Γ \Gamma is d 𝑑 d and the number of classes is K 𝐾 K for multiclass classification. There exists absolute constant C 𝐶 C such that for any domain 𝒟 𝒟 \mathcal{D} , with probability 1 − δ 1 𝛿 1-\delta the following holds:
+
+ est Γ ​ ( 𝒟 ) = sup h ∈ Γ | ϵ 𝒟 ​ ( h ) − ϵ 𝒟 ^ ​ ( h ) | ≤ C ​ d ​ log ⁡ K + log ⁡ ( 1 / δ ) m . subscript est Γ 𝒟 subscript supremum ℎ Γ subscript italic-ϵ 𝒟 ℎ subscript italic-ϵ ^ 𝒟 ℎ 𝐶 𝑑 𝐾 1 𝛿 𝑚 \displaystyle{\rm est}_{\Gamma}(\mathcal{D})=\sup_{h\in\Gamma}|\epsilon_{\mathcal{D}}(h)-\epsilon_{\widehat{\mathcal{D}}}(h)|\leq C\sqrt{\frac{d\log K+\log(1/\delta)}{m}}. 
+
+ (B.11) 
+
+ With this lemma we have the corollary:
+
+ Corollary 17 . 
+
+ Suppose the Natarajan dimension of Γ Γ \Gamma is d 𝑑 d and the number of classes is K 𝐾 K for multiclass classification. Suppose 𝒮 ^ ^ 𝒮 \widehat{\mathcal{S}} and 𝒯 ^ ^ 𝒯 \widehat{\mathcal{T}} are i.i.d. sample distributions drawn from distributions of 𝒮 𝒮 \mathcal{S} and 𝒯 𝒯 \mathcal{T} , with sample number m 𝑚 m and k 𝑘 k , then w.p. at least 1 − δ 1 𝛿 1-\delta we have: 
+
+ 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ ∥ 𝒯 ^ ) + 2 ​ C ​ d ​ log ⁡ K + log ⁡ ( 2 / δ ) m + 2 ​ C ​ d ​ log ⁡ K + log ⁡ ( 2 / δ ) k , subscript 𝚃 Γ conditional 𝒮 𝒯 subscript 𝚃 Γ conditional ^ 𝒮 ^ 𝒯 2 𝐶 𝑑 𝐾 2 𝛿 𝑚 2 𝐶 𝑑 𝐾 2 𝛿 𝑘 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}}\|\widehat{\mathcal{T}})+2C\sqrt{\frac{d\log K+\log(2/\delta)}{m}}+2C\sqrt{\frac{d\log K+\log(2/\delta)}{k}}, 
+
+ (B.12) 
+
+ 𝚃 Γ ​ ( 𝒮 , 𝒯 ) ≤ 𝚃 Γ ​ ( 𝒮 ^ , 𝒯 ^ ) + 2 ​ C ​ d ​ log ⁡ K + log ⁡ ( 2 / δ ) m + 2 ​ C ​ d ​ log ⁡ K + log ⁡ ( 2 / δ ) k , subscript 𝚃 Γ 𝒮 𝒯 subscript 𝚃 Γ ^ 𝒮 ^ 𝒯 2 𝐶 𝑑 𝐾 2 𝛿 𝑚 2 𝐶 𝑑 𝐾 2 𝛿 𝑘 \displaystyle\mathtt{T}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\mathtt{T}_{\Gamma}(\widehat{\mathcal{S}},\widehat{\mathcal{T}})+2C\sqrt{\frac{d\log K+\log(2/\delta)}{m}}+2C\sqrt{\frac{d\log K+\log(2/\delta)}{k}}, 
+
+ (B.13) 
+
+ 𝚃 Γ 𝚛 ​ ( 𝒮 , 𝒯 ) ≤ 𝚃 Γ 𝚛 ​ ( 𝒮 ^ , 𝒯 ^ ) + C ​ d ​ log ⁡ K + log ⁡ ( 2 / δ ) m + C ​ d ​ log ⁡ K + log ⁡ ( 2 / δ ) k . subscript superscript 𝚃 𝚛 Γ 𝒮 𝒯 subscript superscript 𝚃 𝚛 Γ ^ 𝒮 ^ 𝒯 𝐶 𝑑 𝐾 2 𝛿 𝑚 𝐶 𝑑 𝐾 2 𝛿 𝑘 \displaystyle\mathtt{T}^{\mathtt{r}}_{\Gamma}(\mathcal{S},\mathcal{T})\leq\mathtt{T}^{\mathtt{r}}_{\Gamma}(\widehat{\mathcal{S}},\widehat{\mathcal{T}})+C\sqrt{\frac{d\log K+\log(2/\delta)}{m}}+C\sqrt{\frac{d\log K+\log(2/\delta)}{k}}. 
+
+ (B.14) 
+
+ Proof.
+
+ This proof is similar to the proof of 10’ , using union bound as in ( A.33 ).
+∎
+
+ Estimation of Natarajan dimension can be found in Natarajan [ 38 ], Shalev-Shwartz and Ben-David [ 44 ] .
+
+ B.4 Functional point of view of surrogate loss
+
+ In this appendix we study the Lipschitzness and strong convexity of the surrogate loss, especially cross entropy. We use the terms distribution and measure interchangeably, since distributions can be treated as probability measures.
+
+ B.4.1 Lipschitz continuity of loss
+
+ Let define the L p subscript 𝐿 𝑝 L_{p} distance ( p ≥ 1 𝑝 1 p\geq 1 ) (e.g.  Rudin [ 42 ] ) between two functions:
+
+ ‖ h − h ′ ‖ p , μ = ( ∫ ‖ h ​ ( x ) − h ′ ​ ( x ) ‖ 2 p ​ 𝑑 μ ) 1 / p , subscript norm ℎ superscript ℎ ′ 𝑝 𝜇 superscript superscript subscript norm ℎ 𝑥 superscript ℎ ′ 𝑥 2 𝑝 differential-d 𝜇 1 𝑝 \displaystyle\|h-h^{\prime}\|_{p,\mu}=\left(\int\|h(x)-h^{\prime}(x)\|_{2}^{p}d\mu\right)^{1/p}, 
+
+ (B.15) 
+
+ where μ 𝜇 \mu is a measure. We consider the following definition of Lipschitz functional:
+
+ Definition 18 ( Lipschitz continuity ) . 
+
+ A functional h ↦ f ​ ( h ) maps-to ℎ 𝑓 ℎ h\mapsto f(h) that maps a function to a real number is f 𝑓 f is Lipschitz continuous on ℋ ℋ \mathcal{H} w.r.t. measure μ 𝜇 \mu if there exists an absolute constant L 𝐿 L such that: 
+
+ | f ​ ( h ) − f ​ ( h ′ ) | ≤ L ​ ‖ h − h ′ ‖ 1 , μ 𝑓 ℎ 𝑓 superscript ℎ ′ 𝐿 subscript norm ℎ superscript ℎ ′ 1 𝜇 \displaystyle|f(h)-f(h^{\prime})|\leq L\|h-h^{\prime}\|_{1,\mu} 
+
+ (B.16) 
+
+ for all function h , h ′ ∈ ℋ ℎ superscript ℎ ′ ℋ h,h^{\prime}\in\mathcal{H} . 
+
+ One can show that the cross entropy loss is a Lipschitz continuous functional with mild assumptions:
+
+ Proposition 19 . 
+
+ For binary classification with labels { − 1 , + 1 } 1 1 \{-1,+1\} , suppose ℋ ℋ \mathcal{H} is a hypothesis class whose elements satisfy h : 𝒳 → ( − 1 + δ , 1 − δ ) : ℎ → 𝒳 1 𝛿 1 𝛿 h:\mathcal{X}\to(-1+\delta,1-\delta) with 0 < δ < 1 0 𝛿 1 0<\delta<1 , then ϵ 𝒟 CE superscript subscript italic-ϵ 𝒟 CE \epsilon_{\mathcal{D}}^{\rm CE} is ( log ⁡ 2 ) − 1 ​ δ − 1 superscript 2 1 superscript 𝛿 1 (\log 2)^{-1}\delta^{-1} Lipschitz continuous w.r.t. any distribution 𝒟 𝒟 \mathcal{D} . Furthermore, for multi-class classification, suppose 𝒴 = { 1 , 2 , … , K } 𝒴 1 2 … 𝐾 \mathcal{Y}=\{1,2,\dots,K\} and the prediction h ​ ( x ) ℎ 𝑥 h(x) is a K 𝐾 K -dimensional probability vector on the simplex. If ℋ ℋ \mathcal{H} is a hypothesis class whose elements satisfy h i ​ ( x ) ≥ δ subscript ℎ 𝑖 𝑥 𝛿 h_{i}(x)\geq\delta for all i ∈ 𝒴 𝑖 𝒴 i\in\mathcal{Y} and x ∈ 𝒳 𝑥 𝒳 x\in\mathcal{X} , then ϵ 𝒟 CE superscript subscript italic-ϵ 𝒟 CE \epsilon_{\mathcal{D}}^{\rm CE} is ( log ⁡ 2 ) − 1 ​ δ − 1 superscript 2 1 superscript 𝛿 1 (\log 2)^{-1}\delta^{-1} Lipschitz continuous w.r.t. any distribution 𝒟 𝒟 \mathcal{D} . 
+
+ Note that a simplex is defined as: { π ∈ ℝ d : 𝟙 ⊤ ​ π = 1 , π i ≥ 0 } conditional-set 𝜋 superscript ℝ 𝑑 formulae-sequence superscript 1 top 𝜋 1 subscript 𝜋 𝑖 0 \{\pi\in\mathbb{R}^{d}:\mathds{1}^{\top}\pi=1,\pi_{i}\geq 0\} , where π 𝜋 \pi is called a probability vector. Before we move on to the proof, we can show that the assumption of h ℎ h is often satisfied in practice. For binary classification, the widely used tanh/sigmoid function can guarantee that the value of h ℎ h is never exactly − 1 1 -1 or 1 1 1 . For multiclass classification, the softmax function guarantees that h i ​ ( x ) > 0 subscript ℎ 𝑖 𝑥 0 h_{i}(x)>0 for all i 𝑖 i and x ∈ 𝒳 𝑥 𝒳 x\in\mathcal{X} . If the input space is bounded and h ℎ h is continuous, then h i ​ ( x ) ≥ δ subscript ℎ 𝑖 𝑥 𝛿 h_{i}(x)\geq\delta for all i 𝑖 i and x ∈ 𝒳 𝑥 𝒳 x\in\mathcal{X} .
+
+ Proof.
+
+ For binary classification we have:
+
+ ϵ 𝒟 CE ​ ( h ) superscript subscript italic-ϵ 𝒟 CE ℎ \displaystyle\epsilon_{\mathcal{D}}^{\rm CE}(h) 
+ = ∫ p 𝒟 ​ ( x , 1 ) ​ ℓ CE ​ ( h ​ ( x ) , 1 ) + p 𝒟 ​ ( x , − 1 ) ​ ℓ CE ​ ( h ​ ( x ) , − 1 ) ​ d ​ x absent subscript 𝑝 𝒟 𝑥 1 superscript ℓ CE ℎ 𝑥 1 subscript 𝑝 𝒟 𝑥 1 superscript ℓ CE ℎ 𝑥 1 𝑑 𝑥 \displaystyle=\int p_{\mathcal{D}}(x,1)\ell^{\rm CE}(h(x),1)+p_{\mathcal{D}}(x,-1)\ell^{\rm CE}(h(x),-1)dx 
+
+ = ∫ − p 𝒟 ​ ( x , 1 ) ​ log 2 ⁡ 1 + h ​ ( x ) 2 − p 𝒟 ​ ( x , − 1 ) ​ log 2 ⁡ 1 − h ​ ( x ) 2 ​ d ​ x . absent subscript 𝑝 𝒟 𝑥 1 subscript 2 1 ℎ 𝑥 2 subscript 𝑝 𝒟 𝑥 1 subscript 2 1 ℎ 𝑥 2 𝑑 𝑥 \displaystyle=\int-p_{\mathcal{D}}(x,1)\log_{2}\frac{1+h(x)}{2}-p_{\mathcal{D}}(x,-1)\log_{2}\frac{1-h(x)}{2}dx. 
+
+ (B.17) 
+
+ Therefore, with the mean value theorem we have:
+
+ | ϵ 𝒟 CE ​ ( h ) − ϵ 𝒟 CE ​ ( h ′ ) | superscript subscript italic-ϵ 𝒟 CE ℎ superscript subscript italic-ϵ 𝒟 CE superscript ℎ ′ \displaystyle|\epsilon_{\mathcal{D}}^{\rm CE}(h)-\epsilon_{\mathcal{D}}^{\rm CE}(h^{\prime})| 
+ = ( log ⁡ 2 ) − 1 ​ | ∫ ( h ​ ( x ) − h ′ ​ ( x ) ) ​ ( − p 𝒟 ​ ( x , 1 ) 1 + h ξ ​ ( x ) + p 𝒟 ​ ( x , − 1 ) 1 − h ξ ​ ( x ) ) ​ 𝑑 x | , absent superscript 2 1 ℎ 𝑥 superscript ℎ ′ 𝑥 subscript 𝑝 𝒟 𝑥 1 1 subscript ℎ 𝜉 𝑥 subscript 𝑝 𝒟 𝑥 1 1 subscript ℎ 𝜉 𝑥 differential-d 𝑥 \displaystyle=(\log 2)^{-1}\left|\int(h(x)-h^{\prime}(x))\left(\frac{-p_{\mathcal{D}}(x,1)}{1+h_{\xi}(x)}+\frac{p_{\mathcal{D}}(x,-1)}{1-h_{\xi}(x)}\right)dx\right|, 
+
+ ≤ ( log ⁡ 2 ) − 1 ​ ∫ | h ​ ( x ) − h ′ ​ ( x ) | ​ | − p 𝒟 ​ ( x , 1 ) 1 + h ξ ​ ( x ) + p 𝒟 ​ ( x , − 1 ) 1 − h ξ ​ ( x ) | ​ 𝑑 x absent superscript 2 1 ℎ 𝑥 superscript ℎ ′ 𝑥 subscript 𝑝 𝒟 𝑥 1 1 subscript ℎ 𝜉 𝑥 subscript 𝑝 𝒟 𝑥 1 1 subscript ℎ 𝜉 𝑥 differential-d 𝑥 \displaystyle\leq(\log 2)^{-1}\int|h(x)-h^{\prime}(x)|\left|\frac{-p_{\mathcal{D}}(x,1)}{1+h_{\xi}(x)}+\frac{p_{\mathcal{D}}(x,-1)}{1-h_{\xi}(x)}\right|dx 
+
+ ≤ ( log ⁡ 2 ) − 1 ​ ∫ | h ​ ( x ) − h ′ ​ ( x ) | ​ ( | − p 𝒟 ​ ( x , 1 ) 1 + h ξ ​ ( x ) | + | p 𝒟 ​ ( x , − 1 ) 1 − h ξ ​ ( x ) | ) ​ 𝑑 x absent superscript 2 1 ℎ 𝑥 superscript ℎ ′ 𝑥 subscript 𝑝 𝒟 𝑥 1 1 subscript ℎ 𝜉 𝑥 subscript 𝑝 𝒟 𝑥 1 1 subscript ℎ 𝜉 𝑥 differential-d 𝑥 \displaystyle\leq(\log 2)^{-1}\int|h(x)-h^{\prime}(x)|\left(\left|\frac{-p_{\mathcal{D}}(x,1)}{1+h_{\xi}(x)}\right|+\left|\frac{p_{\mathcal{D}}(x,-1)}{1-h_{\xi}(x)}\right|\right)dx 
+
+ ≤ ( log ⁡ 2 ) − 1 ​ ∫ | h ​ ( x ) − h ′ ​ ( x ) | ​ δ − 1 ​ ( p 𝒟 ​ ( x , 1 ) + p 𝒟 ​ ( x , − 1 ) ) ​ 𝑑 x absent superscript 2 1 ℎ 𝑥 superscript ℎ ′ 𝑥 superscript 𝛿 1 subscript 𝑝 𝒟 𝑥 1 subscript 𝑝 𝒟 𝑥 1 differential-d 𝑥 \displaystyle\leq(\log 2)^{-1}\int|h(x)-h^{\prime}(x)|\delta^{-1}(p_{\mathcal{D}}(x,1)+p_{\mathcal{D}}(x,-1))dx 
+
+ = ( log ⁡ 2 ) − 1 ​ δ − 1 ​ ‖ h − h ′ ‖ 1 , 𝒟 . absent superscript 2 1 superscript 𝛿 1 subscript norm ℎ superscript ℎ ′ 1 𝒟 \displaystyle=(\log 2)^{-1}\delta^{-1}\|h-h^{\prime}\|_{1,\mathcal{D}}. 
+
+ (B.18) 
+
+ where in the first line h ξ ​ ( x ) = ( 1 − ξ ​ ( x ) ) ​ h ​ ( x ) + ξ ​ ( x ) ​ h ′ ​ ( x ) subscript ℎ 𝜉 𝑥 1 𝜉 𝑥 ℎ 𝑥 𝜉 𝑥 superscript ℎ ′ 𝑥 h_{\xi}(x)=(1-\xi(x))h(x)+\xi(x)h^{\prime}(x) is a (pointwise) convex combination of h ​ ( x ) ℎ 𝑥 h(x) and h ′ ​ ( x ) superscript ℎ ′ 𝑥 h^{\prime}(x) with 0 ≤ ξ ​ ( x ) ≤ 1 0 𝜉 𝑥 1 0\leq\xi(x)\leq 1 ; in the third line we used triangle inequality; in the fourth line we use the condition that the values of h , h ′ ℎ superscript ℎ ′ h,h^{\prime} are in the region ( − 1 + δ , 1 − δ ) 1 𝛿 1 𝛿 (-1+\delta,1-\delta) .
+
+ Similarly, for multiclass classification with K 𝐾 K classes, the ground truth y 𝑦 y is a one-hot K 𝐾 K -dimensional vector, and the prediction h ​ ( x ) ℎ 𝑥 h(x) is a K 𝐾 K -dimensional vector on a simplex. The cross entropy loss is:
+
+ ϵ 𝒟 CE ​ ( h ) superscript subscript italic-ϵ 𝒟 CE ℎ \displaystyle\epsilon_{\mathcal{D}}^{\rm CE}(h) 
+ = ∑ y ∫ ℓ CE ​ ( h ​ ( x ) , y ) ​ p ​ ( x , y ) ​ 𝑑 x = ∑ y ∫ − y ⋅ log 2 ⁡ h ​ ( x ) ​ p ​ ( x , y ) ​ d ​ x . absent subscript 𝑦 superscript ℓ CE ℎ 𝑥 𝑦 𝑝 𝑥 𝑦 differential-d 𝑥 subscript 𝑦 ⋅ 𝑦 subscript 2 ℎ 𝑥 𝑝 𝑥 𝑦 𝑑 𝑥 \displaystyle=\sum_{y}\int\ell^{\rm CE}(h(x),y)p(x,y)dx=\sum_{y}\int-y\cdot\log_{2}h(x)p(x,y)dx. 
+
+ (B.19) 
+
+ Similarly, we have:
+
+ | ϵ 𝒟 CE ​ ( h ) − ϵ 𝒟 CE ​ ( h ′ ) | superscript subscript italic-ϵ 𝒟 CE ℎ superscript subscript italic-ϵ 𝒟 CE superscript ℎ ′ \displaystyle|\epsilon_{\mathcal{D}}^{\rm CE}(h)-\epsilon_{\mathcal{D}}^{\rm CE}(h^{\prime})| 
+ = ( log ⁡ 2 ) − 1 ​ | ∑ y ∫ − y ⋅ h ​ ( x ) − h ′ ​ ( x ) h ξ ​ ( x ) ​ p 𝒟 ​ ( x , y ) ​ d ​ x | absent superscript 2 1 subscript 𝑦 ⋅ 𝑦 ℎ 𝑥 superscript ℎ ′ 𝑥 subscript ℎ 𝜉 𝑥 subscript 𝑝 𝒟 𝑥 𝑦 𝑑 𝑥 \displaystyle=(\log 2)^{-1}\left|\sum_{y}\int-y\cdot\frac{h(x)-h^{\prime}(x)}{h_{\xi}(x)}p_{\mathcal{D}}(x,y)dx\right| 
+
+ ≤ ( log ⁡ 2 ) − 1 ​ ∑ y ∫ | − y ⋅ h ​ ( x ) − h ′ ​ ( x ) h ξ ​ ( x ) | ​ p 𝒟 ​ ( x , y ) ​ 𝑑 x absent superscript 2 1 subscript 𝑦 ⋅ 𝑦 ℎ 𝑥 superscript ℎ ′ 𝑥 subscript ℎ 𝜉 𝑥 subscript 𝑝 𝒟 𝑥 𝑦 differential-d 𝑥 \displaystyle\leq(\log 2)^{-1}\sum_{y}\int\left|-y\cdot\frac{h(x)-h^{\prime}(x)}{h_{\xi}(x)}\right|p_{\mathcal{D}}(x,y)dx 
+
+ ≤ ( log ⁡ 2 ) − 1 ​ δ − 1 ​ ∑ y ∫ ‖ y ‖ 2 ⋅ ‖ h ​ ( x ) − h ′ ​ ( x ) ‖ 2 ​ p 𝒟 ​ ( x , y ) ​ 𝑑 x absent superscript 2 1 superscript 𝛿 1 subscript 𝑦 ⋅ subscript norm 𝑦 2 subscript norm ℎ 𝑥 superscript ℎ ′ 𝑥 2 subscript 𝑝 𝒟 𝑥 𝑦 differential-d 𝑥 \displaystyle\leq(\log 2)^{-1}\delta^{-1}\sum_{y}\int\|y\|_{2}\cdot\|h(x)-h^{\prime}(x)\|_{2}p_{\mathcal{D}}(x,y)dx 
+
+ = ( log ⁡ 2 ) − 1 ​ δ − 1 ​ ‖ h − h ′ ‖ 1 , 𝒟 , absent superscript 2 1 superscript 𝛿 1 subscript norm ℎ superscript ℎ ′ 1 𝒟 \displaystyle=(\log 2)^{-1}\delta^{-1}\|h-h^{\prime}\|_{1,\mathcal{D}}, 
+
+ (B.20) 
+
+ where in the first line we use the mean value theorem and h ξ ​ ( x ) = ( 1 − ξ ​ ( x ) ) ​ h ​ ( x ) + ξ ​ ( x ) ​ h ′ ​ ( x ) subscript ℎ 𝜉 𝑥 1 𝜉 𝑥 ℎ 𝑥 𝜉 𝑥 superscript ℎ ′ 𝑥 h_{\xi}(x)=(1-\xi(x))h(x)+\xi(x)h^{\prime}(x) is a (pointwise) convex combination of h ​ ( x ) ℎ 𝑥 h(x) and h ′ ​ ( x ) superscript ℎ ′ 𝑥 h^{\prime}(x) with 0 ≤ ξ ​ ( x ) ≤ 1 0 𝜉 𝑥 1 0\leq\xi(x)\leq 1 ; also in the first line we define ( h ​ ( x ) − h ′ ​ ( x ) ) / h ξ ​ ( x ) ℎ 𝑥 superscript ℎ ′ 𝑥 subscript ℎ 𝜉 𝑥 (h(x)-h^{\prime}(x))/h_{\xi}(x) to be a vector with each component to be ( h i ​ ( x ) − h i ′ ​ ( x ) ) / h ξ ​ ( x ) i subscript ℎ 𝑖 𝑥 subscript superscript ℎ ′ 𝑖 𝑥 subscript ℎ 𝜉 subscript 𝑥 𝑖 (h_{i}(x)-h^{\prime}_{i}(x))/h_{\xi}(x)_{i} ; in the third line we use Cauchy–Schwarz inequality and that h i ​ ( x ) ≥ δ subscript ℎ 𝑖 𝑥 𝛿 h_{i}(x)\geq\delta , h i ′ ​ ( x ) ≥ δ subscript superscript ℎ ′ 𝑖 𝑥 𝛿 h^{\prime}_{i}(x)\geq\delta for any i 𝑖 i and any x ∈ 𝒳 𝑥 𝒳 x\in\mathcal{X} .
+∎
+
+ B.4.2 Strongly convex functional
+
+ So far, we have seen that for Lipschitz continuous loss, if the change of h ℎ h is small, then the change of loss ϵ 𝒟 ​ ( h ) subscript italic-ϵ 𝒟 ℎ \epsilon_{\mathcal{D}}(h) is also small. Now we ask if the converse is true. This is important to characterize the δ 𝛿 \delta -minimal set (the set of approximately optimal classifiers). We first define strongly convex functional:
+
+ Definition 20 . 
+
+ A functional f : ℋ → ℝ : 𝑓 → ℋ ℝ f:\mathcal{H}\to\mathbb{R} is λ 𝜆 \lambda -strongly convex on a convex set ℋ ℋ \mathcal{H} w.r.t. measure μ 𝜇 \mu if for any h , h ′ ∈ ℋ ℎ superscript ℎ ′ ℋ h,h^{\prime}\in\mathcal{H} and α ∈ [ 0 , 1 ] 𝛼 0 1 \alpha\in[0,1] , we have: 
+
+ f ​ ( α ​ h + ( 1 − α ) ​ h ′ ) ≤ α ​ f ​ ( h ) + ( 1 − α ) ​ f ​ ( h ′ ) − λ 2 ​ α ​ ( 1 − α ) ​ ‖ h − h ′ ‖ 2 , μ 2 , 𝑓 𝛼 ℎ 1 𝛼 superscript ℎ ′ 𝛼 𝑓 ℎ 1 𝛼 𝑓 superscript ℎ ′ 𝜆 2 𝛼 1 𝛼 superscript subscript norm ℎ superscript ℎ ′ 2 𝜇 2 \displaystyle f(\alpha h+(1-\alpha)h^{\prime})\leq\alpha f(h)+(1-\alpha)f(h^{\prime})-\frac{\lambda}{2}\alpha(1-\alpha)\|h-h^{\prime}\|_{2,\mu}^{2}, 
+
+ (B.21) 
+
+ where we defined the L 2 subscript 𝐿 2 L_{2} norm of a function: 
+
+ ‖ h − h ′ ‖ 2 , μ := ( ∫ ‖ h − h ′ ‖ 2 2 ​ 𝑑 μ ) 1 / 2 . assign subscript norm ℎ superscript ℎ ′ 2 𝜇 superscript superscript subscript norm ℎ superscript ℎ ′ 2 2 differential-d 𝜇 1 2 \displaystyle\|h-h^{\prime}\|_{2,\mu}:=\left(\int\|h-h^{\prime}\|_{2}^{2}d\mu\right)^{1/2}. 
+
+ (B.22) 
+
+ We use L 2 subscript 𝐿 2 L_{2} norm because it can translate the strong convexity of the loss functional to the strong convexity of the loss function ℓ ​ ( ⋅ , y ) ℓ ⋅ 𝑦 \ell(\cdot,y) easily:
+
+ Lemma 21 . 
+
+ Given a convex hypothesis class ℋ ℋ \mathcal{H} , suppose that ℓ ℓ \ell is λ 𝜆 \lambda -strongly convex in the first argument, i.e. for any y ∈ 𝒴 𝑦 𝒴 y\in\mathcal{Y} , y ^ 1 , y ^ 2 subscript ^ 𝑦 1 subscript ^ 𝑦 2 \hat{y}_{1},\hat{y}_{2} and α ∈ [ 0 , 1 ] 𝛼 0 1 \alpha\in[0,1] we have: 
+
+ ℓ ​ ( α ​ y ^ 1 + ( 1 − α ) ​ y ^ 2 , y ) ≤ α ​ ℓ ​ ( y ^ 1 , y ) + ( 1 − α ) ​ ℓ ​ ( y ^ 2 , y ) − λ 2 ​ α ​ ( 1 − α ) ​ ‖ y ^ 1 − y ^ 2 ‖ 2 2 , ℓ 𝛼 subscript ^ 𝑦 1 1 𝛼 subscript ^ 𝑦 2 𝑦 𝛼 ℓ subscript ^ 𝑦 1 𝑦 1 𝛼 ℓ subscript ^ 𝑦 2 𝑦 𝜆 2 𝛼 1 𝛼 superscript subscript norm subscript ^ 𝑦 1 subscript ^ 𝑦 2 2 2 \displaystyle\ell(\alpha\hat{y}_{1}+(1-\alpha)\hat{y}_{2},y)\leq\alpha\ell(\hat{y}_{1},y)+(1-\alpha)\ell(\hat{y}_{2},y)-\frac{\lambda}{2}\alpha(1-\alpha)\|\hat{y}_{1}-\hat{y}_{2}\|_{2}^{2}, 
+
+ (B.23) 
+
+ then the loss functional 
+
+ ϵ 𝒟 ​ ( h ) = ∑ y ∫ p 𝒟 ​ ( x , y ) ​ ℓ ​ ( h ​ ( x ) , y ) ​ 𝑑 x subscript italic-ϵ 𝒟 ℎ subscript 𝑦 subscript 𝑝 𝒟 𝑥 𝑦 ℓ ℎ 𝑥 𝑦 differential-d 𝑥 \displaystyle\epsilon_{\mathcal{D}}(h)=\sum_{y}\int p_{\mathcal{D}}(x,y)\ell(h(x),y)dx 
+
+ (B.24) 
+
+ is also λ 𝜆 \lambda -strongly convex w.r.t. measure 𝒟 𝒟 \mathcal{D} . 
+
+ Proof.
+
+ Straightforward by plugging in Definition 20 .
+∎
+
+ For cross entropy loss, we have the following:
+
+ Corollary 22 . 
+
+ For binary classification, cross entropy risk functional ϵ 𝒟 CE superscript subscript italic-ϵ 𝒟 CE \epsilon_{\mathcal{D}}^{\rm CE} is ( 4 ​ log ⁡ 2 ) − 1 superscript 4 2 1 (4\log 2)^{-1} -strongly convex on 𝒟 𝒟 \mathcal{D} and ( log ⁡ 2 ) − 1 superscript 2 1 (\log 2)^{-1} -strongly convex on 𝒟 𝒟 \mathcal{D} for multiclass classification. 
+
+ Proof.
+
+ For binary classification, we have:
+
+ ℓ CE ​ ( y ^ , 1 ) = − log 2 ⁡ 1 + y ^ 2 , ℓ CE ​ ( y ^ , − 1 ) = − log 2 ⁡ 1 − y ^ 2 , formulae-sequence superscript ℓ CE ^ 𝑦 1 subscript 2 1 ^ 𝑦 2 superscript ℓ CE ^ 𝑦 1 subscript 2 1 ^ 𝑦 2 \displaystyle\ell^{\rm CE}(\hat{y},1)=-\log_{2}\frac{1+\hat{y}}{2},\,\ell^{\rm CE}(\hat{y},-1)=-\log_{2}\frac{1-\hat{y}}{2}, 
+
+ (B.25) 
+
+ which are both ( 4 ​ log ⁡ 2 ) − 1 superscript 4 2 1 (4\log 2)^{-1} -strongly convex on y ^ ∈ ( − 1 , 1 ) ^ 𝑦 1 1 \hat{y}\in(-1,1) . For multiclass classification, we have:
+
+ ℓ CE ​ ( y ^ , y ) = − log 2 ⁡ y ^ i , superscript ℓ CE ^ 𝑦 𝑦 subscript 2 subscript ^ 𝑦 𝑖 \displaystyle\ell^{\rm CE}(\hat{y},y)=-\log_{2}\hat{y}_{i}, 
+
+ (B.26) 
+
+ for any unit one-hot vector y = e i 𝑦 subscript 𝑒 𝑖 y=e_{i} ( e i subscript 𝑒 𝑖 e_{i} is the i th superscript 𝑖 th i^{\rm th} element of standard basis in ℝ K superscript ℝ 𝐾 \mathbb{R}^{K} ). This is ( log ⁡ 2 ) − 1 superscript 2 1 (\log 2)^{-1} -strongly convex for y ^ i ∈ ( 0 , 1 ) subscript ^ 𝑦 𝑖 0 1 \hat{y}_{i}\in(0,1) . The rest follows from Lemma 21 .
+∎
+
+ From the strongly convexity we can derive the uniqueness of the function (up to L 2 subscript 𝐿 2 L_{2} norm) and relate δ 𝛿 \delta -minimal set to an L 2 subscript 𝐿 2 L_{2} neighborhood of an optimal classifier.
+
+ Theorem 23 . 
+
+ For any λ 𝜆 \lambda -strongly convex functional f 𝑓 f on a convex hypothesis class ℋ ℋ \mathcal{H} w.r.t. measure μ 𝜇 \mu , the minimizer is almost surely unique, in the sense that if h 1 ∗ superscript subscript ℎ 1 h_{1}^{*} , h 2 ∗ superscript subscript ℎ 2 h_{2}^{*} are both minimizers, then 
+
+ ‖ h 1 ∗ − h 2 ∗ ‖ 2 , μ = 0 , subscript norm superscript subscript ℎ 1 superscript subscript ℎ 2 2 𝜇 0 \displaystyle\|h_{1}^{*}-h_{2}^{*}\|_{2,\mu}=0, 
+
+ (B.27) 
+
+ and thus h 1 ∗ superscript subscript ℎ 1 h_{1}^{*} , h 2 ∗ superscript subscript ℎ 2 h_{2}^{*} only differ by a measure zero set. Suppose h ∗ ∈ argmin f ​ ( h ) superscript ℎ argmin 𝑓 ℎ h^{*}\in\mathop{\mathrm{argmin}}f(h) . If f ​ ( h ) ≤ f ∗ + ϵ 𝑓 ℎ superscript 𝑓 italic-ϵ f(h)\leq f^{*}+\epsilon with f ∗ superscript 𝑓 f^{*} the optimal value, then 
+
+ ‖ h − h ∗ ‖ 2 , μ ≤ 2 λ ​ ϵ . subscript norm ℎ superscript ℎ 2 𝜇 2 𝜆 italic-ϵ \displaystyle\|h-h^{*}\|_{2,\mu}\leq\sqrt{\frac{2}{\lambda}\epsilon}. 
+
+ (B.28) 
+
+ Proof.
+
+ It suffices to prove the second claim only. From the definition of strong convexity, for α ∈ [ 0 , 1 ] 𝛼 0 1 \alpha\in[0,1] we have:
+
+ f ∗ ≤ f ​ ( α ​ h ∗ + ( 1 − α ) ​ h ) superscript 𝑓 𝑓 𝛼 superscript ℎ 1 𝛼 ℎ \displaystyle f^{*}\leq f(\alpha h^{*}+(1-\alpha)h) 
+ ≤ α ​ f ​ ( h ∗ ) + ( 1 − α ) ​ f ​ ( h ) − λ 2 ​ α ​ ( 1 − α ) ​ ‖ h ∗ − h ‖ 2 , μ 2 absent 𝛼 𝑓 superscript ℎ 1 𝛼 𝑓 ℎ 𝜆 2 𝛼 1 𝛼 superscript subscript norm superscript ℎ ℎ 2 𝜇 2 \displaystyle\leq\alpha f(h^{*})+(1-\alpha)f(h)-\frac{\lambda}{2}\alpha(1-\alpha)\|h^{*}-h\|_{2,\mu}^{2} 
+
+ ≤ ( 1 − α ) ​ ϵ + f ∗ − λ 2 ​ α ​ ( 1 − α ) ​ ‖ h ∗ − h ‖ 2 , μ 2 , absent 1 𝛼 italic-ϵ superscript 𝑓 𝜆 2 𝛼 1 𝛼 superscript subscript norm superscript ℎ ℎ 2 𝜇 2 \displaystyle\leq(1-\alpha)\epsilon+f^{*}-\frac{\lambda}{2}\alpha(1-\alpha)\|h^{*}-h\|_{2,\mu}^{2}, 
+
+ (B.29) 
+
+ where we use h ∗ ∈ argmin f ​ ( h ) superscript ℎ argmin 𝑓 ℎ h^{*}\in\mathop{\mathrm{argmin}}f(h) and f ​ ( h ) ≤ f ∗ + ϵ 𝑓 ℎ superscript 𝑓 italic-ϵ f(h)\leq f^{*}+\epsilon . From this inequality we obtain that:
+
+ ‖ h − h ∗ ‖ 2 , μ 2 ≤ 2 ​ ϵ α ​ λ . superscript subscript norm ℎ superscript ℎ 2 𝜇 2 2 italic-ϵ 𝛼 𝜆 \displaystyle\|h-h^{*}\|_{2,\mu}^{2}\leq\frac{2\epsilon}{\alpha\lambda}. 
+
+ (B.30) 
+
+ By taking α → 1 → 𝛼 1 \alpha\to 1 we obtain ( B.28 ).
+∎
+
+ With this theorem we can characterize the δ 𝛿 \delta -minimal set argmin ( ϵ 𝒟 , δ ) argmin subscript italic-ϵ 𝒟 𝛿 \mathop{\mathrm{argmin}}(\epsilon_{\mathcal{D}},\delta) as some neighborhood of the unique optimal classifier h ∗ superscript ℎ h^{*} , if the functional ϵ 𝒟 subscript italic-ϵ 𝒟 \epsilon_{\mathcal{D}} is strongly convex and Lipschitz continuous. Symbolically, it can be represented as:
+
+ ℬ 2 ​ ( h ∗ ) ⊆ argmin ( ϵ 𝒟 , δ ) ⊆ ℬ 1 ​ ( h ∗ ) , subscript ℬ 2 superscript ℎ argmin subscript italic-ϵ 𝒟 𝛿 subscript ℬ 1 superscript ℎ \displaystyle\mathcal{B}_{2}(h^{*})\subseteq\mathop{\mathrm{argmin}}(\epsilon_{\mathcal{D}},\delta)\subseteq\mathcal{B}_{1}(h^{*}), 
+
+ (B.31) 
+
+ where ℬ p ​ ( h ∗ ) subscript ℬ 𝑝 superscript ℎ \mathcal{B}_{p}(h^{*}) is some L p subscript 𝐿 𝑝 L_{p} norm ball with the center h ∗ superscript ℎ h^{*} .
+
+ B.4.3 Parametric formulation of classifier
+
+ We discussed the L p subscript 𝐿 𝑝 L_{p} distance between functions in previous subsections. In practice the functions are often parametrized:
+
+ h ​ ( x ) = q ​ ( θ , x ) . ℎ 𝑥 𝑞 𝜃 𝑥 \displaystyle h(x)=q(\theta,x). 
+
+ (B.32) 
+
+ One can show that L p subscript 𝐿 𝑝 L_{p} distances between two functions h = q ​ ( θ , ⋅ ) ℎ 𝑞 𝜃 ⋅ h=q(\theta,\cdot) and h ′ = q ​ ( θ ′ , ⋅ ) superscript ℎ ′ 𝑞 superscript 𝜃 ′ ⋅ h^{\prime}=q(\theta^{\prime},\cdot) on the function space can be upper bounded:
+
+ Theorem 24 . 
+
+ Suppose h = q ​ ( θ , ⋅ ) ℎ 𝑞 𝜃 ⋅ h=q(\theta,\cdot) is parameterized by θ 𝜃 \theta and for any x ∈ 𝒳 𝑥 𝒳 x\in\mathcal{X} , q ​ ( ⋅ , x ) 𝑞 ⋅ 𝑥 q(\cdot,x) is L 𝐿 L -Lipschitz continuous (w.r.t.  ℓ 2 subscript ℓ 2 \ell_{2} norm), then for any 1 ≤ p < ∞ 1 𝑝 1\leq p<\infty and probability measure μ 𝜇 \mu we have: 
+
+ ‖ h − h ′ ‖ p , μ ≤ L ​ ‖ θ − θ ′ ‖ 2 . subscript norm ℎ superscript ℎ ′ 𝑝 𝜇 𝐿 subscript norm 𝜃 superscript 𝜃 ′ 2 \displaystyle\|h-h^{\prime}\|_{p,\mu}\leq L\|\theta-\theta^{\prime}\|_{2}. 
+
+ (B.33) 
+
+ Proof.
+
+ From the Lipschitz continuity we can derive:
+
+ ‖ h − h ′ ‖ p , μ subscript norm ℎ superscript ℎ ′ 𝑝 𝜇 \displaystyle\|h-h^{\prime}\|_{p,\mu} 
+ = ( ∫ ‖ h ​ ( x ) − h ′ ​ ( x ) ‖ 2 p ​ 𝑑 μ ) 1 / p absent superscript superscript subscript norm ℎ 𝑥 superscript ℎ ′ 𝑥 2 𝑝 differential-d 𝜇 1 𝑝 \displaystyle=\left(\int\|h(x)-h^{\prime}(x)\|_{2}^{p}d\mu\right)^{1/p} 
+
+ = ( ∫ ‖ q ​ ( θ , x ) − q ​ ( θ ′ , x ) ‖ 2 p ​ 𝑑 μ ) 1 / p absent superscript superscript subscript norm 𝑞 𝜃 𝑥 𝑞 superscript 𝜃 ′ 𝑥 2 𝑝 differential-d 𝜇 1 𝑝 \displaystyle=\left(\int\|q(\theta,x)-q(\theta^{\prime},x)\|_{2}^{p}d\mu\right)^{1/p} 
+
+ ≤ ( ∫ ( L ​ ‖ θ − θ ′ ‖ 2 ) p ​ 𝑑 μ ) 1 / p absent superscript superscript 𝐿 subscript norm 𝜃 superscript 𝜃 ′ 2 𝑝 differential-d 𝜇 1 𝑝 \displaystyle\leq\left(\int(L\|\theta-\theta^{\prime}\|_{2})^{p}d\mu\right)^{1/p} 
+
+ = L ​ ‖ θ − θ ′ ‖ 2 . absent 𝐿 subscript norm 𝜃 superscript 𝜃 ′ 2 \displaystyle=L\|\theta-\theta^{\prime}\|_{2}. 
+
+ (B.34) 
+
+ ∎
+
+ The theorem above tells us that in parametrized models the closeness in terms of parameters can imply the closeness in terms of the model function. However, the converse may not be true. For example, we can permute hidden neurons of the same layer in a neural network and obtain the same function, but the parametrization can be drastically different.
+
+ B.5 Comparison with other frameworks
+
+ We compare our Algorithm   2 with existing adversarial training frameworks.
+
+ Distributional robustness optimization (DRO)
+
+ Sinha et al. [ 45 ] proposed a distributional robustness framework for generalizing to unseen domains. In this framework, the following minimax problem is proposed:
+
+ min g , h ⁡ max 𝒮 ′ : W ​ ( 𝒮 ′ , 𝒮 ) ≤ δ ⁡ ϵ 𝒮 ′ ​ ( h ∘ g ) , subscript 𝑔 ℎ subscript : superscript 𝒮 ′ 𝑊 superscript 𝒮 ′ 𝒮 𝛿 superscript subscript italic-ϵ 𝒮 ′ ℎ 𝑔 \displaystyle\min_{g,h}\max_{\mathcal{S}^{\prime}:W(\mathcal{S}^{\prime},\mathcal{S})\leq\delta}\epsilon_{\mathcal{S}}^{\prime}(h\circ g), 
+
+ (B.35) 
+
+ which says that the classification error is small for any distribution 𝒮 ′ superscript 𝒮 ′ \mathcal{S}^{\prime} close to our original source distribution 𝒮 𝒮 \mathcal{S} . Here W ​ ( ⋅ , ⋅ ) 𝑊 ⋅ ⋅ W(\cdot,\cdot) denotes the Wasserstein metric. As we have discussed in Example 8 , transferability does not necessarily mean that the distributions have to be close.
+
+ DANN
+
+ The Domain Adversarial Neural Network (DANN) formulation [ 16 ] solves the following minimax optimization problem:
+
+ min g , h ⁡ max h ′ ⁡ ϵ 𝒮 ​ ( h ∘ g ) + 𝔼 x ∼ p 𝒮 | x ​ [ log ⁡ ( h ′ ∘ g ) ​ ( x ) ] + 𝔼 x ∼ p 𝒯 | x ​ [ log ⁡ ( 1 − ( h ′ ∘ g ) ​ ( x ) ) ] , subscript 𝑔 ℎ subscript superscript ℎ ′ subscript italic-ϵ 𝒮 ℎ 𝑔 subscript 𝔼 similar-to 𝑥 evaluated-at subscript 𝑝 𝒮 𝑥 delimited-[] superscript ℎ ′ 𝑔 𝑥 subscript 𝔼 similar-to 𝑥 evaluated-at subscript 𝑝 𝒯 𝑥 delimited-[] 1 superscript ℎ ′ 𝑔 𝑥 \displaystyle\min_{g,h}\max_{h^{\prime}}\epsilon_{\mathcal{S}}(h\circ g)+\mathbb{E}_{x\sim p_{\mathcal{S}}|_{x}}[\log(h^{\prime}\circ g)(x)]+\mathbb{E}_{x\sim p_{\mathcal{T}}|_{x}}[\log(1-(h^{\prime}\circ g)(x))], 
+
+ (B.36) 
+
+ where g 𝑔 g is a feature embedding, h ℎ h is a classifier and h ′ superscript ℎ ′ h^{\prime} is a domain discriminator.
+If we can solve the inner maximization problem exactly, then we obtain the Jensen–Shannon divergence between the push-forwards of the input distributions g ​ # ​ p S | x evaluated-at 𝑔 # subscript 𝑝 𝑆 𝑥 g\#p_{S}|_{x} and g ​ # ​ p T | x evaluated-at 𝑔 # subscript 𝑝 𝑇 𝑥 g\#p_{T}|_{x} . In other words, we want to obtain a feature embedding g 𝑔 g and a classifier h ℎ h such that:
+
+ ϵ 𝒮 ( h ∘ g ) + D JS ( ( g # p 𝒮 | x ) ∥ ( g # p 𝒯 | x ) ) , \displaystyle\epsilon_{\mathcal{S}}(h\circ g)+D_{\rm JS}((g\#p_{\mathcal{S}}|_{x})\|(g\#p_{\mathcal{T}}|_{x})), 
+
+ (B.37) 
+
+ is minimized, with D JS subscript 𝐷 JS D_{\rm JS} denoting the Jensen–Shannon divergence. On the one hand, we need to have small classification error given the feature embedding g 𝑔 g . On the other hand, the feature embedding between source and target should be similar. Our framework is similar to DANN in the sense that they both solve minimax problems. The difference is that we minimize the transfer measure which is weaker than the similarity between distributions ( 8 ).
+
+ ℋ ​ Δ ​ ℋ ℋ Δ ℋ \mathcal{H}\Delta\mathcal{H} -divergence
+
+ Finally we prove that our transfer measure is tighter than ℋ ​ Δ ​ ℋ ℋ Δ ℋ \mathcal{H}\Delta\mathcal{H} -divergence [ 12 ] . We rewrite the theoretical result regarding ℋ ​ Δ ​ ℋ ℋ Δ ℋ \mathcal{H}\Delta\mathcal{H} -divergence:
+
+ Theorem 25 (Theorem 1, [ 12 ] ) . 
+
+ Let λ ∗ = argmin h ∈ ℋ ( ϵ 𝒯 ​ ( h ) + ϵ 𝒮 ​ ( h ) ) superscript 𝜆 subscript argmin ℎ ℋ subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ 𝒮 ℎ \lambda^{*}=\mathop{\mathrm{argmin}}_{h\in\mathcal{H}}(\epsilon_{\mathcal{T}}(h)+\epsilon_{\mathcal{S}}(h)) , and the ℋ ​ Δ ​ ℋ ℋ Δ ℋ \mathcal{H}\Delta\mathcal{H} -divergence between the input marginal distributions 𝒮 | x evaluated-at 𝒮 𝑥 \mathcal{S}|_{x} and 𝒯 | x evaluated-at 𝒯 𝑥 \mathcal{T}|_{x} to be d ℋ ​ Δ ​ ℋ ​ ( 𝒮 | x , 𝒯 | x ) subscript 𝑑 ℋ Δ ℋ evaluated-at 𝒮 𝑥 evaluated-at 𝒯 𝑥 d_{\mathcal{H}\Delta\mathcal{H}}(\mathcal{S}|_{x},\mathcal{T}|_{x}) , then for binary classification and for any h ∈ ℋ ℎ ℋ h\in\mathcal{H} we have: 
+
+ ϵ 𝒯 ​ ( h ) ≤ ϵ 𝒮 ​ ( h ) + λ ∗ + 1 2 ​ d ℋ ​ Δ ​ ℋ ​ ( 𝒮 | x , 𝒯 | x ) . subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ 𝒮 ℎ superscript 𝜆 1 2 subscript 𝑑 ℋ Δ ℋ evaluated-at 𝒮 𝑥 evaluated-at 𝒯 𝑥 \displaystyle\epsilon_{\mathcal{T}}(h)\leq\epsilon_{\mathcal{S}}(h)+\lambda^{*}+\frac{1}{2}d_{\mathcal{H}\Delta\mathcal{H}}(\mathcal{S}|_{x},\mathcal{T}|_{x}). 
+
+ (B.38) 
+
+ Now let us prove that our 3 is tighter than 25 :
+
+ Proposition 26 . 
+
+ The target error bound with our transfer measure 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) subscript 𝚃 Γ conditional 𝒮 𝒯 \mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T}) is tighter than the target error bound with ℋ ​ Δ ​ ℋ ℋ Δ ℋ \mathcal{H}\Delta\mathcal{H} -divergence, i.e., for any h ∈ Γ ℎ Γ h\in\Gamma we have: 
+
+ ϵ 𝒯 ​ ( h ) ≤ ϵ 𝒮 ​ ( h ) + ϵ 𝒯 ∗ − ϵ 𝒮 ∗ + 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) ≤ ϵ 𝒮 ​ ( h ) + λ ∗ + 1 2 ​ d ℋ ​ Δ ​ ℋ ​ ( 𝒮 | x , 𝒯 | x ) . subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ 𝒮 ℎ superscript subscript italic-ϵ 𝒯 superscript subscript italic-ϵ 𝒮 subscript 𝚃 Γ conditional 𝒮 𝒯 subscript italic-ϵ 𝒮 ℎ superscript 𝜆 1 2 subscript 𝑑 ℋ Δ ℋ evaluated-at 𝒮 𝑥 evaluated-at 𝒯 𝑥 \displaystyle\epsilon_{\mathcal{T}}(h)\leq\epsilon_{\mathcal{S}}(h)+\epsilon_{\mathcal{T}}^{*}-\epsilon_{\mathcal{S}}^{*}+\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})\leq\epsilon_{\mathcal{S}}(h)+\lambda^{*}+\frac{1}{2}d_{\mathcal{H}\Delta\mathcal{H}}(\mathcal{S}|_{x},\mathcal{T}|_{x}). 
+
+ (B.39) 
+
+ Proof.
+
+ Note that from Definition   2 we can rewrite the middle of ( B.39 ) as sup h ∈ Γ ( ϵ 𝒯 ​ ( h ) − ϵ 𝒮 ​ ( h ) ) subscript supremum ℎ Γ subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ 𝒮 ℎ \sup_{h\in\Gamma}(\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{S}}(h)) . Suppose h ∗ ∈ argmax h ∈ Γ ( ϵ 𝒯 ​ ( h ) − ϵ 𝒮 ​ ( h ) ) superscript ℎ subscript argmax ℎ Γ subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ 𝒮 ℎ h^{*}\in\mathop{\mathrm{argmax}}_{h\in\Gamma}(\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{S}}(h)) , then from 25 we have:
+
+ ϵ 𝒯 ​ ( h ∗ ) ≤ ϵ 𝒮 ​ ( h ∗ ) + λ ∗ + 1 2 ​ d ℋ ​ Δ ​ ℋ ​ ( 𝒮 | x , 𝒯 | x ) , subscript italic-ϵ 𝒯 superscript ℎ subscript italic-ϵ 𝒮 superscript ℎ superscript 𝜆 1 2 subscript 𝑑 ℋ Δ ℋ evaluated-at 𝒮 𝑥 evaluated-at 𝒯 𝑥 \displaystyle\epsilon_{\mathcal{T}}(h^{*})\leq\epsilon_{\mathcal{S}}(h^{*})+\lambda^{*}+\frac{1}{2}d_{\mathcal{H}\Delta\mathcal{H}}(\mathcal{S}|_{x},\mathcal{T}|_{x}), 
+
+ (B.40) 
+
+ and thus:
+
+ ϵ 𝒯 ∗ − ϵ 𝒮 ∗ + 𝚃 Γ ​ ( 𝒮 ∥ 𝒯 ) = sup h ∈ Γ ( ϵ 𝒯 ​ ( h ) − ϵ 𝒮 ​ ( h ) ) = ϵ 𝒯 ​ ( h ∗ ) − ϵ 𝒮 ​ ( h ∗ ) ≤ λ ∗ + 1 2 ​ d ℋ ​ Δ ​ ℋ ​ ( 𝒮 | x , 𝒯 | x ) . superscript subscript italic-ϵ 𝒯 superscript subscript italic-ϵ 𝒮 subscript 𝚃 Γ conditional 𝒮 𝒯 subscript supremum ℎ Γ subscript italic-ϵ 𝒯 ℎ subscript italic-ϵ 𝒮 ℎ subscript italic-ϵ 𝒯 superscript ℎ subscript italic-ϵ 𝒮 superscript ℎ superscript 𝜆 1 2 subscript 𝑑 ℋ Δ ℋ evaluated-at 𝒮 𝑥 evaluated-at 𝒯 𝑥 \displaystyle\epsilon_{\mathcal{T}}^{*}-\epsilon_{\mathcal{S}}^{*}+\mathtt{T}_{\Gamma}(\mathcal{S}\|\mathcal{T})=\sup_{h\in\Gamma}(\epsilon_{\mathcal{T}}(h)-\epsilon_{\mathcal{S}}(h))=\epsilon_{\mathcal{T}}(h^{*})-\epsilon_{\mathcal{S}}(h^{*})\leq\lambda^{*}+\frac{1}{2}d_{\mathcal{H}\Delta\mathcal{H}}(\mathcal{S}|_{x},\mathcal{T}|_{x}). 
+
+ (B.41) 
+
+ ∎
+
+ Appendix C Additional Experiments
+
+ We present additional experimental details in this section.
+
+ C.1 Datasets
+
+ The four datasets in this paper are RotatedMNIST [ 18 ] , PACS [ 28 ] , Office-Home [ 51 ] and WILDS-FMoW [ 23 ] .
+Here is a short description:
+
+ • 
+
+ RotatedMNIST: this dataset is an adaptation of MNIST. It has six domains, and each domain rotates the images in MNIST with a different angle. The angles are { 0 ​ ° , 15 ​ ° , 30 ​ ° , 45 ​ ° , 60 ​ ° , 75 ​ ° } 0 ° 15 ° 30 ° 45 ° 60 ° 75 ° \{0\degree,15\degree,30\degree,45\degree,60\degree,75\degree\} . We choose the domain with 0 ​ ° 0 ° 0\degree to be the target domain and the rest to be the source domains. Each image is grayscale and has 28 × 28 28 28 28\times 28 pixels. The label set is { 0 , 1 , … , 9 } 0 1 … 9 \{0,1,\dots,9\} . The numbers of images of each domain are 11667, 11667, 11667, 11667, 11666, 11666. The total is 70000.
+
+ • 
+
+ PACS: this dataset has four domains: photo (P), art painting (A), cartoon (C) and sketch (S). Each image is RGB colored and has 224 × 224 224 224 224\times 224 pixels. There are 7 categories in total and 9991 images. The number of images of each domain: A: 2048; C: 2344; P: 1670; S: 3929. We choose the art painting domain to be the target domain and the rest to be the source domains.
+
+ • 
+
+ Office-Home: this dataset has four domains: Art, Clipart, Product, Real-World. Each image is RGB colored and has 224 × 224 224 224 224\times 224 pixels. There are 65 categories and 15588 images in total. The numbers of images of each domain: Art: 2427, Clipart: 4365, Product: 4439, Real-World: 4357. We choose the Art domain to be the target domain and the rest to be the source domains.
+
+ • 
+
+ WILDS-FMoW: WILDS [ 23 ] is a benchmark for domain generalization including several datasets. The Functional Map of the World (FMoW) is one of them, which is a variant of Christie et al. [ 14 ] . Each image is RGB colored and has 224 × 224 224 224 224\times 224 pixels. There are 62 categories and 469835 images in total. There six domains in total and we choose five of them, since the last domain has too few images. The numbers of images of each domain are 103299, 162333, 33239, 157711, 13253, and we choose the last domain as the target domain. The rest are source domains. The license can be found at https://wilds.stanford.edu/datasets/ .
+
+ C.2 Experimental settings
+
+ We introduce the experimental settings in this subsection. The code is modified from https://github.com/facebookresearch/DomainBed , with the license in https://github.com/facebookresearch/DomainBed/blob/master/LICENSE .
+
+ • 
+
+ Hardware: Our experiments are run on a cluster of GPUs, including NVIDIA RTX6000, T4 and P100.
+
+ • 
+
+ Datasplit: we use the same data split as in Gulrajani and Lopez-Paz [ 20 ] except the WILDS-FMoW dataset, where we throw away the last region because it has only very few samples (201 samples). For all datasets we use data augmentation.
+
+ • 
+
+ Batch size: for all experiments on RotatedMNIST we choose batch size 64, for Office-Home and PACS we choose batch size 32 (for our Transfer algorithm and PACS we choose batch size 16), and for WILDS-FMoW we choose batch size 16. In each epoch, we go through k 𝑘 k steps, where k 𝑘 k is the smallest number of samples among domains, divided by the batch size.
+
+ • 
+
+ Optimization: for the training of all other algorithms different from our Transfer Algorithm, we use the default setting from Gulrajani and Lopez-Paz [ 20 ] . We choose Adam as the default optimizer for training, with learning rate 1e-3 for RotatedMNIST, and learning rate 5e-5 for other datasets. For RotatedMNIST, PACS and Office-Home we run for 5000 5000 5000 steps; For WILDS-FMoW we run for 50000 50000 50000 steps.
+
+ • 
+
+ Neural Architecture: we use the same neural architecture as in Gulrajani and Lopez-Paz [ 20 ] . For each dataset, the feature embedding and classifier architectures for all algorithms are the same. Specifically, all classifiers are linear layers. For RotatedMNIST the feature embedding is CNN with batch normalization and for other datasets the feature embedding is ResNet50.
+
+ • 
+
+ Algorithm 1 : we choose Adam optimizer with projection. The learning rates are the same as the training algorithms: for RotatedMNIST we choose 1e-3, and we choose 5e-5 for others. We run the algorithm for 10 epochs and for three independent trials. Among the three trials, we choose the accuracies with the largest gap between the target domain and one of the source domains. The source domain is chosen in such a way that the gap is the largest among all source domains.
+
+ • 
+
+ Algorithm 2 optimization: for RotatedMNIST we run Adam for minimization with learning rate 0.01 and Stochastic Gradient Ascent (SGA) for maximization with learning rate 0.01. We choose the ascent steps to be 30 for each inner loop and the projection radius to be δ = 10.0 𝛿 10.0 \delta=10.0 ; for PACS we run Adam for minimization with learning rate 5e-5 and Stochastic Gradient Ascent (SGA) for maximization with learning rate 0.001. We choose the ascent steps to be 30 for each inner loop and the projection radius to be δ = 0.3 𝛿 0.3 \delta=0.3 ; for Office-Home dataset we load the pretrained model from SD, and run Stochastic Gradient Descent Ascent with learning rate 0.001 0.001 0.001 and δ = 0.3 𝛿 0.3 \delta=0.3 , i.e., each inner loop takes only one step of SGA and each outer loop takes one step of SGD; for WILDS-FMoW dataset we loaded the pretrained model from ERM, and run SGA for 20 steps in each inner loop, with learning rate 0.001 0.001 0.001 and δ = 0.5 𝛿 0.5 \delta=0.5 , for each outer loop we run SGD with lr = 0.001 lr 0.001 \texttt{lr}=0.001 .
+
+ • 
+
+ Step number for Algorithm 2 : for RotatedMNIST and PACS we train for 8000 8000 8000 outer steps with each outer step including 30 30 30 inner steps. For Office-Home we train for 5000 5000 5000 outer steps with each outer step including one inner step; for WILDS-FMoW we train for 5000 5000 5000 outer loops with each outer step including 20 20 20 inner steps.
+
+ C.3 Additional results
+
+ We present additional experiments on RotatedMNIST [ 18 ] , PACS [ 28 ] and Office-Home [ 51 ] . Thanks to the suite from Gulrajani and Lopez-Paz [ 20 ] , we are able to compare a wide array of algorithms under the same settings. The algorithms that we compare include
+
+ • 
+
+ Empirical Risk Minimization [ERM, 50 ] 
+
+ • 
+
+ Invariant Risk Minimization [IRM, 3 ] 
+
+ • 
+
+ Domain Adversarial Neural Network [DANN, 16 ] 
+
+ • 
+
+ Conditional DANN [CDANN, 31 ] 
+
+ • 
+
+ Correlation Alignment [CORAL, 47 ] 
+
+ • 
+
+ Maximum Mean Discrepancy [MMD, 30 ] 
+
+ • 
+
+ Variance Risk Extrapolation [VREx, 26 ] 
+
+ • 
+
+ Mariginal Transfer Learning [MTL, 11 ] 
+
+ • 
+
+ Spectral Decoupling [SD, 40 ] 
+
+ • 
+
+ Meta Learning Domain Generalization [MLDG, 29 ] 
+
+ • 
+
+ Mixup [ 53 , 54 ] 
+
+ • 
+
+ Representation Self-Challenging [RSC, 22 ] 
+
+ • 
+
+ Group Distributionally Robust Optimization [GroupDRO, 43 ] 
+
+ • 
+
+ Style-Agnostic Network [SagNet, 37 ] 
+
+ C.3.1 RotatedMNIST
+
+ In Figure 4 we show the performance of various algorithms on RotatedMNIST, including ERM, IRM, DANN, CORAL, MMD, VREx, MTL, SD and our Transfer algorithm. It can be seen that many algorithms fail our attack. For instance, based on the learned features, MTL classifies a source domain with ∼ similar-to \sim 95% (at δ = 3.0 𝛿 3.0 \delta=3.0 ) but the target accuracy drops by ∼ similar-to \sim 20%.
+
+ We also compare our Transfer algorithm (Algorithm 2 ) with different hyperparameters.
+From Figure 5 we can see that for RotatedMNIST, taking more inner steps (per outer step) has better performance.
+
+ Finally, we present results from Algorithm 1 with information about losses and accuracies, for a wide array of algorithms in Table 2 .
+
+ Figure 4: Measuring the transferability of various algorithms for domain generalization on RotatedMNIST. For the Transfer algorithm we take δ = 10.0 𝛿 10.0 \delta=10.0 and the number of ascent steps to be 30 30 30 . 
+
+ Figure 5: Evaluation of transferability of popular algorithms for domain generalization on Transfer algorithm with different hyperparameters. The dataset is RotatedMNIST. For the ascent method we use SGD with learning rate 0.01 0.01 0.01 , and the descent method to be Adam with learning rate 10 − 3 superscript 10 3 10^{-3} . “ Transfer_ d 𝑑 d _ δ 𝛿 \delta ” means the inner loop takes d 𝑑 d steps with the radius δ 𝛿 \delta . 
+
+ Table 2: Evaluation of transferability of popular algorithms for domain generalization on RotatedMNIST. algorithm : the model that we evaluate; 𝜹 𝜹 \bm{\delta} : the adversarial radius δ 𝛿 \delta we choose in Algorithm 1 ; max/min index : the index of the domain with the maximal/minimal (test) classification errors (w.r.t. 0-1 loss), and index 0 0 denotes the target domain; max/min loss : the largest/smallest loss among domains (including the target domain); worst/best acc : the smallest/largest classification test accuracies among domains (including the target domain). All the algorithms are using the same architectures for the feature embedding and the classifier. 
+
+ algorithm 
+ 𝜹 𝜹 \bm{\delta} 
+ max index 
+ min index 
+ max loss 
+ min loss 
+ worst acc 
+ best acc 
+
+ ERM 
+ 0.0 
+ 0 
+ 4 
+ 0.229 
+ 0.003 
+ 92.93% 
+ 98.80% 
+
+ ERM 
+ 2.0 
+ 0 
+ 4 
+ 0.975 
+ 0.083 
+ 78.61% 
+ 97.17% 
+
+ GroupDRO 
+ 0.0 
+ 0 
+ 4 
+ 0.136 
+ 0.000 
+ 95.76% 
+ 99.27% 
+
+ GroupDRO 
+ 2.0 
+ 0 
+ 4 
+ 0.370 
+ 0.015 
+ 84.48% 
+ 98.07% 
+
+ SagNet 
+ 0.0 
+ 0 
+ 4 
+ 0.109 
+ 0.000 
+ 96.61% 
+ 99.36% 
+
+ SagNet 
+ 2.0 
+ 0 
+ 4 
+ 0.222 
+ 0.008 
+ 91.30% 
+ 98.67% 
+
+ IRM 
+ 0.0 
+ 0 
+ 4 
+ 0.578 
+ 0.263 
+ 81.87% 
+ 92.20% 
+
+ IRM 
+ 2.0 
+ 0 
+ 4 
+ 1.759 
+ 0.637 
+ 46.29% 
+ 86.76% 
+
+ DANN 
+ 0.0 
+ 0 
+ 5 
+ 0.136 
+ 0.014 
+ 95.41% 
+ 98.29% 
+
+ DANN 
+ 2.0 
+ 0 
+ 5 
+ 0.441 
+ 0.098 
+ 85.81% 
+ 96.19% 
+
+ ARM 
+ 0.0 
+ 0 
+ 4 
+ 0.145 
+ 0.002 
+ 95.76% 
+ 99.10% 
+
+ ARM 
+ 2.0 
+ 0 
+ 4 
+ 0.523 
+ 0.047 
+ 84.23% 
+ 98.54% 
+
+ Mixup 
+ 0.0 
+ 0 
+ 4 
+ 0.175 
+ 0.009 
+ 94.98% 
+ 99.36% 
+
+ Mixup 
+ 2.0 
+ 0 
+ 4 
+ 0.701 
+ 0.035 
+ 73.98% 
+ 98.71% 
+
+ CORAL 
+ 0.0 
+ 0 
+ 4 
+ 0.119 
+ 0.001 
+ 95.93% 
+ 99.31% 
+
+ CORAL 
+ 2.0 
+ 0 
+ 4 
+ 0.230 
+ 0.005 
+ 91.77% 
+ 98.89% 
+
+ CORAL 
+ 3.0 
+ 0 
+ 4 
+ 0.372 
+ 0.056 
+ 86.67% 
+ 97.73% 
+
+ MMD 
+ 0.0 
+ 0 
+ 3 
+ 0.125 
+ 0.005 
+ 96.19% 
+ 99.14% 
+
+ MMD 
+ 2.0 
+ 0 
+ 3 
+ 0.199 
+ 0.014 
+ 93.61% 
+ 99.01% 
+
+ MMD 
+ 3.5 
+ 0 
+ 3 
+ 0.300 
+ 0.036 
+ 89.54% 
+ 97.86% 
+
+ RSC 
+ 0.0 
+ 0 
+ 4 
+ 0.146 
+ 0.000 
+ 95.46% 
+ 99.31% 
+
+ RSC 
+ 1.0 
+ 0 
+ 4 
+ 0.360 
+ 0.007 
+ 89.33% 
+ 98.71% 
+
+ RSC 
+ 2.0 
+ 0 
+ 4 
+ 1.343 
+ 0.289 
+ 72.01% 
+ 92.11% 
+
+ VREx 
+ 0.0 
+ 0 
+ 5 
+ 0.137 
+ 0.003 
+ 94.94% 
+ 98.97% 
+
+ VREx 
+ 2.0 
+ 0 
+ 5 
+ 0.551 
+ 0.082 
+ 81.74% 
+ 97.81% 
+
+ CDANN 
+ 0.0 
+ 0 
+ 5 
+ 0.121 
+ 0.010 
+ 95.97% 
+ 98.76% 
+
+ CDANN 
+ 2.0 
+ 0 
+ 5 
+ 0.410 
+ 0.079 
+ 84.78% 
+ 95.67% 
+
+ MLDG 
+ 0.0 
+ 0 
+ 5 
+ 0.151 
+ 0.000 
+ 95.63% 
+ 98.89% 
+
+ MLDG 
+ 2.0 
+ 0 
+ 5 
+ 0.351 
+ 0.006 
+ 88.90% 
+ 98.76% 
+
+ MTL 
+ 0.0 
+ 0 
+ 4 
+ 0.150 
+ 0.000 
+ 94.98% 
+ 99.44% 
+
+ MTL 
+ 2.0 
+ 0 
+ 4 
+ 0.417 
+ 0.014 
+ 84.57% 
+ 98.20% 
+
+ SD 
+ 0.0 
+ 0 
+ 2 
+ 0.250 
+ 0.092 
+ 95.63% 
+ 99.01% 
+
+ SD 
+ 2.0 
+ 0 
+ 2 
+ 0.630 
+ 0.490 
+ 92.76% 
+ 98.97% 
+
+ SD 
+ 3.0 
+ 0 
+ 2 
+ 1.070 
+ 0.937 
+ 88.81% 
+ 98.33% 
+
+ C.3.2 PACS
+
+ We implement similar experiments on PACS. Figure 6 and Table   3 show the results of Algorithm 1 . Figure   7 shows that taking more inner steps has better performance.
+
+ Figure 6: Measuring the transferability of various algorithms for domain generalization on PACS dataset. For the Transfer algorithm we choose δ = 0.3 𝛿 0.3 \delta=0.3 , batch size 16, the number of ascent steps to be 30 using SGD with learning rate 0.001 0.001 0.001 . 
+
+ Figure 7: Evaluation of transferability of popular algorithms for domain generalization on Transfer algorithm with different hyperparameters. The dataset is PACS. One can see that if the number of inner steps is large and δ 𝛿 \delta is large, then the classifier is more robust. “ Transfer_ d 𝑑 d _ δ 𝛿 \delta ” means the inner loop takes d 𝑑 d steps with the radius δ 𝛿 \delta . 
+
+ Table 3: Evaluation of transferability of popular algorithms for domain generalization on PACS. algorithm : the model that we evaluate; 𝜹 𝜹 \bm{\delta} : the adversarial radius δ 𝛿 \delta we choose in Algorithm 1 ; max/min index : the index of the domain with the maximal/minimal (test) classification errors (w.r.t. 0-1 loss); max/min loss : the largest/smallest loss among domains (including the target domain); worst/best acc : the smallest/largest classification test accuracies among domains (including the target domain). 
+
+ algorithm 
+ 𝜹 𝜹 \bm{\delta} 
+ max index 
+ min index 
+ max loss 
+ min loss 
+ worst acc 
+ best acc 
+
+ ERM 
+ 0.0 
+ 0 
+ 2 
+ 1.327 
+ 0.011 
+ 74.33% 
+ 96.11% 
+
+ ERM 
+ 0.2 
+ 0 
+ 2 
+ 2.449 
+ 0.064 
+ 63.33% 
+ 94.91% 
+
+ GroupDRO 
+ 0.0 
+ 0 
+ 2 
+ 0.820 
+ 0.012 
+ 83.13% 
+ 97.60% 
+
+ GroupDRO 
+ 0.2 
+ 0 
+ 2 
+ 1.509 
+ 0.052 
+ 75.79% 
+ 95.81% 
+
+ SagNet 
+ 0.0 
+ 0 
+ 2 
+ 0.919 
+ 0.002 
+ 77.51% 
+ 99.10% 
+
+ SagNet 
+ 0.1 
+ 0 
+ 2 
+ 1.409 
+ 0.014 
+ 71.39% 
+ 97.01% 
+
+ SagNet 
+ 0.2 
+ 0 
+ 2 
+ 2.002 
+ 0.094 
+ 60.64% 
+ 94.31% 
+
+ Mixup 
+ 0.0 
+ 0 
+ 2 
+ 0.471 
+ 0.009 
+ 86.06% 
+ 99.70% 
+
+ Mixup 
+ 0.1 
+ 0 
+ 2 
+ 0.681 
+ 0.016 
+ 78.97% 
+ 98.80% 
+
+ Mixup 
+ 0.2 
+ 0 
+ 2 
+ 0.974 
+ 0.067 
+ 66.26% 
+ 96.41% 
+
+ CORAL 
+ 0.0 
+ 0 
+ 2 
+ 0.743 
+ 0.006 
+ 83.13% 
+ 97.31% 
+
+ CORAL 
+ 0.2 
+ 0 
+ 2 
+ 0.954 
+ 0.008 
+ 80.68% 
+ 97.60% 
+
+ CORAL 
+ 0.3 
+ 0 
+ 2 
+ 1.147 
+ 0.012 
+ 78.00% 
+ 96.71% 
+
+ MMD 
+ 0.0 
+ 0 
+ 2 
+ 0.776 
+ 0.005 
+ 81.42% 
+ 97.31% 
+
+ MMD 
+ 0.1 
+ 0 
+ 2 
+ 1.203 
+ 0.006 
+ 74.33% 
+ 96.41% 
+
+ MMD 
+ 0.2 
+ 0 
+ 2 
+ 1.832 
+ 0.066 
+ 65.04% 
+ 93.11% 
+
+ RSC 
+ 0.0 
+ 0 
+ 2 
+ 1.089 
+ 0.003 
+ 77.75% 
+ 95.81% 
+
+ RSC 
+ 0.1 
+ 0 
+ 2 
+ 2.535 
+ 0.129 
+ 63.81% 
+ 93.41% 
+
+ RSC 
+ 0.2 
+ 0 
+ 2 
+ 4.732 
+ 0.560 
+ 43.52% 
+ 82.63% 
+
+ VREx 
+ 0.0 
+ 0 
+ 2 
+ 0.593 
+ 0.002 
+ 84.84% 
+ 97.60% 
+
+ VREx 
+ 0.1 
+ 0 
+ 2 
+ 0.912 
+ 0.009 
+ 77.51% 
+ 97.01% 
+
+ VREx 
+ 0.2 
+ 0 
+ 2 
+ 1.518 
+ 0.049 
+ 66.99% 
+ 94.61% 
+
+ MTL 
+ 0.0 
+ 0 
+ 2 
+ 1.269 
+ 0.001 
+ 79.95% 
+ 96.11% 
+
+ MTL 
+ 0.2 
+ 0 
+ 2 
+ 2.477 
+ 0.060 
+ 67.73% 
+ 93.41% 
+
+ SD 
+ 0.0 
+ 0 
+ 2 
+ 0.589 
+ 0.113 
+ 85.33% 
+ 98.20% 
+
+ SD 
+ 0.2 
+ 0 
+ 2 
+ 0.930 
+ 0.262 
+ 80.44% 
+ 97.60% 
+
+ SD 
+ 0.3 
+ 0 
+ 2 
+ 1.191 
+ 0.454 
+ 73.35% 
+ 96.11% 
+
+ C.3.3 Office-Home
+
+ We present results from Algorithm 1 with information about losses and accuracies, for a wide array of algorithms in Table 4 for Office-Home. It can be seen that CORAL and SD learn more robust classifiers while other algorithms are not quite transferable: with a small decrease of source accuracy the target accuracy drops significantly.
+
+ Table 4: Evaluation of transferability of popular algorithms for domain generalization on Office-Home. algorithm : the model that we evaluate; 𝜹 𝜹 \bm{\delta} : the adversarial radius δ 𝛿 \delta we choose in Algorithm 1 ; max/min index : the index of the domain with the maximal/minimal (test) classification errors (w.r.t. 0-1 loss); max/min loss : the largest/smallest loss among domains (including the target domain); worst/best acc : the smallest/largest classification test accuracies among domains (including the target domain). 
+
+ algorithm 
+ 𝜹 𝜹 \bm{\delta} 
+ max index 
+ min index 
+ max loss 
+ min loss 
+ worst acc 
+ best acc 
+
+ ERM 
+ 0.0 
+ 0 
+ 2 
+ 2.688 
+ 0.054 
+ 54.43% 
+ 88.16% 
+
+ ERM 
+ 0.1 
+ 0 
+ 2 
+ 3.701 
+ 0.098 
+ 47.63% 
+ 87.37% 
+
+ GroupDRO 
+ 0.0 
+ 0 
+ 2 
+ 2.940 
+ 0.072 
+ 58.76% 
+ 88.61% 
+
+ GroupDRO 
+ 0.1 
+ 0 
+ 2 
+ 4.042 
+ 0.147 
+ 50.72% 
+ 86.81% 
+
+ SagNet 
+ 0.0 
+ 0 
+ 2 
+ 2.030 
+ 0.055 
+ 56.08% 
+ 87.94% 
+
+ SagNet 
+ 0.1 
+ 0 
+ 2 
+ 2.316 
+ 0.071 
+ 54.02% 
+ 88.05% 
+
+ Mixup 
+ 0.0 
+ 0 
+ 2 
+ 1.657 
+ 0.051 
+ 60.62% 
+ 90.76% 
+
+ Mixup 
+ 0.1 
+ 0 
+ 2 
+ 2.074 
+ 0.075 
+ 53.40% 
+ 90.08% 
+
+ CORAL 
+ 0.0 
+ 0 
+ 2 
+ 1.878 
+ 0.043 
+ 59.79% 
+ 89.06% 
+
+ CORAL 
+ 0.1 
+ 0 
+ 2 
+ 2.111 
+ 0.053 
+ 56.70% 
+ 88.73% 
+
+ MMD 
+ 0.0 
+ 0 
+ 2 
+ 2.201 
+ 0.037 
+ 56.49% 
+ 89.74% 
+
+ MMD 
+ 0.1 
+ 0 
+ 2 
+ 2.860 
+ 0.060 
+ 50.93% 
+ 88.16% 
+
+ VREx 
+ 0.0 
+ 0 
+ 2 
+ 1.926 
+ 0.207 
+ 55.46% 
+ 85.46% 
+
+ VREx 
+ 0.1 
+ 0 
+ 2 
+ 2.414 
+ 0.245 
+ 49.28% 
+ 84.89% 
+
+ MTL 
+ 0.0 
+ 0 
+ 2 
+ 2.736 
+ 0.047 
+ 52.58% 
+ 87.71% 
+
+ MTL 
+ 0.1 
+ 0 
+ 2 
+ 3.921 
+ 0.109 
+ 42.06% 
+ 85.12% 
+
+ SD 
+ 0.0 
+ 0 
+ 2 
+ 1.535 
+ 0.047 
+ 64.33% 
+ 91.54% 
+
+ SD 
+ 0.1 
+ 0 
+ 2 
+ 1.717 
+ 0.049 
+ 63.51% 
+ 92.33% 
+
+ ◄ 
+
+ Feeling
+lucky? 
+
+ Conversion
+report 
+ Report
+an issue 
+ View original
+on arXiv ►

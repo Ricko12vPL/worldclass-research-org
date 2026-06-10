@@ -1,0 +1,17 @@
+{
+  "card_id": "A3",
+  "source_id": "arXiv:2106.03632",
+  "verbatim_anchor": "If the optimization problem is properly solved, then we have the following guarantee: Theorem 12 ( optimization guarantee ) .",
+  "locator": {
+    "section": "Theorem 12 (optimization guarantee)",
+    "element": "eq. (16)"
+  },
+  "claimed_object_type": "bound",
+  "scope_conditions": "Guarantee holds only for target domains in the convex hull of the source domains - eq. (16): 'for any T1g, T2g, Tg in conv(S1g, ..., Sng)' - plus Lipschitz-continuity assumptions on loss and classifier.",
+  "use_in_argument": "K5/C-C kill (corrected): a quantified transferability object with a worst-case target-error bound pre-exists, but the bound is convex-hull-restricted; v0.1.0's use of it as an unrestricted guarantee was a scope overclaim.",
+  "source_cache": "provenance/sources/arxiv_2106.03632.txt",
+  "source_sha256": "544cc9359aa22301cbb9627ccbaf81e4ba7ece547485a8c9dd3f90e4cb371490",
+  "cache_scope": "full-text",
+  "used_by": "K5/C-C (corrected)",
+  "notes": "Audit status: was MISREAD (scope overclaim); this card records the corrected, restricted scope. First author is Zhang (Zhang, Zhao, Yu, Poupart), not 'Zhao et al.'."
+}

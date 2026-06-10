@@ -1,0 +1,211 @@
+SOURCE_ID: doi:10.1081/ETC-120028836
+CACHE_SCOPE: abstract-only
+RETRIEVED_VIA: api/abstract-page
+
+Automatic Block-Length Selection for the Dependent Bootstrap 
+
+ -->
+ -->
+
+ -->
+
+ Advanced search 
+
+ Browse Econ Literature
+
+ Working papers 
+
+ Journals 
+
+ Software components 
+
+ Books 
+
+ Book chapters 
+
+ JEL classification 
+
+ More features
+
+ Subscribe to new research 
+
+ RePEc Biblio 
+
+ Author registration 
+
+ Economics Virtual Seminar Calendar 
+
+ ConfWatcher NEW!
+
+ Printed from https://ideas.repec.org/a/taf/emetrv/v23y2004i1p53-70.html 
+
+  My bibliography 
+   Save this article 
+
+ Automatic Block-Length Selection for the Dependent Bootstrap
+
+ Author & abstract 
+
+ Download & other version 
+
+ 277 Citations 
+
+ Related works & more 
+
+ Corrections 
+
+ Author
+
+ Listed:
+ Dimitris Politis
+
+ Halbert White
+
+ Registered: Halbert White †
+
+ Abstract
+ We review the different block bootstrap methods for time series, and present them in a unified framework. We then revisit a recent result of Lahiri [Lahiri, S. N. (1999b). Theoretical comparisons of block bootstrap methods, Ann. Statist. 27:386-404] comparing the different methods and give a corrected bound on their asymptotic relative efficiency; we also introduce a new notion of finite-sample “attainable” relative efficiency. Finally, based on the notion of spectral estimation via the flat-top lag-windows of Politis and Romano [Politis, D. N., Romano, J. P. (1995). Bias-corrected nonparametric spectral estimation. J. Time Series Anal. 16:67-103], we propose practically useful estimators of the optimal block size for the aforementioned block bootstrap methods. Our estimators are characterized by the fastest possible rate of convergence which is adaptive on the strength of the correlation of the time series as measured by the correlogram.
+
+ Suggested Citation
+
+ Dimitris Politis & Halbert White, 2004.
+" Automatic Block-Length Selection for the Dependent Bootstrap ,"
+ Econometric Reviews , Taylor & Francis Journals, vol. 23(1), pages 53-70.
+
+Handle: RePEc:taf:emetrv:v:23:y:2004:i:1:p:53-70 
+
+DOI: 10.1081/ETC-120028836
+
+ as
+
+ HTML 
+ HTML with abstract 
+ plain text 
+ plain text with abstract 
+ BibTeX 
+ RIS (EndNote, RefMan, ProCite) 
+ ReDIF 
+ JSON 
+
+ Download full text from publisher
+
+ File URL: http://www.tandfonline.com/doi/abs/10.1081/ETC-120028836 
+ Download Restriction: Access to full text is restricted to subscribers.
+
+ File URL: https://libkey.io/10.1081/ETC-120028836?utm_source=ideas 
+
+ LibKey link : if access is restricted and if your library uses this service, LibKey will redirect you to where you can use your library subscription to access this item
+
+ ---> As the access to this document is restricted, you may want to look for a different version below or search for a different version of it.
+ Other versions of this item:
+
+ Andrew Patton & Dimitris Politis & Halbert White, 2009.
+" Correction to “Automatic Block-Length Selection for the Dependent Bootstrap” by D. Politis and H. White ,"
+ Econometric Reviews , Taylor & Francis Journals, vol. 28(4), pages 372-375.
+
+ More about this item
+ Keywords
+ Bandwidth choice ; Block bootstrap ; Resampling ; Subsampling ; Time series ; Variance estimation ; All these keywords Statistics
+
+ Access and download statistics 
+
+ Corrections
+
+ All material on this site has been provided by the respective publishers and authors. You can help correct errors and omissions. When requesting a correction, please mention this item's handle: RePEc:taf:emetrv:v:23:y:2004:i:1:p:53-70 . See general information about how to correct material in RePEc.
+
+ If you have authored this item and are not yet registered with RePEc, we encourage you to do it here . This allows to link your profile to this item. It also allows you to accept potential citations to this item that we are uncertain about.
+
+ We have no bibliographic references for this item. You can help adding them by using this form .
+
+ If you know of missing items citing this one, you can help us creating those links by adding the relevant references in the same way as above, for each refering item. If you are a registered author of this item, you may also want to check the "citations" tab in your RePEc Author Service profile, as there may be some citations waiting for confirmation.
+
+ For technical questions regarding this item, or to correct its authors, title, abstract, bibliographic or download information, contact: the person in charge (email available below). General contact details of provider: http://www.tandfonline.com/LECR20 .
+
+ Please note that corrections may take a couple of weeks to filter through
+ the various RePEc services.
+
+ More services and features
+
+ MyIDEAS
+
+ Follow serials, authors, keywords & more
+
+ Author registration
+
+ Public profiles for Economics researchers
+
+ Rankings
+
+ Various research rankings in Economics
+
+ RePEc Genealogy
+
+ Who was a student of whom, using RePEc
+
+ RePEc Biblio
+
+ Curated articles & papers on economics topics
+
+ MPRA 
+
+ Upload your paper to be listed on RePEc and IDEAS
+
+ New papers by email 
+
+ Subscribe to new additions to RePEc
+
+ EconAcademics
+
+ Blog aggregator for economics research
+
+ Plagiarism
+
+ Cases of plagiarism in Economics
+
+ About RePEc
+
+ RePEc home 
+
+ Initiative for open bibliographies in Economics
+
+ Blog 
+
+ News about RePEc
+
+ Help/FAQ 
+
+ Questions about IDEAS and RePEc
+
+ RePEc team
+
+ RePEc volunteers
+
+ Participating archives
+
+ Publishers indexing in RePEc
+
+ Privacy statement 
+
+ Help us
+
+ Corrections
+
+ Found an error or omission?
+
+ Volunteers
+
+ Opportunities to help RePEc
+
+ Get papers listed
+
+ Have your research listed on RePEc
+
+ Open a RePEc archive
+
+ Have your institution's/publisher's output listed on RePEc
+
+ Get RePEc data
+
+ Use data assembled by RePEc
+
+ IDEAS is a RePEc service. RePEc uses bibliographic data supplied by the respective publishers.

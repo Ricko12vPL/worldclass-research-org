@@ -1,0 +1,18 @@
+{
+  "card_id": "A1",
+  "source_id": "arXiv:2411.18569",
+  "verbatim_anchor": "We introduce the zoom correction , a novel approach for valid inference on the winner.",
+  "locator": {
+    "section": "Abstract; Sec. 5.2 Inference on the population winner; Sec. 6.3 Model evaluation",
+    "page": "1, 11-16",
+    "element": "Table 2"
+  },
+  "claimed_object_type": "estimator",
+  "scope_conditions": "Requires a known coordinate-wise tail bound S(v) on the errors; the union-bound construction makes no assumptions about dependence between errors; demonstrated on Chatbot Arena win-rate and Bradley-Terry scores.",
+  "use_in_argument": "K3 kill: zoom already delivers winner's-curse-valid inference on leaderboards, including a winner-identity confidence set returning a non-singleton six-model set on Chatbot Arena win rate (Table 2).",
+  "source_cache": "provenance/sources/arxiv_2411.18569.txt",
+  "source_sha256": "bfeaade31ce6fa1634f98997addc1573234e880f1bdacf97678432d960c202ce",
+  "cache_scope": "full-text",
+  "used_by": "K3",
+  "notes": "Audit status: CONFIRMED/SOUND. Cite the identity set as the Section-5.2 index-set extension (specific proposition number unverified)."
+}

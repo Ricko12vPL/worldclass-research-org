@@ -1,0 +1,17 @@
+{
+  "card_id": "A4",
+  "source_id": "doi:10.1081/ETC-120028836",
+  "verbatim_anchor": "we propose practically useful estimators of the optimal block size for the aforementioned block bootstrap methods.",
+  "locator": {
+    "section": "Abstract",
+    "page": "53-70"
+  },
+  "claimed_object_type": "estimator",
+  "scope_conditions": "Selects the optimal block size for stationary/circular block-bootstrap methods; rate-adaptivity is to correlation strength as measured by the correlogram; the correlogram-derived quantity is an intermediate bandwidth input, not a CV embargo parameter.",
+  "use_in_argument": "K5/C-A kill (corrected): automatic correlogram-adaptive dependence block-length selection pre-exists; v0.1.0's 'object-identical to an ACF-derived embargo' reading was a wrong-object error (bandwidth vs block length); the corrected kill rests primarily on Roberts et al. 2017 (card C-A).",
+  "source_cache": "provenance/sources/doi_10.1081_ETC-120028836.txt",
+  "source_sha256": "df9afbf61155ebea01801ba56df48919b95fcb53b286e53d93d9340507123f29",
+  "cache_scope": "abstract-only",
+  "used_by": "K5/C-A (corrected)",
+  "notes": "Audit status: was MISREAD (wrong object); corrected reading recorded. Patton-Politis-White (2009) correction acknowledged. Cache is the public IDEAS/RePEc abstract. v0.2.0 CFP round-1 correction: claimed_object_type was 'algorithm'; citation-object-adversary FAILED the card (source defines 'estimators of the optimal block size'); corrected to 'estimator'."
+}

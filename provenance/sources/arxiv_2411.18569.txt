@@ -1,0 +1,1399 @@
+SOURCE_ID: arXiv:2411.18569
+CACHE_SCOPE: full-text
+RETRIEVED_VIA: https://ar5iv.labs.arxiv.org/html/2411.18569
+
+[2411.18569] A Flexible Defense Against the Winner’s Curse 
+
+ A Flexible Defense Against the Winner’s Curse
+
+ Tijana Zrnic 1     William Fithian 2 
+ 1 Stanford Data Science and Department of Statistics, Stanford University
+ 2 Department of Statistics, University of California, Berkeley
+
+ Abstract
+
+ Across science and policy, decision-makers often need to draw conclusions about the best candidate among competing alternatives. For instance, researchers may seek to infer the effectiveness of the most successful treatment or determine which demographic group benefits most from a specific treatment. Similarly, in machine learning, practitioners are often interested in the population performance of the model that performs best empirically. However, cherry-picking the best candidate leads to the winner’s curse: the observed performance for the winner is biased upwards, rendering conclusions based on standard measures of uncertainty invalid. We introduce the zoom correction , a novel approach for valid inference on the winner. Our method is flexible: it can be employed in both parametric and nonparametric settings, can handle arbitrary dependencies between candidates, and automatically adapts to the level of selection bias. The method easily extends to important related problems, such as inference on the top k 𝑘 k winners, inference on the value and identity of the population winner, and inference on “near-winners.” 
+
+ 1 Introduction
+
+ Data science and machine learning frequently grapple with selection bias. Whether it is reporting the largest treatment effect, choosing the model hyperparameters that perform best empirically, or identifying the most successful intervention, choosing “the winner” tends to result in overly optimistic conclusions. For example, the largest observed treatment effect is likely to overestimate the true effect; excessive tuning of model hyperparameters may result in poor population performance. To ensure trustworthy conclusions, it is essential to quantify and correct for the bias introduced by the selection.
+
+ Mathematically, the problem can be framed as follows: given noisy estimates X 1 , … , X m subscript 𝑋 1 … subscript 𝑋 𝑚 X_{1},\dots,X_{m} , for m 𝑚 m different candidates, infer the mean of estimate ı ^ = arg ​ max i ∈ [ m ] ⁡ X i ^ italic-ı subscript arg max 𝑖 delimited-[] 𝑚 subscript 𝑋 𝑖 \hat{\imath}=\operatorname*{arg\,max}_{i\in[m]}X_{i} . For example, X i subscript 𝑋 𝑖 X_{i} may represent the observed effect of treatment i 𝑖 i or the empirical performance of model i 𝑖 i . Inference on the winner’s mean must account for the winner’s curse : that X ı ^ subscript 𝑋 ^ italic-ı X_{\hat{\imath}} tends to be systematically biased upwards, especially when there are a large number of close competitors for the title of winner.
+
+ Although the winner’s curse is well-known, the statistical problem of correcting for it remains an active area of research, with significant progress made in recent years [ 2 , 1 , 3 , 10 , 21 ] . Moreover, there is still room for improvement. Designing methods that avoid strong distributional assumptions, such as independence or Gaussianity of X i subscript 𝑋 𝑖 X_{i} , and that adapt to the selection bias in the actual data rather than assuming the worst case, has proven challenging.
+
+ We seek to address these challenges by introducing the zoom correction , a method for valid inference on the winner that is flexible in its applicability and adaptive to the data at hand. Our method can exploit knowledge of the error distribution if it is known, but can also operate under nonparametric assumptions with unknown, arbitrary dependence between the X i subscript 𝑋 𝑖 X_{i} . It is adaptive in the sense that it adjusts for the selection bias in the problem at hand, rather than a hypothetical worst case, by making a more modest adjustment when there are fewer competitive candidates. In particular, as the gap between the winner and all other candidates increases, the method approaches standard, uncorrected inference.
+
+ To briefly sketch the method, it first forms a simultaneous confidence region for all m 𝑚 m candidates and then simply projects this set along the winning coordinate ı ^ ^ italic-ı \hat{\imath} to obtain a confidence interval for the winner. The key innovation lies in a careful design of the simultaneous confidence region, such that the subsequent projection is both computationally tractable and tight. We form the confidence region by inverting what we call the zoom test , a hypothesis test that “zooms in”—i.e., focuses its statistical power—around the best candidates.
+
+ Given its robust foundations, our method can be easily generalized and extended to several problems related to inference on the winner. These include inference on the top k 𝑘 k winners, inference on the value and identity of the population winner, and inference on “near-winners.”
+
+ 1.1 Problem setup
+
+ We introduce the problem formally. Let X = ( X 1 , … , X m ) 𝑋 subscript 𝑋 1 … subscript 𝑋 𝑚 X=(X_{1},\dots,X_{m}) be an m 𝑚 m -dimensional random vector of outcomes, and let θ = ( θ 1 , … , θ m ) = 𝔼 ​ [ X ] 𝜃 subscript 𝜃 1 … subscript 𝜃 𝑚 𝔼 delimited-[] 𝑋 \theta=(\theta_{1},\dots,\theta_{m})=\mathbb{E}[X] denote its mean. Our goal is to infer θ ı ^ subscript 𝜃 ^ italic-ı \theta_{\hat{\imath}} , where ı ^ ^ italic-ı \hat{\imath} is the index of the winner :
+
+ ı ^ = arg ​ max i ∈ [ m ] ⁡ X i . ^ italic-ı subscript arg max 𝑖 delimited-[] 𝑚 subscript 𝑋 𝑖 \hat{\imath}=\operatorname*{arg\,max}_{i\in[m]}X_{i}. 
+
+ (1) 
+
+ That is, we want a confidence interval C ^ ı ^ α superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha} such that P ​ ( θ ı ^ ∈ C ^ ı ^ α ) ≥ 1 − α 𝑃 subscript 𝜃 ^ italic-ı superscript subscript ^ 𝐶 ^ italic-ı 𝛼 1 𝛼 P(\theta_{\hat{\imath}}\in\widehat{C}_{\hat{\imath}}^{\alpha})\geq 1-\alpha for a target level 1 − α 1 𝛼 1-\alpha .
+
+ Our main working assumption is a known tail bound on the errors ξ = X − θ 𝜉 𝑋 𝜃 \xi=X-\theta ;
+specifically, we assume that for any vector v ∈ ℝ + m 𝑣 superscript subscript ℝ 𝑚 v\in\mathbb{R}_{+}^{m} , we have a continuous, coordinate-wise decreasing function 𝐒 ​ ( v ) 𝐒 𝑣 \mathbf{S}(v) such that
+
+ P ( ∃ i ∈ [ m ] : | ξ i | > v i ) ≤ 𝐒 ( v ) . P\left(\exists i\in[m]:|\xi_{i}|>v_{i}\right)\leq\mathbf{S}(v). 
+
+ If the error distribution is known, 𝐒 ​ ( v ) 𝐒 𝑣 \mathbf{S}(v) can be calculated exactly; otherwise it can be obtained by applying a union bound to marginal error bounds: 𝐒 ​ ( v ) = ∑ i = 1 m S i ​ ( v i ) 𝐒 𝑣 superscript subscript 𝑖 1 𝑚 subscript 𝑆 𝑖 subscript 𝑣 𝑖 \mathbf{S}(v)=\sum_{i=1}^{m}S_{i}(v_{i}) , where S i ​ ( v i ) ≥ P ​ ( | ξ i | > v i ) subscript 𝑆 𝑖 subscript 𝑣 𝑖 𝑃 subscript 𝜉 𝑖 subscript 𝑣 𝑖 S_{i}(v_{i})\geq P(|\xi_{i}|>v_{i}) . In the second construction, we need make no assumptions about the dependence between the errors ξ j subscript 𝜉 𝑗 \xi_{j} .
+
+ To keep the exposition clear, the problem ( 1 ) will be the focus of our main technical sections. However, our tools are also applicable to related problems. In Section 5 we provide several generalizations and extensions of our results, including to inference on the top k 𝑘 k winners, inference on the value θ ∗ = max i ∈ [ m ] ⁡ θ i superscript 𝜃 subscript 𝑖 delimited-[] 𝑚 subscript 𝜃 𝑖 \theta^{*}=\max_{i\in[m]}\theta_{i} and identity i ∗ = arg ​ max i ∈ [ m ] ⁡ θ i superscript 𝑖 subscript arg max 𝑖 delimited-[] 𝑚 subscript 𝜃 𝑖 i^{*}=\operatorname*{arg\,max}_{i\in[m]}\theta_{i} of the population winner, and inference on “near-winners.”
+
+ 1.2 Simultaneous inference
+
+ The key methodological framework underpinning our method is simultaneous inference   [ 14 , 8 ] . This is a general criterion that all possible inferential targets be covered simultaneously; in our case, this corresponds to covering all coordinates of θ 𝜃 \theta . Formally, a set C ^ α superscript ^ 𝐶 𝛼 \widehat{C}^{\alpha} is a simultaneous confidence region for θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} at level 1 − α 1 𝛼 1-\alpha if
+
+ P ​ ( θ ∈ C ^ α ) ≥ 1 − α . 𝑃 𝜃 superscript ^ 𝐶 𝛼 1 𝛼 P(\theta\in\widehat{C}^{\alpha})\geq 1-\alpha. 
+
+ One standard way of obtaining C ^ α superscript ^ 𝐶 𝛼 \widehat{C}^{\alpha} is to perform a Bonferroni correction, a.k.a. a union bound: C ^ α = C ^ 1 α / m × C ^ 2 α / m × ⋯ × C ^ m α / m superscript ^ 𝐶 𝛼 superscript subscript ^ 𝐶 1 𝛼 𝑚 superscript subscript ^ 𝐶 2 𝛼 𝑚 ⋯ superscript subscript ^ 𝐶 𝑚 𝛼 𝑚 \widehat{C}^{\alpha}=\widehat{C}_{1}^{\alpha/m}\times\widehat{C}_{2}^{\alpha/m}\times\dots\times\widehat{C}_{m}^{\alpha/m} , where C ^ i q superscript subscript ^ 𝐶 𝑖 𝑞 \widehat{C}_{i}^{q} denotes any confidence interval for θ i subscript 𝜃 𝑖 \theta_{i} valid marginally at level  1 − q 1 𝑞 1-q .
+
+ Given any such confidence region, we can perform inference on the winner ( 1 ) simply by returning the projection of C ^ α superscript ^ 𝐶 𝛼 \widehat{C}^{\alpha} along coordinate ı ^ ^ italic-ı \hat{\imath} : C ^ ı ^ α = { θ ı ^ : θ ∈ C ^ α } superscript subscript ^ 𝐶 ^ italic-ı 𝛼 conditional-set subscript 𝜃 ^ italic-ı 𝜃 superscript ^ 𝐶 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha}=\{\theta_{\hat{\imath}}:\theta\in\widehat{C}^{\alpha}\} . By implication, we know
+
+ P ​ ( θ ı ^ ∈ C ^ ı ^ α ) ≥ P ​ ( θ ∈ C ^ α ) ≥ 1 − α . 𝑃 subscript 𝜃 ^ italic-ı subscript superscript ^ 𝐶 𝛼 ^ italic-ı 𝑃 𝜃 superscript ^ 𝐶 𝛼 1 𝛼 P(\theta_{\hat{\imath}}\in\widehat{C}^{\alpha}_{\hat{\imath}})\geq P(\theta\in\widehat{C}^{\alpha})\geq 1-\alpha. 
+
+ This is a major appeal of simultaneous inference: no matter what property g ​ ( θ ) 𝑔 𝜃 g(\theta) we want to infer, we know that C ^ g α = { g ​ ( θ ) : θ ∈ C ^ α } subscript superscript ^ 𝐶 𝛼 𝑔 conditional-set 𝑔 𝜃 𝜃 superscript ^ 𝐶 𝛼 \widehat{C}^{\alpha}_{g}=\{g(\theta):\theta\in\widehat{C}^{\alpha}\} covers the target of interest—even if g 𝑔 g is data-dependent. This flexibility is what allows our approach to be applicable to a number of related problems, including inference on the top k 𝑘 k winners, inference on the value and index of the population winner, and so on.
+
+ Another appealing aspect of simultaneous inference is that it can be performed in very general, nonparametric settings. For example, as long as we know how to construct valid marginal intervals, the Bonferroni correction is valid under no further assumptions.
+
+ 1.3 Related work
+
+ While the other problems in Section 5 are not as well studied, there have been a number of prior approaches to inference on the winner and the top k 𝑘 k winners, which we review below.
+
+ Solutions based on “focusing” simultaneous inference.
+
+ There are several works that study inference on winners by “focusing” simultaneous inference [ 20 , 10 , 3 , 21 ] . These works can be interpreted as providing simultaneously valid intervals for all coordinates of θ 𝜃 \theta , such that the intervals are tight for the selected coordinates and infinite for the non-selected coordinates. Our work similarly focuses power around the winner, however it comes with the option of returning finite intervals for non-winners as well. The intervals are reasonably tight and informative for “near-winners.”
+
+ Most related to our work is locally simultaneous inference (LSI) [ 21 ] . Like our approach, LSI provides simultaneous inference for θ 𝜃 \theta while focusing power around the selected candidate ı ^ ^ italic-ı \hat{\imath} . However, our approach is carefully tailored to the problem of inference on the winner and is thus more powerful than LSI, which is a more general paradigm. Moreover, LSI relies on choosing an error budget splitting parameter, and because of this error split it does not recover uncorrected inference when the winner stands out. Our approach comes with no tuning parameters; it automatically adapts to the difficulty of the problem and recovers uncorrected inference in the extreme case.
+
+ The other approaches [ 20 , 10 , 3 ] , designed specifically for inference on the top k 𝑘 k winners, require independent observations and their confidence interval widths are not adaptive to the data at hand. For example, they do not depend on how obvious the winner is, and they do not approach uncorrected inference when the non-winners are clearly suboptimal.
+
+ Conditional solutions.
+
+ Another family of solutions is based on conditional inference [ 9 ] . These approaches rely on characterizing the distribution of X 𝑋 X conditional on the event { ı ^ = i } ^ italic-ı 𝑖 \{\hat{\imath}=i\} for any given i 𝑖 i . Since this characterization is non-trivial in general, conditional approaches focus on parametric exponential families. The event { ı ^ = i } ^ italic-ı 𝑖 \{\hat{\imath}=i\} can be formulated as a polyhedral constraint on X 𝑋 X . Therefore, in the Gaussian case one can apply conditional inference based on the polyhedral lemma [ 12 ] . However, the intervals obtained through this approach are often very large, especially when there are several competitive candidates; in fact, Kivaranovic and Leeb [ 11 ] showed that these intervals have infinite expected length.
+ Andrews et al. [ 2 ] introduced a refinement of the polyhedral approach, called hybrid inference . The hybrid method begins by constructing simultaneous intervals for all candidates. Then, it implements a correction conditional on both the selected target and the event that the intervals constructed in the first step cover the target. Hybrid inference leads to significant power gains over the polyhedral approach, though it still relies on Gaussianity with a known (or estimable) covariance. Like LSI, the hybrid approach also comes with an error budget splitting parameter, which prevents it from recovering uncorrected inference when the winner stands out.
+
+ Randomized approaches.
+
+ Finally, one can apply randomized approaches to perform inference on the winner, including data splitting and noise addition [ 18 , 22 , 16 , 13 , 15 ] . These approaches allow trading off the selection quality for an increase in statistical power. Instead of picking the exact winner, these methods select a “noisy winner.” Of course, randomization diminishes the quality of the selected candidate. We focus on exact, non-randomized selection of the winner.
+
+ 2 Zoom test
+
+ At a high level, our approach consists of the following steps:
+
+ 1. 
+
+ Define a point hypothesis test for the mean of X 𝑋 X , H 0 ​ ( θ ) : 𝔼 ​ [ X ] = θ : subscript 𝐻 0 𝜃 𝔼 delimited-[] 𝑋 𝜃 H_{0}(\theta):\mathbb{E}[X]=\theta , for each θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} .
+
+ 2. 
+
+ Invert the test to obtain the simultaneous confidence region C ^ α ​ ( X ) = { θ ∈ ℝ m : H 0 ​ ( θ ) ​  not rejected } superscript ^ 𝐶 𝛼 𝑋 conditional-set 𝜃 superscript ℝ 𝑚 subscript 𝐻 0 𝜃  not rejected \widehat{C}^{\alpha}(X)=\{\theta\in\mathbb{R}^{m}:\;H_{0}(\theta)\text{ not rejected}\} .
+
+ 3. 
+
+ Project C ^ α superscript ^ 𝐶 𝛼 \widehat{C}^{\alpha} along the winning coordinate: C ^ ı ^ α = { θ ı ^ : θ ∈ C ^ α } superscript subscript ^ 𝐶 ^ italic-ı 𝛼 conditional-set subscript 𝜃 ^ italic-ı 𝜃 superscript ^ 𝐶 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha}=\{\theta_{\hat{\imath}}:\theta\in\widehat{C}^{\alpha}\} .
+
+ In this section we define the hypothesis test, which we call the zoom test . In the following section we will show how to invert it and project the set along coordinate ı ^ ^ italic-ı \hat{\imath} .
+
+ The zoom test at a fixed θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} is a test for the null H 0 ​ ( θ ) : 𝔼 ​ [ X ] = θ : subscript 𝐻 0 𝜃 𝔼 delimited-[] 𝑋 𝜃 H_{0}(\theta):\mathbb{E}[X]=\theta .
+We denote by A α ​ ( θ ) subscript 𝐴 𝛼 𝜃 A_{\alpha}(\theta) the acceptance region of the test at level 1 − α 1 𝛼 1-\alpha .
+When θ 𝜃 \theta is clear from the context, we will keep the dependence on θ 𝜃 \theta implicit and simply write H 0 subscript 𝐻 0 H_{0} and A α subscript 𝐴 𝛼 A_{\alpha} . We will do the same for the other quantities defined in this section: in the first mention we will expose their dependence on θ 𝜃 \theta , after which we will silently drop θ 𝜃 \theta from the notation.
+
+ We construct A α subscript 𝐴 𝛼 A_{\alpha} so as to guarantee that P ​ ( X ∈ A α ) ≥ 1 − α 𝑃 𝑋 subscript 𝐴 𝛼 1 𝛼 P(X\in A_{\alpha})\geq 1-\alpha .
+To define A α subscript 𝐴 𝛼 A_{\alpha} , let Δ j ​ ( θ ) = θ ∗ − θ j subscript Δ 𝑗 𝜃 superscript 𝜃 subscript 𝜃 𝑗 \Delta_{j}(\theta)=\theta^{*}-\theta_{j} be the suboptimality of θ j subscript 𝜃 𝑗 \theta_{j} , where θ ∗ = max i ∈ [ m ] ⁡ θ i superscript 𝜃 subscript 𝑖 delimited-[] 𝑚 subscript 𝜃 𝑖 \theta^{*}=\max_{i\in[m]}\theta_{i} . Note that min j ⁡ Δ j = 0 subscript 𝑗 subscript Δ 𝑗 0 \min_{j}\Delta_{j}=0 , since the population winner has suboptimality zero.
+Intuitively, the idea behind A α subscript 𝐴 𝛼 A_{\alpha} is to focus the statistical power around the most promising candidates. This is done by forcing A α subscript 𝐴 𝛼 A_{\alpha} to be large around coordinates j 𝑗 j with large Δ j subscript Δ 𝑗 \Delta_{j} , allowing us to allocate the error budget only to the coordinates j 𝑗 j with small Δ j subscript Δ 𝑗 \Delta_{j} . In other words, the method seeks to ignore the suboptimal coordinates of θ 𝜃 \theta , effectively reducing the multiplicity of the problem.
+
+ For a carefully chosen value r α ​ ( θ ) subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta) , we define the region
+
+ A α subscript 𝐴 𝛼 \displaystyle A_{\alpha} 
+ = [ θ ± ( r α ∨ Δ 2 ) ] absent delimited-[] plus-or-minus 𝜃 subscript 𝑟 𝛼 Δ 2 \displaystyle=\left[\theta\pm\left(r_{\alpha}\vee\frac{\Delta}{2}\right)\right] 
+
+ = [ θ 1 − ( r α ∨ Δ 1 2 ) , θ 1 + ( r α ∨ Δ 1 2 ) ] × ⋯ × [ θ m − ( r α ∨ Δ m 2 ) , θ m + ( r α ∨ Δ m 2 ) ] , absent subscript 𝜃 1 subscript 𝑟 𝛼 subscript Δ 1 2 subscript 𝜃 1 subscript 𝑟 𝛼 subscript Δ 1 2 ⋯ subscript 𝜃 𝑚 subscript 𝑟 𝛼 subscript Δ 𝑚 2 subscript 𝜃 𝑚 subscript 𝑟 𝛼 subscript Δ 𝑚 2 \displaystyle=\left[\theta_{1}-\left(r_{\alpha}\vee\frac{\Delta_{1}}{2}\right),\theta_{1}+\left(r_{\alpha}\vee\frac{\Delta_{1}}{2}\right)\right]\times\cdots\times\left[\theta_{m}-\left(r_{\alpha}\vee\frac{\Delta_{m}}{2}\right),\theta_{m}+\left(r_{\alpha}\vee\frac{\Delta_{m}}{2}\right)\right], 
+
+ where the radius in coordinate j 𝑗 j is the maximum of r α subscript 𝑟 𝛼 r_{\alpha} and the suboptimality: ( r α ∨ Δ j 2 ) = max ⁡ { r α , Δ j 2 } subscript 𝑟 𝛼 subscript Δ 𝑗 2 subscript 𝑟 𝛼 subscript Δ 𝑗 2 (r_{\alpha}\vee\frac{\Delta_{j}}{2})=\max\{r_{\alpha},\frac{\Delta_{j}}{2}\} . We choose r α subscript 𝑟 𝛼 r_{\alpha} to ensure that A α subscript 𝐴 𝛼 A_{\alpha} is indeed a 1 − α 1 𝛼 1-\alpha level acceptance region:
+
+ r α = min ⁡ { r : 𝐒 ​ ( r ∨ Δ 2 ) ≤ α } . subscript 𝑟 𝛼 : 𝑟 𝐒 𝑟 Δ 2 𝛼 r_{\alpha}=\min\left\{r:\;\mathbf{S}\left(r\vee\frac{\Delta}{2}\right)\leq\alpha\right\}. 
+
+ (2) 
+
+ We call r α subscript 𝑟 𝛼 r_{\alpha} the active radius .
+Thus, A α subscript 𝐴 𝛼 A_{\alpha} is a rectangle centered at θ 𝜃 \theta whose width in its j 𝑗 j th coordinate is forced to be no less than the suboptimality of candidate j 𝑗 j . Define the active indices ℐ α ​ ( θ ) subscript ℐ 𝛼 𝜃 \mathcal{I}_{\alpha}(\theta) as the set of indices whose width is r α subscript 𝑟 𝛼 r_{\alpha} :
+
+ ℐ α = { j : Δ j ≤ 2 ​ r α } . subscript ℐ 𝛼 conditional-set 𝑗 subscript Δ 𝑗 2 subscript 𝑟 𝛼 \mathcal{I}_{\alpha}=\{j:\;\Delta_{j}\leq 2r_{\alpha}\}. 
+
+ We let ℐ α c = [ m ] ∖ ℐ α superscript subscript ℐ 𝛼 𝑐 delimited-[] 𝑚 subscript ℐ 𝛼 \mathcal{I}_{\alpha}^{c}=[m]\setminus\mathcal{I}_{\alpha} denote the inactive indices. It should be clear from the definition that r α subscript 𝑟 𝛼 r_{\alpha} , which depends on θ 𝜃 \theta only through Δ Δ \Delta , is non-increasing in α 𝛼 \alpha and each Δ j subscript Δ 𝑗 \Delta_{j} . At one extreme, where Δ ≡ 0 Δ 0 \Delta\equiv 0 (that is, if θ 1 = ⋯ = θ m subscript 𝜃 1 ⋯ subscript 𝜃 𝑚 \theta_{1}=\cdots=\theta_{m} ), r α subscript 𝑟 𝛼 r_{\alpha} coincides with the radius of the fully simultaneous confidence intervals for θ 1 , ⋯ , θ m subscript 𝜃 1 ⋯ subscript 𝜃 𝑚 \theta_{1},\cdots,\theta_{m} . At the other extreme, where there is a single maximum θ k > max j ≠ k ⁡ θ j subscript 𝜃 𝑘 subscript 𝑗 𝑘 subscript 𝜃 𝑗 \theta_{k}>\max_{j\neq k}\theta_{j} and min j ≠ k ⁡ Δ j → ∞ → subscript 𝑗 𝑘 subscript Δ 𝑗 \min_{j\neq k}\Delta_{j}\to\infty , r α subscript 𝑟 𝛼 r_{\alpha} converges to the radius of a marginal confidence interval for θ k subscript 𝜃 𝑘 \theta_{k} .
+By construction, we have the following.
+
+ Proposition 2.1 (Zoom test) . 
+
+ The test that accepts when X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) and rejects otherwise is a valid test for the null H 0 : 𝔼 ​ [ X ] = θ : subscript 𝐻 0 𝔼 delimited-[] 𝑋 𝜃 H_{0}:\mathbb{E}[X]=\theta at level 1 − α 1 𝛼 1-\alpha . 
+
+ To provide further intuition, we depict the acceptance region A α subscript 𝐴 𝛼 A_{\alpha} in Figure 1 . One can think of A α subscript 𝐴 𝛼 A_{\alpha} as starting from a large radius r 𝑟 r and gradually shrinking it until the coverage equals 1 − α 1 𝛼 1-\alpha . When the radius becomes equal to Δ j 2 subscript Δ 𝑗 2 \frac{\Delta_{j}}{2} for some j 𝑗 j , that coordinate becomes inactive and its interval no longer shrinks. The remaining active intervals keep shrinking. The red intervals in the figure correspond to inactive coordinates; the blue intervals correspond to active coordinates. Notice that a coordinate j 𝑗 j is inactive if and only if its confidence interval does not overlap with the interval around the population winner, i.e. θ j + Δ j 2 < θ ∗ − r α subscript 𝜃 𝑗 subscript Δ 𝑗 2 superscript 𝜃 subscript 𝑟 𝛼 \theta_{j}+\frac{\Delta_{j}}{2}<\theta^{*}-r_{\alpha} . Intuitively, this suggests that it is unlikely for X j subscript 𝑋 𝑗 X_{j} to win. Moreover, the inactive intervals increase in width with the suboptimality of the coordinate. This is why we call the test the zoom test: it “zooms in” around the largest coordinates. In the extreme case where k 𝑘 k coordinates are active and the remaining m − k 𝑚 𝑘 m-k are inactive and highly suboptimal, A α subscript 𝐴 𝛼 A_{\alpha} devotes a negligible portion of the error budget to those coordinates and essentially splits the entire error budget equally among the k 𝑘 k active candidates.
+
+ When the noise distribution is known exactly, meaning 𝐒 ( v ) = P ( ∃ i ∈ [ m ] : | ξ i | > v i ) \mathbf{S}(v)=P(\exists i\in[m]:|\xi_{i}|>v_{i}) , a helpful characterization of r α subscript 𝑟 𝛼 r_{\alpha} can be obtained by defining the random variable
+
+ M ​ ( ξ , Δ ) = max j ∈ [ m ] ⁡ | ξ j | ⋅  1 ​ { | ξ j | > Δ j 2 } . 𝑀 𝜉 Δ subscript 𝑗 delimited-[] 𝑚 ⋅ subscript 𝜉 𝑗 1 subscript 𝜉 𝑗 subscript Δ 𝑗 2 M(\xi,\Delta)\;=\;\max_{j\in[m]}|\xi_{j}|\,\cdot\,1\left\{|\xi_{j}|>\frac{\Delta_{j}}{2}\right\}. 
+
+ Proposition 2.2 . 
+
+ The active radius r α subscript 𝑟 𝛼 r_{\alpha} is equal to the 1 − α 1 𝛼 1-\alpha quantile of M ​ ( ξ , Δ ) 𝑀 𝜉 Δ M(\xi,\Delta) . 
+
+ Therefore, when the noise distribution is known, we can evaluate r α subscript 𝑟 𝛼 r_{\alpha} by simply simulating M ​ ( ξ , Δ ) 𝑀 𝜉 Δ M(\xi,\Delta) via repeated sampling from the noise distribution. When it is known, using the exact joint distribution of ξ 𝜉 \xi can improve significantly on the Bonferroni approach, especially if the errors are highly correlated.
+
+ Figure 1: Definition of the acceptance region A α subscript 𝐴 𝛼 A_{\alpha} . One can think of the acceptance region as starting from a large radius r 𝑟 r and shrinking it until the coverage equals 1 − α 1 𝛼 1-\alpha . (a) We form boxes of radius Δ j 2 subscript Δ 𝑗 2 \frac{\Delta_{j}}{2} around each candidate θ j subscript 𝜃 𝑗 \theta_{j} . The radius of A α subscript 𝐴 𝛼 A_{\alpha} around θ j subscript 𝜃 𝑗 \theta_{j} can never be smaller than that box. At the beginning, r 𝑟 r is larger than all boxes. (b)
+Once r 𝑟 r becomes equal to Δ j 2 subscript Δ 𝑗 2 \frac{\Delta_{j}}{2} for some j 𝑗 j , that coordinate becomes inactive and its interval no longer shrinks. The remaining active intervals keep shrinking. (c) Once the coverage of the region becomes equal to 1 − α 1 𝛼 1-\alpha , we stop shrinking the radius. The final radius is equal to r α subscript 𝑟 𝛼 r_{\alpha} , and A α subscript 𝐴 𝛼 A_{\alpha} is the final region. 
+
+ 3 Confidence interval for the winner
+
+ We next construct a confidence interval for the winner by inverting the zoom test and projecting the resulting set along coordinate ı ^ ^ italic-ı \hat{\imath} . We refer to this approach as the zoom correction .
+Formally, define the confidence region obtained by inverting A α subscript 𝐴 𝛼 A_{\alpha} to be
+
+ C ^ α = { θ : X ∈ A α ​ ( θ ) } . superscript ^ 𝐶 𝛼 conditional-set 𝜃 𝑋 subscript 𝐴 𝛼 𝜃 \widehat{C}^{\alpha}=\{\theta:X\in A_{\alpha}(\theta)\}. 
+
+ By the validity of the zoom test, we know that the true mean θ 𝜃 \theta is covered by this set: P ​ ( θ ∈ C ^ α ) ≥ 1 − α 𝑃 𝜃 superscript ^ 𝐶 𝛼 1 𝛼 P(\theta\in\widehat{C}^{\alpha})\geq 1-\alpha .
+If all of θ 𝜃 \theta is covered by C ^ α superscript ^ 𝐶 𝛼 \widehat{C}^{\alpha} , this means that, in particular, the winner θ ı ^ subscript 𝜃 ^ italic-ı \theta_{\hat{\imath}} is covered by C ^ ı ^ α subscript superscript ^ 𝐶 𝛼 ^ italic-ı \widehat{C}^{\alpha}_{\hat{\imath}} , the projection of C ^ α superscript ^ 𝐶 𝛼 \widehat{C}^{\alpha} along the winning coordinate:
+
+ P ​ ( θ ı ^ ∈ C ^ ı ^ α ) ≥ P ​ ( θ ∈ C ^ α ) ≥ 1 − α ,  where  ​ C ^ i α = { θ i : θ ∈ C ^ α } = { θ i : X ∈ A α ​ ( θ ) } . formulae-sequence 𝑃 subscript 𝜃 ^ italic-ı subscript superscript ^ 𝐶 𝛼 ^ italic-ı 𝑃 𝜃 superscript ^ 𝐶 𝛼 1 𝛼  where  subscript superscript ^ 𝐶 𝛼 𝑖 conditional-set subscript 𝜃 𝑖 𝜃 superscript ^ 𝐶 𝛼 conditional-set subscript 𝜃 𝑖 𝑋 subscript 𝐴 𝛼 𝜃 P(\theta_{\hat{\imath}}\in\widehat{C}^{\alpha}_{\hat{\imath}})\geq P(\theta\in\widehat{C}^{\alpha})\geq 1-\alpha,\text{ where }\widehat{C}^{\alpha}_{i}=\left\{\theta_{i}:\;\theta\in\widehat{C}^{\alpha}\right\}=\left\{\theta_{i}:\;X\in A_{\alpha}(\theta)\right\}. 
+
+ At first blush, it may seem like finding C ^ ı ^ α superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha} would require searching through all θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} and checking if θ ∈ C ^ α 𝜃 superscript ^ 𝐶 𝛼 \theta\in\widehat{C}^{\alpha} . Our key observation is that there exists a computational shortcut: to check whether a given value t ∈ ℝ 𝑡 ℝ t\in\mathbb{R} is in C ^ ı ^ α superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha} , it suffices to look at the “worst-case” vector θ t superscript 𝜃 𝑡 \theta^{t} , defined by
+
+ θ j t = { t if  ​ j = ı ^ ; min ⁡ { 2 3 ​ X j + 1 3 ​ t , t } if  ​ j ≠ ı ^ . superscript subscript 𝜃 𝑗 𝑡 cases 𝑡 if  𝑗 ^ italic-ı 2 3 subscript 𝑋 𝑗 1 3 𝑡 𝑡 if  𝑗 ^ italic-ı \theta_{j}^{t}=\begin{cases}t&\text{if }j=\hat{\imath};\\
+\min\left\{\frac{2}{3}X_{j}+\frac{1}{3}t,t\right\}&\text{if }j\neq\hat{\imath}.\end{cases} 
+
+ (3) 
+
+ The idea behind θ t superscript 𝜃 𝑡 \theta^{t} is that it gives the “most favorable” conditions for t 𝑡 t to be included in the projected confidence interval C ^ ı ^ α superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha} . That is, if any θ 𝜃 \theta with θ ı ^ = t subscript 𝜃 ^ italic-ı 𝑡 \theta_{\hat{\imath}}=t is included in the joint confidence region C ^ α superscript ^ 𝐶 𝛼 \widehat{C}^{\alpha} , then θ t superscript 𝜃 𝑡 \theta^{t} will be included. Consequently, we can verify whether t 𝑡 t is in our confidence interval by performing our zoom test at the parameter vector θ t superscript 𝜃 𝑡 \theta^{t} .
+Formally, we have the following key technical lemma.
+
+ Lemma 3.1 . 
+
+ Fix t ∈ ℝ 𝑡 ℝ t\in\mathbb{R} and let θ t superscript 𝜃 𝑡 \theta^{t} be as in Eq. ( 3 ). Then, t ∈ C ^ ı ^ α 𝑡 superscript subscript ^ 𝐶 ^ italic-ı 𝛼 t\in\widehat{C}_{\hat{\imath}}^{\alpha} if and only if | X ı ^ − t | ≤ r α ​ ( θ t ) subscript 𝑋 ^ italic-ı 𝑡 subscript 𝑟 𝛼 superscript 𝜃 𝑡 |X_{\hat{\imath}}-t|\leq r_{\alpha}(\theta^{t}) . 
+
+ Figure 2: Data X 𝑋 X (brown crosses) and θ t superscript 𝜃 𝑡 \theta^{t} (gray circles) for two candidate values of t 𝑡 t . The intervals illustrate the acceptance region A α ​ ( θ t ) subscript 𝐴 𝛼 superscript 𝜃 𝑡 A_{\alpha}(\theta^{t}) . (a) We consider a value t 𝑡 t less than X ı ^ subscript 𝑋 ^ italic-ı X_{\hat{\imath}} and conclude that t ∈ C ^ ı ^ α 𝑡 subscript superscript ^ 𝐶 𝛼 ^ italic-ı t\in\widehat{C}^{\alpha}_{\hat{\imath}} because X ı ^ subscript 𝑋 ^ italic-ı X_{\hat{\imath}} is within the active radius r α ​ ( θ t ) subscript 𝑟 𝛼 superscript 𝜃 𝑡 r_{\alpha}(\theta^{t}) around t 𝑡 t . (b) We consider a value t 𝑡 t greater than X ı ^ subscript 𝑋 ^ italic-ı X_{\hat{\imath}} and conclude that t ∉ C ^ ı ^ α 𝑡 subscript superscript ^ 𝐶 𝛼 ^ italic-ı t\not\in\widehat{C}^{\alpha}_{\hat{\imath}} because X ı ^ subscript 𝑋 ^ italic-ı X_{\hat{\imath}} is not within the active radius r α ​ ( θ t ) subscript 𝑟 𝛼 superscript 𝜃 𝑡 r_{\alpha}(\theta^{t}) around t 𝑡 t . 
+
+ Figure 2 depicts the data X 𝑋 X (brown crosses) and θ t superscript 𝜃 𝑡 \theta^{t} (gray circles) for two candidate values of t 𝑡 t , one below X ı ^ subscript 𝑋 ^ italic-ı X_{\hat{\imath}} (left) and one above (right). The intervals illustrate the region A α ​ ( θ t ) subscript 𝐴 𝛼 superscript 𝜃 𝑡 A_{\alpha}(\theta^{t}) . We observe that, for j ≠ ı ^ 𝑗 ^ italic-ı j\neq\hat{\imath} , the values of θ j t superscript subscript 𝜃 𝑗 𝑡 \theta_{j}^{t} are pushed as far up as possible, so that if j 𝑗 j becomes inactive X j subscript 𝑋 𝑗 X_{j} is barely covered by the acceptance region. This is the reason why θ j t superscript subscript 𝜃 𝑗 𝑡 \theta_{j}^{t} is the most favorable vector θ 𝜃 \theta for t 𝑡 t to be included in C ^ ı ^ α superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha} : the suboptimality gaps are as small as possible, making the active radius as large as possible, but they are not too small to violate the constraint that X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . Notice also that more coordinates are inactive for larger t 𝑡 t , implying that the active radius r α ​ ( θ t ) subscript 𝑟 𝛼 superscript 𝜃 𝑡 r_{\alpha}(\theta^{t}) will be smaller for larger t 𝑡 t . This, in turn, implies that C ^ ı ^ α superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha} will be shorter on the upper than on the lower end of X ı ^ subscript 𝑋 ^ italic-ı X_{\hat{\imath}} .
+
+ Lemma 3.1 immediately implies the following confidence interval for the winner.
+
+ Theorem 3.1 (Zoom correction) . 
+
+ Let C ^ ı ^ α = { t : | X ı ^ − t | ≤ r α ​ ( θ t ) } subscript superscript ^ 𝐶 𝛼 ^ italic-ı conditional-set 𝑡 subscript 𝑋 ^ italic-ı 𝑡 subscript 𝑟 𝛼 superscript 𝜃 𝑡 \widehat{C}^{\alpha}_{\hat{\imath}}=\{t:|X_{\hat{\imath}}-t|\leq r_{\alpha}(\theta^{t})\} , and define t l = min ⁡ C ^ ı ^ α , t u = max ⁡ C ^ ı ^ α formulae-sequence subscript 𝑡 𝑙 subscript superscript ^ 𝐶 𝛼 ^ italic-ı subscript 𝑡 𝑢 subscript superscript ^ 𝐶 𝛼 ^ italic-ı t_{l}=\min\widehat{C}^{\alpha}_{\hat{\imath}},t_{u}=\max\widehat{C}^{\alpha}_{\hat{\imath}} . Then, 
+
+ P ​ ( θ ı ^ ∈ [ t l , t u ] ) ≥ 1 − α . 𝑃 subscript 𝜃 ^ italic-ı subscript 𝑡 𝑙 subscript 𝑡 𝑢 1 𝛼 P(\theta_{\hat{\imath}}\in[t_{l},t_{u}])\geq 1-\alpha. 
+
+ We make a few practical remarks. First, note that C ^ ı ^ α ⊆ [ X ı ^ − r α ​ ( 0 ) , X ı ^ + r α ​ ( 0 ) ] subscript superscript ^ 𝐶 𝛼 ^ italic-ı subscript 𝑋 ^ italic-ı subscript 𝑟 𝛼 0 subscript 𝑋 ^ italic-ı subscript 𝑟 𝛼 0 \widehat{C}^{\alpha}_{\hat{\imath}}\subseteq[X_{\hat{\imath}}-r_{\alpha}(0),X_{\hat{\imath}}+r_{\alpha}(0)] , where r α ​ ( 0 ) subscript 𝑟 𝛼 0 r_{\alpha}(0) denotes the fully simultaneous interval radius, obtained when θ 1 = ⋯ = θ m = 0 subscript 𝜃 1 ⋯ subscript 𝜃 𝑚 0 \theta_{1}=\dots=\theta_{m}=0 . We do not have a guarantee that C ^ ı ^ α subscript superscript ^ 𝐶 𝛼 ^ italic-ı \widehat{C}^{\alpha}_{\hat{\imath}} itself is an interval, though in practice we expect it to be; therefore, taking [ t l , t u ] subscript 𝑡 𝑙 subscript 𝑡 𝑢 [t_{l},t_{u}] should not make the confidence set much more conservative. In our experiments, we will implement the confidence interval prescribed by Theorem 3.1 by performing a grid search over t ∈ [ X ı ^ − r α ​ ( 0 ) , X ı ^ + r α ​ ( 0 ) ] 𝑡 subscript 𝑋 ^ italic-ı subscript 𝑟 𝛼 0 subscript 𝑋 ^ italic-ı subscript 𝑟 𝛼 0 t\in[X_{\hat{\imath}}-r_{\alpha}(0),X_{\hat{\imath}}+r_{\alpha}(0)] . We note that this technically allows for some inaccuracy in the interval computation, but we expect this inaccuracy to be practically negligible.
+
+ In Section 5 , we will show that C ^ ı ^ α subscript superscript ^ 𝐶 𝛼 ^ italic-ı \widehat{C}^{\alpha}_{\hat{\imath}} is also a valid confidence set for the population winner θ ∗ = max i ∈ [ m ] ⁡ θ i superscript 𝜃 subscript 𝑖 delimited-[] 𝑚 subscript 𝜃 𝑖 \theta^{*}=\max_{i\in[m]}\theta_{i} . This will follow because, perhaps surprisingly, inverting the zoom test and projecting it along coordinate i ∗ = arg ​ max i ⁡ θ i superscript 𝑖 subscript arg max 𝑖 subscript 𝜃 𝑖 i^{*}=\operatorname*{arg\,max}_{i}\theta_{i} gives the same set as inverting the zoom test and projecting it along ı ^ ^ italic-ı {\hat{\imath}} .
+
+ 4 Efficient step-down implementation
+
+ We now provide a slightly conservative version of the approach in Theorem 3.1 that gains in simplicity. The method can be seen as an “effective” Bonferroni correction: it performs a Bonferroni correction only over competitive candidates and thus adapts to the effective multiplicity of the problem.
+
+ We make no assumptions about the dependence of the errors ξ i subscript 𝜉 𝑖 \xi_{i} and define 𝐒 ​ ( v ) 𝐒 𝑣 \mathbf{S}(v) via a union bound instead. Formally, for a vector v 𝑣 v , we assume that 𝐒 ​ ( v ) 𝐒 𝑣 \mathbf{S}(v) takes the form:
+
+ 𝐒 ​ ( v ) = ∑ i = 1 m S ​ ( v i ) , 𝐒 𝑣 superscript subscript 𝑖 1 𝑚 𝑆 subscript 𝑣 𝑖 \mathbf{S}(v)=\sum_{i=1}^{m}S(v_{i}), 
+
+ where S ​ ( r ) 𝑆 𝑟 S(r) denotes a decreasing tail upper bound on the marginal noise distribution: P ​ ( | ξ j | > r ) ≤ S ​ ( r ) 𝑃 subscript 𝜉 𝑗 𝑟 𝑆 𝑟 P(|\xi_{j}|>r)\leq S(r) for all j ∈ [ m ] 𝑗 delimited-[] 𝑚 j\in[m] .
+With this choice of 𝐒 ​ ( v ) 𝐒 𝑣 \mathbf{S}(v) , we can give a simple characterization of t l subscript 𝑡 𝑙 t_{l} and t u subscript 𝑡 𝑢 t_{u} , the lower and upper endpoints of C ^ ı ^ α superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha} . Let r l = X ı ^ − t l subscript 𝑟 𝑙 subscript 𝑋 ^ italic-ı subscript 𝑡 𝑙 r_{l}=X_{\hat{\imath}}-t_{l} and r u = t u − X ı ^ subscript 𝑟 𝑢 subscript 𝑡 𝑢 subscript 𝑋 ^ italic-ı r_{u}=t_{u}-X_{\hat{\imath}} denote the radius of the lower and upper endpoints, respectively; in other words, [ t l , t u ] = [ X ı ^ − r l , X ı ^ + r u ] subscript 𝑡 𝑙 subscript 𝑡 𝑢 subscript 𝑋 ^ italic-ı subscript 𝑟 𝑙 subscript 𝑋 ^ italic-ı subscript 𝑟 𝑢 [t_{l},t_{u}]=[X_{\hat{\imath}}-r_{l},X_{\hat{\imath}}+r_{u}] . We also let Δ ^ j = X ı ^ − X j subscript ^ Δ 𝑗 subscript 𝑋 ^ italic-ı subscript 𝑋 𝑗 \widehat{\Delta}_{j}=X_{\hat{\imath}}-X_{j} denote the empirical suboptimality gaps.
+
+ Lemma 4.1 . 
+
+ The radius r l subscript 𝑟 𝑙 r_{l} of the lower endpoint of C ^ ı ^ α superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha} solves 
+
+ α = 𝒮 l ​ ( r ) := ∑ j = 1 m S ​ ( max ⁡ { r , Δ ^ j − r 3 } ) . 𝛼 subscript 𝒮 𝑙 𝑟 assign superscript subscript 𝑗 1 𝑚 𝑆 𝑟 subscript ^ Δ 𝑗 𝑟 3 \alpha=\mathcal{S}_{l}(r):=\sum_{j=1}^{m}S\left(\max\left\{r,\frac{\widehat{\Delta}_{j}-r}{3}\right\}\right). 
+
+ (4) 
+
+ The radius r u subscript 𝑟 𝑢 r_{u} of the upper endpoint of C ^ ı ^ α superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha} solves 
+
+ α = 𝒮 u ​ ( r ) := ∑ j = 1 m S ​ ( max ⁡ { r , Δ ^ j + r 3 } ) . 𝛼 subscript 𝒮 𝑢 𝑟 assign superscript subscript 𝑗 1 𝑚 𝑆 𝑟 subscript ^ Δ 𝑗 𝑟 3 \alpha=\mathcal{S}_{u}(r):=\sum_{j=1}^{m}S\left(\max\left\{r,\frac{\widehat{\Delta}_{j}+r}{3}\right\}\right). 
+
+ (5) 
+
+ We immediately see that 𝒮 l ​ ( r ) ≥ 𝒮 u ​ ( r ) subscript 𝒮 𝑙 𝑟 subscript 𝒮 𝑢 𝑟 \mathcal{S}_{l}(r)\geq\mathcal{S}_{u}(r) for all r 𝑟 r , which means that the lower endpoint will offer more protection than the upper endpoint. This makes sense, since the winner is biased upwards. Moreover, both functions approach S ​ ( r ) 𝑆 𝑟 S(r) from above as Δ ^ j → ∞ → subscript ^ Δ 𝑗 \widehat{\Delta}_{j}\to\infty for all j ≠ ı ^ 𝑗 ^ italic-ı j\neq\hat{\imath} .
+Observing that Δ ^ ı ^ = 0 subscript ^ Δ ^ italic-ı 0 \widehat{\Delta}_{\hat{\imath}}=0 , we also see that 𝒮 l ​ ( 0 ) ≥ 𝒮 u ​ ( 0 ) ≥ S ​ ( 0 ) = 1 subscript 𝒮 𝑙 0 subscript 𝒮 𝑢 0 𝑆 0 1 \mathcal{S}_{l}(0)\geq\mathcal{S}_{u}(0)\geq S(0)=1 and 𝒮 l ​ ( r ) , 𝒮 u ​ ( r ) → 0 → subscript 𝒮 𝑙 𝑟 subscript 𝒮 𝑢 𝑟 0 \mathcal{S}_{l}(r),\mathcal{S}_{u}(r)\to 0 as r → ∞ → 𝑟 r\to\infty , so the equations are guaranteed to have at least one solution for some r ∈ ( 0 , ∞ ) 𝑟 0 r\in(0,\infty) . In fact, the function 𝒮 u ​ ( r ) subscript 𝒮 𝑢 𝑟 \mathcal{S}_{u}(r) is decreasing and therefore has a unique solution to Eq. ( 5 ). The function 𝒮 l ​ ( r ) subscript 𝒮 𝑙 𝑟 \mathcal{S}_{l}(r) is not necessarily decreasing, but it is bounded above by the decreasing function m ⋅ S ​ ( r ) ⋅ 𝑚 𝑆 𝑟 m\cdot S(r) .
+
+ Finally, the explicit characterization of Lemma 4.1 allows for a straightforward comparison of our approach to a Bonferroni correction. The lower radius r l subscript 𝑟 𝑙 r_{l} reduces to the Bonferroni radius r Bonf subscript 𝑟 Bonf r_{\text{Bonf}} , which solves α = ∑ j = 1 m S ​ ( r Bonf ) 𝛼 superscript subscript 𝑗 1 𝑚 𝑆 subscript 𝑟 Bonf \alpha=\sum_{j=1}^{m}S(r_{\text{Bonf}}) , if and only if max j ⁡ Δ ^ j ≤ 4 ​ r Bonf subscript 𝑗 subscript ^ Δ 𝑗 4 subscript 𝑟 Bonf \max_{j}\widehat{\Delta}_{j}\leq 4r_{\text{Bonf}} . Similarly, the upper radius r u subscript 𝑟 𝑢 r_{u} reduces to the Bonferroni radius if and only if max j ⁡ Δ ^ j ≤ 2 ​ r Bonf subscript 𝑗 subscript ^ Δ 𝑗 2 subscript 𝑟 Bonf \max_{j}\widehat{\Delta}_{j}\leq 2r_{\text{Bonf}} . As a result, our interval coincides with the Bonferroni interval if and only if the Bonferroni intervals for the winner and the loser overlap.
+
+ Step-down zoom correction.
+
+ The preceding discussion characterizes the endpoints of C ^ ı ^ α subscript superscript ^ 𝐶 𝛼 ^ italic-ı \widehat{C}^{\alpha}_{\hat{\imath}} when 𝐒 ​ ( v ) 𝐒 𝑣 \mathbf{S}(v) is given by a union bound. By bounding 𝒮 l subscript 𝒮 𝑙 \mathcal{S}_{l} and 𝒮 u subscript 𝒮 𝑢 \mathcal{S}_{u} , we can obtain a very efficient step-down zoom correction that produces only slightly conservative upper bounds on r l subscript 𝑟 𝑙 r_{l} and r u subscript 𝑟 𝑢 r_{u} . We state the estimation of r l subscript 𝑟 𝑙 r_{l} and r u subscript 𝑟 𝑢 r_{u} in Algorithm 1 and Algorithm 2 , respectively.
+
+ Data: 
+ X 1 , … , X m subscript 𝑋 1 … subscript 𝑋 𝑚 X_{1},\dots,X_{m} 
+
+ Compute gaps Δ ^ j = X ı ^ − X j , j ∈ [ m ] formulae-sequence subscript ^ Δ 𝑗 subscript 𝑋 ^ italic-ı subscript 𝑋 𝑗 𝑗 delimited-[] 𝑚 \widehat{\Delta}_{j}=X_{\hat{\imath}}-X_{j},j\in[m] , and sort Δ ^ ( 1 ) ≥ Δ ^ ( 2 ) ≥ ⋯ ≥ Δ ^ ( m ) = 0 subscript ^ Δ 1 subscript ^ Δ 2 ⋯ subscript ^ Δ 𝑚 0 \widehat{\Delta}_{(1)}\geq\widehat{\Delta}_{(2)}\geq\cdots\geq\widehat{\Delta}_{(m)}=0 
+ α 1 = α subscript 𝛼 1 𝛼 \alpha_{1}=\alpha 
+ for   j = 1 𝑗 1 j=1 to m 𝑚 m   do 
+
+ r ^ l ( j ) = S − 1 ​ ( α j / ( m − j + 1 ) ) superscript subscript ^ 𝑟 𝑙 𝑗 superscript 𝑆 1 subscript 𝛼 𝑗 𝑚 𝑗 1 \hat{r}_{l}^{(j)}=S^{-1}(\alpha_{j}/(m-j+1)) 
+ if   Δ ^ ( j ) ≤ 4 ​ r ^ l ( j ) subscript ^ Δ 𝑗 4 superscript subscript ^ 𝑟 𝑙 𝑗 \widehat{\Delta}_{(j)}\leq 4\hat{r}_{l}^{(j)}   then 
+
+ return r ^ l = r ^ l ( j ) subscript ^ 𝑟 𝑙 superscript subscript ^ 𝑟 𝑙 𝑗 \hat{r}_{l}=\hat{r}_{l}^{(j)} 
+
+          else 
+
+ α j + 1 = α j − S ​ ( Δ ^ ( j ) − r ^ l ( j ) 3 ) subscript 𝛼 𝑗 1 subscript 𝛼 𝑗 𝑆 subscript ^ Δ 𝑗 superscript subscript ^ 𝑟 𝑙 𝑗 3 \alpha_{j+1}=\alpha_{j}-S\left(\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}^{(j)}}{3}\right) 
+
+          end if
+
+ end for
+
+ Algorithm 1 Step-down zoom correction ( r l subscript 𝑟 𝑙 r_{l} ) 
+
+ Data: 
+ X 1 , … , X m subscript 𝑋 1 … subscript 𝑋 𝑚 X_{1},\dots,X_{m} 
+
+ Compute gaps Δ ^ j = X ı ^ − X j , j ∈ [ m ] formulae-sequence subscript ^ Δ 𝑗 subscript 𝑋 ^ italic-ı subscript 𝑋 𝑗 𝑗 delimited-[] 𝑚 \widehat{\Delta}_{j}=X_{\hat{\imath}}-X_{j},j\in[m] , and sort Δ ^ ( 1 ) ≥ Δ ^ ( 2 ) ≥ ⋯ ≥ Δ ^ ( m ) = 0 subscript ^ Δ 1 subscript ^ Δ 2 ⋯ subscript ^ Δ 𝑚 0 \widehat{\Delta}_{(1)}\geq\widehat{\Delta}_{(2)}\geq\cdots\geq\widehat{\Delta}_{(m)}=0 
+ α 1 = α subscript 𝛼 1 𝛼 \alpha_{1}=\alpha 
+ for   j = 1 𝑗 1 j=1 to m 𝑚 m   do 
+
+ r ^ u ( j ) = S − 1 ​ ( α j / ( m − j + 1 ) ) superscript subscript ^ 𝑟 𝑢 𝑗 superscript 𝑆 1 subscript 𝛼 𝑗 𝑚 𝑗 1 \hat{r}_{u}^{(j)}=S^{-1}(\alpha_{j}/(m-j+1)) 
+ if   Δ ^ ( j ) ≤ 2 ​ r ^ u ( j ) subscript ^ Δ 𝑗 2 superscript subscript ^ 𝑟 𝑢 𝑗 \widehat{\Delta}_{(j)}\leq 2\hat{r}_{u}^{(j)}   then 
+
+ return r ^ u = r ^ u ( j ) subscript ^ 𝑟 𝑢 superscript subscript ^ 𝑟 𝑢 𝑗 \hat{r}_{u}=\hat{r}_{u}^{(j)} 
+
+          else 
+
+ α j + 1 = α j − S ​ ( Δ ^ ( j ) + S − 1 ​ ( α ) 3 ) subscript 𝛼 𝑗 1 subscript 𝛼 𝑗 𝑆 subscript ^ Δ 𝑗 superscript 𝑆 1 𝛼 3 \alpha_{j+1}=\alpha_{j}-S\left(\frac{\widehat{\Delta}_{(j)}+S^{-1}(\alpha)}{3}\right) 
+
+          end if
+
+ end for
+
+ Algorithm 2 Step-down zoom correction ( r u subscript 𝑟 𝑢 r_{u} ) 
+
+ Note that S − 1 ​ ( α ) superscript 𝑆 1 𝛼 S^{-1}(\alpha) , used in the computation of the upper bound, is the uncorrected interval width.
+
+ The returned estimates r ^ l subscript ^ 𝑟 𝑙 \hat{r}_{l} and r ^ u subscript ^ 𝑟 𝑢 \hat{r}_{u} are indeed upper bounds on the true values r l subscript 𝑟 𝑙 r_{l} and r u subscript 𝑟 𝑢 r_{u} .
+
+ Theorem 4.1 (Step-down zoom correction) . 
+
+ Let r ^ l subscript ^ 𝑟 𝑙 \hat{r}_{l} and r ^ u subscript ^ 𝑟 𝑢 \hat{r}_{u} denote the lower and upper bound estimates from Algorithm  1 and Algorithm  2 , respectively. Then, r ^ l ≥ r l subscript ^ 𝑟 𝑙 subscript 𝑟 𝑙 \hat{r}_{l}\geq r_{l} and r ^ u ≥ r u subscript ^ 𝑟 𝑢 subscript 𝑟 𝑢 \hat{r}_{u}\geq r_{u} . Consequently, 
+
+ P ​ ( θ ı ^ ∈ [ X ı ^ − r ^ l , X ı ^ + r ^ u ] ) ≥ 1 − α . 𝑃 subscript 𝜃 ^ italic-ı subscript 𝑋 ^ italic-ı subscript ^ 𝑟 𝑙 subscript 𝑋 ^ italic-ı subscript ^ 𝑟 𝑢 1 𝛼 P(\theta_{\hat{\imath}}\in[X_{\hat{\imath}}-\hat{r}_{l},X_{\hat{\imath}}+\hat{r}_{u}])\geq 1-\alpha. 
+
+ The proof of Theorem 4.1 relies on showing that 𝒮 l ​ ( r ^ l ) ≤ α subscript 𝒮 𝑙 subscript ^ 𝑟 𝑙 𝛼 \mathcal{S}_{l}(\hat{r}_{l})\leq\alpha and 𝒮 u ​ ( r ^ u ) ≤ α subscript 𝒮 𝑢 subscript ^ 𝑟 𝑢 𝛼 \mathcal{S}_{u}(\hat{r}_{u})\leq\alpha . Since 𝒮 u ​ ( r ) subscript 𝒮 𝑢 𝑟 \mathcal{S}_{u}(r) is monotonically decreasing, this is enough to conclude that the upper estimate is valid: r ^ u ≥ r u subscript ^ 𝑟 𝑢 subscript 𝑟 𝑢 \hat{r}_{u}\geq r_{u} . Since 𝒮 l ​ ( r ) subscript 𝒮 𝑙 𝑟 \mathcal{S}_{l}(r) may not be monotone, we additionally argue that 𝒮 l ​ ( r ) < α subscript 𝒮 𝑙 𝑟 𝛼 \mathcal{S}_{l}(r)<\alpha for all r > r ^ l 𝑟 subscript ^ 𝑟 𝑙 r>\hat{r}_{l} .
+
+ 5 Extensions
+
+ We generalize and extend our main results for inference on the winner to several related problems: inference on the top k 𝑘 k winners, inference on the value θ ∗ superscript 𝜃 \theta^{*} and index i ∗ superscript 𝑖 i^{*} of the population winner, and inference on “near-winners.” We also provide a variance-adaptive version of the algorithm, which may be more appropriate when the candidates have different variances, or more generally when their tail bounds differ.
+
+ 5.1 Inference on top k 𝑘 k winners
+
+ We study the problem of inference on the top k 𝑘 k winners: ı ^ ( 1 ) , … , ı ^ ( k ) subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 \hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)} , corresponding to the k 𝑘 k largest values of X 𝑋 X . The following analysis recovers the previous analysis for k = 1 𝑘 1 k=1 , thus providing a strict generalization.
+
+ Zoom test (top k 𝑘 k ).
+
+ The key difference is in redefining the suboptimality gaps in the definition of the zoom test. Specifically, we take
+
+ Δ j ( k ) = max ⁡ { θ ( k ) − θ j , 0 } , subscript superscript Δ 𝑘 𝑗 subscript 𝜃 𝑘 subscript 𝜃 𝑗 0 \Delta^{(k)}_{j}=\max\{\theta_{(k)}-\theta_{j},0\}, 
+
+ where θ ( k ) subscript 𝜃 𝑘 \theta_{(k)} denotes the k 𝑘 k -th largest coordinate of θ 𝜃 \theta . Notice that this recovers the previous definition of Δ j subscript Δ 𝑗 \Delta_{j} when k = 1 𝑘 1 k=1 . The remaining definitions—acceptance region A α subscript 𝐴 𝛼 A_{\alpha} , active radius r α subscript 𝑟 𝛼 r_{\alpha} , and so on—all remain the same, only replacing the gaps Δ j subscript Δ 𝑗 \Delta_{j} with the more general Δ j ( k ) superscript subscript Δ 𝑗 𝑘 \Delta_{j}^{(k)} . For example, the active indices for general k 𝑘 k are given by ℐ α = { j : Δ j ( k ) ≤ 2 ​ r α } . subscript ℐ 𝛼 conditional-set 𝑗 superscript subscript Δ 𝑗 𝑘 2 subscript 𝑟 𝛼 \mathcal{I}_{\alpha}=\{j:\;\Delta_{j}^{(k)}\leq 2r_{\alpha}\}. 
+
+ Inverting the test (top k 𝑘 k ).
+
+ As before, we will form a confidence region for coordinates ı ^ ( 1 ) , … , ı ^ ( k ) subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 \hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)} by first inverting A α subscript 𝐴 𝛼 A_{\alpha} to obtain a confidence region for θ 𝜃 \theta and then projecting it onto those coordinates:
+
+ C ^ ı ^ ( 1 ) , … , ı ^ ( k ) α = { ( θ ı ^ ( 1 ) , … , θ ı ^ ( k ) ) : θ ∈ C ^ α } = { ( θ ı ^ ( 1 ) , … , θ ı ^ ( k ) ) : X ∈ A α ​ ( θ ) } . subscript superscript ^ 𝐶 𝛼 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 conditional-set subscript 𝜃 subscript ^ italic-ı 1 … subscript 𝜃 subscript ^ italic-ı 𝑘 𝜃 superscript ^ 𝐶 𝛼 conditional-set subscript 𝜃 subscript ^ italic-ı 1 … subscript 𝜃 subscript ^ italic-ı 𝑘 𝑋 subscript 𝐴 𝛼 𝜃 \widehat{C}^{\alpha}_{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}}=\left\{(\theta_{\hat{\imath}_{(1)}},\dots,\theta_{\hat{\imath}_{(k)}}):\;\theta\in\widehat{C}^{\alpha}\right\}=\left\{(\theta_{\hat{\imath}_{(1)}},\dots,\theta_{\hat{\imath}_{(k)}}):\;X\in A_{\alpha}(\theta)\right\}. 
+
+ The computational shortcut from the k = 1 𝑘 1 k=1 case has its direct analogue in the general case. In particular, for 𝐭 = ( t ı ^ ( 1 ) , … , t ı ^ ( k ) ) ∈ ℝ k 𝐭 subscript 𝑡 subscript ^ italic-ı 1 … subscript 𝑡 subscript ^ italic-ı 𝑘 superscript ℝ 𝑘 \mathbf{t}=(t_{\hat{\imath}_{(1)}},\dots,t_{\hat{\imath}_{(k)}})\in\mathbb{R}^{k} , we define the “worst-case” vector θ 𝐭 superscript 𝜃 𝐭 \theta^{\mathbf{t}} as
+
+ θ j 𝐭 = { t j if  ​ j ∈ { ı ^ ( 1 ) , … , ı ^ ( k ) } ; min ⁡ { 2 3 ​ X j + 1 3 ​ 𝐭 ( k ) , 𝐭 ( k ) } if  ​ j ∉ { ı ^ ( 1 ) , … , ı ^ ( k ) } , superscript subscript 𝜃 𝑗 𝐭 cases subscript 𝑡 𝑗 if  𝑗 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 2 3 subscript 𝑋 𝑗 1 3 subscript 𝐭 𝑘 subscript 𝐭 𝑘 if  𝑗 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 \theta_{j}^{\mathbf{t}}=\begin{cases}t_{j}&\text{if }j\in\{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}\};\\
+\min\left\{\frac{2}{3}X_{j}+\frac{1}{3}\mathbf{t}_{(k)},\mathbf{t}_{(k)}\right\}&\text{if }j\not\in\{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}\},\end{cases} 
+
+ (6) 
+
+ where 𝐭 ( k ) = min j ∈ [ k ] ⁡ t ı ^ ( j ) subscript 𝐭 𝑘 subscript 𝑗 delimited-[] 𝑘 subscript 𝑡 subscript ^ italic-ı 𝑗 \mathbf{t}_{(k)}=\min_{j\in[k]}t_{\hat{\imath}_{(j)}} .
+
+ Lemma 5.1 extends Lemma 3.1 to general k 𝑘 k and is proved analogously.
+
+ Lemma 5.1 . 
+
+ Fix 𝐭 = ( t ı ^ ( 1 ) , … , t ı ^ ( k ) ) ∈ ℝ k 𝐭 subscript 𝑡 subscript ^ italic-ı 1 … subscript 𝑡 subscript ^ italic-ı 𝑘 superscript ℝ 𝑘 \mathbf{t}=(t_{\hat{\imath}_{(1)}},\dots,t_{\hat{\imath}_{(k)}})\in\mathbb{R}^{k} and let θ 𝐭 superscript 𝜃 𝐭 \theta^{\mathbf{t}} be as in Eq. ( 6 ). Then, 𝐭 ∈ C ^ ı ^ ( 1 ) , … , ı ^ ( k ) α 𝐭 superscript subscript ^ 𝐶 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 𝛼 \mathbf{t}\in\widehat{C}_{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}}^{\alpha} if and only if max j ∈ [ k ] ⁡ | X ı ^ ( j ) − t ı ^ ( j ) | ≤ r α ​ ( θ 𝐭 ) subscript 𝑗 delimited-[] 𝑘 subscript 𝑋 subscript ^ italic-ı 𝑗 subscript 𝑡 subscript ^ italic-ı 𝑗 subscript 𝑟 𝛼 superscript 𝜃 𝐭 \max_{j\in[k]}|X_{\hat{\imath}_{(j)}}-t_{\hat{\imath}_{(j)}}|\leq r_{\alpha}(\theta^{\mathbf{t}}) . 
+
+ One issue with Lemma 5.1 is that for non-trivially large k 𝑘 k the grid search approach described at the end of Section 3 is not feasible: instead of searching over a one-dimensional grid as before, we would need to search over a k 𝑘 k -dimensional grid. To mitigate this issue, we show a reduction of Lemma 5.1 to a one-dimensional problem. The following lemma no longer gives an exact characterization of points in the projection set C ^ ı ^ ( 1 ) , … , ı ^ ( k ) α subscript superscript ^ 𝐶 𝛼 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 \widehat{C}^{\alpha}_{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}} , but it gives a sufficient condition that allows forming a valid confidence set.
+
+ Lemma 5.2 . 
+
+ Fix 𝐫 = ( r ı ^ ( 1 ) , … , r ı ^ ( k ) ) ∈ ℝ k 𝐫 subscript 𝑟 subscript ^ italic-ı 1 … subscript 𝑟 subscript ^ italic-ı 𝑘 superscript ℝ 𝑘 \mathbf{r}=(r_{\hat{\imath}_{(1)}},\dots,r_{\hat{\imath}_{(k)}})\in\mathbb{R}^{k} .
+Given r ∈ ℝ 𝑟 ℝ r\in\mathbb{R} , define 
+
+ θ ~ j r = { X j − r if  ​ j ∈ { ı ^ ( 1 ) , … , ı ^ ( k ) } ; min ⁡ { 2 3 ​ X j + 1 3 ​ ( X ı ^ ( k ) − r ) , X ı ^ ( k ) − r } if  ​ j ∉ { ı ^ ( 1 ) , … , ı ^ ( k ) } . superscript subscript ~ 𝜃 𝑗 𝑟 cases subscript 𝑋 𝑗 𝑟 if  𝑗 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 2 3 subscript 𝑋 𝑗 1 3 subscript 𝑋 subscript ^ italic-ı 𝑘 𝑟 subscript 𝑋 subscript ^ italic-ı 𝑘 𝑟 if  𝑗 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 \tilde{\theta}_{j}^{r}=\begin{cases}X_{j}-r&\text{if }j\in\{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}\};\\
+\min\left\{\frac{2}{3}X_{j}+\frac{1}{3}(X_{\hat{\imath}_{(k)}}-r),X_{\hat{\imath}_{(k)}}-r\right\}&\text{if }j\not\in\{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}\}.\end{cases} 
+
+ (7) 
+
+ If ( X ı ^ ( 1 ) − r ı ^ ( 1 ) , … , X ı ^ ( k ) − r ı ^ ( k ) ) ∈ C ^ ı ^ ( 1 ) , … , ı ^ ( k ) subscript 𝑋 subscript ^ italic-ı 1 subscript 𝑟 subscript ^ italic-ı 1 … subscript 𝑋 subscript ^ italic-ı 𝑘 subscript 𝑟 subscript ^ italic-ı 𝑘 subscript ^ 𝐶 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 (X_{\hat{\imath}_{(1)}}-r_{\hat{\imath}_{(1)}},\dots,X_{\hat{\imath}_{(k)}}-r_{\hat{\imath}_{(k)}})\in\widehat{C}_{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}} , then | r ı ^ ( j 0 ) | ≤ r α ​ ( θ ~ | r ı ^ ( j 0 ) | ) subscript 𝑟 subscript ^ italic-ı subscript 𝑗 0 subscript 𝑟 𝛼 superscript ~ 𝜃 subscript 𝑟 subscript ^ italic-ı subscript 𝑗 0 |r_{\hat{\imath}_{(j_{0})}}|\leq r_{\alpha}\left(\tilde{\theta}^{|r_{\hat{\imath}_{(j_{0})}}|}\right) , where j 0 = arg ​ max j ∈ [ k ] ⁡ | r ı ^ ( j ) | subscript 𝑗 0 subscript arg max 𝑗 delimited-[] 𝑘 subscript 𝑟 subscript ^ italic-ı 𝑗 j_{0}=\operatorname*{arg\,max}_{j\in[k]}|r_{\hat{\imath}_{(j)}}| . 
+
+ Lemma 5.2 implies a one-dimensional approach to inference on the top k 𝑘 k winners, similarly to Theorem 3.1 .
+
+ Theorem 5.1 (Zoom correction: top k 𝑘 k ) . 
+
+ Let r max = max ⁡ { r : r ≤ r α ​ ( θ ~ r ) } subscript 𝑟 : 𝑟 𝑟 subscript 𝑟 𝛼 superscript ~ 𝜃 𝑟 r_{\max}=\max\{r:r\leq r_{\alpha}(\tilde{\theta}^{r})\} , where θ ~ r superscript ~ 𝜃 𝑟 \tilde{\theta}^{r} is as in Eq. ( 7 ). Then, 
+
+ P ​ ( θ ı ^ ( 1 ) , … , ı ^ ( k ) ∈ [ X ı ^ ( 1 ) , … , ı ^ ( k ) ± r max ] ) ≥ 1 − α . 𝑃 subscript 𝜃 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 delimited-[] plus-or-minus subscript 𝑋 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 subscript 𝑟 1 𝛼 P\left(\theta_{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}}\in[X_{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}}\pm r_{\max}]\right)\geq 1-\alpha. 
+
+ As in the case of Theorem 3.1 , the interval width can be no larger than the fully simultanteous correction, r max ∈ [ − r α ​ ( 0 ) , r α ​ ( 0 ) ] subscript 𝑟 subscript 𝑟 𝛼 0 subscript 𝑟 𝛼 0 r_{\max}\in[-r_{\alpha}(0),r_{\alpha}(0)] , obtained when θ 1 = ⋯ = θ m = 0 subscript 𝜃 1 ⋯ subscript 𝜃 𝑚 0 \theta_{1}=\dots=\theta_{m}=0 . This means that in practice we can find r max subscript 𝑟 r_{\max} by performing a grid search over r ∈ [ − r α ​ ( 0 ) , r α ​ ( 0 ) ] 𝑟 subscript 𝑟 𝛼 0 subscript 𝑟 𝛼 0 r\in[-r_{\alpha}(0),r_{\alpha}(0)] . Of course, grid search allows for numerical inaccuracies, however we do not expect such inaccuracies to affect the inferential validity.
+
+ Next, we discuss an analogue of the step-down correction from Section 4 . Again, we assume that 𝐒 ​ ( v ) 𝐒 𝑣 \mathbf{S}(v) takes a union bound: 𝐒 ​ ( v ) = ∑ i = 1 m S ​ ( v i ) 𝐒 𝑣 superscript subscript 𝑖 1 𝑚 𝑆 subscript 𝑣 𝑖 \mathbf{S}(v)=\sum_{i=1}^{m}S(v_{i}) for v ∈ ℝ + m 𝑣 superscript subscript ℝ 𝑚 v\in\mathbb{R}_{+}^{m} . We let Δ ^ j ( k ) = X ı ^ ( k ) − X j superscript subscript ^ Δ 𝑗 𝑘 subscript 𝑋 subscript ^ italic-ı 𝑘 subscript 𝑋 𝑗 \widehat{\Delta}_{j}^{(k)}=X_{\hat{\imath}_{(k)}}-X_{j} denote the empirical suboptimality gaps for the top k 𝑘 k problem. It is not hard to show that r max subscript 𝑟 r_{\max} solves the same equation as r l subscript 𝑟 𝑙 r_{l} in Lemma 4.1 , only replacing Δ ^ j subscript ^ Δ 𝑗 \widehat{\Delta}_{j} with Δ ^ j ( k ) superscript subscript ^ Δ 𝑗 𝑘 \widehat{\Delta}_{j}^{(k)} .
+
+ Lemma 5.3 . 
+
+ The radius r max subscript 𝑟 r_{\max} solves
+ α = ∑ j = 1 m S ​ ( max ⁡ { r , Δ ^ j ( k ) − r 3 } ) . 𝛼 superscript subscript 𝑗 1 𝑚 𝑆 𝑟 superscript subscript ^ Δ 𝑗 𝑘 𝑟 3 \alpha=\sum_{j=1}^{m}S\left(\max\left\{r,\frac{\widehat{\Delta}_{j}^{(k)}-r}{3}\right\}\right). 
+
+ This means that the step-down method in Algorithm 1 can be immediately repurposed for inference on the top k 𝑘 k winners. In particular, running Algorithm 1 with the suboptimality gaps Δ ^ j ( k ) superscript subscript ^ Δ 𝑗 𝑘 \widehat{\Delta}_{j}^{(k)} yields an estimate r ^ max subscript ^ 𝑟 \hat{r}_{\max} that is guaranteed to upper bound r max subscript 𝑟 r_{\max} .
+
+ Theorem 5.2 (Step-down zoom correction: top k 𝑘 k ) . 
+
+ Let r ^ max subscript ^ 𝑟 \hat{r}_{\max} denote the output of Algorithm  1 run with Δ ^ j ( k ) superscript subscript ^ Δ 𝑗 𝑘 \widehat{\Delta}_{j}^{(k)} instead of Δ ^ j subscript ^ Δ 𝑗 \widehat{\Delta}_{j} . Then, r ^ max ≥ r max subscript ^ 𝑟 subscript 𝑟 \hat{r}_{\max}\geq r_{\max} . Consequently, 
+
+ P ​ ( θ ı ^ ( 1 ) , … , ı ^ ( k ) ∈ [ X ı ^ ( 1 ) , … , ı ^ ( k ) ± r ^ max ] ) ≥ 1 − α . 𝑃 subscript 𝜃 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 delimited-[] plus-or-minus subscript 𝑋 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 subscript ^ 𝑟 1 𝛼 P\left(\theta_{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}}\in[X_{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}}\pm\hat{r}_{\max}]\right)\geq 1-\alpha. 
+
+ 5.2 Inference on the population winner
+
+ Next, we study inference on the value and index of the population winner :
+
+ θ ∗ = max i ∈ [ m ] ⁡ θ i  and  i ∗ = arg ​ max i ∈ [ m ] ⁡ θ i . formulae-sequence superscript 𝜃 subscript 𝑖 delimited-[] 𝑚 subscript 𝜃 𝑖  and  superscript 𝑖 subscript arg max 𝑖 delimited-[] 𝑚 subscript 𝜃 𝑖 \theta^{*}=\max_{i\in[m]}\theta_{i}\quad\text{ and }\quad i^{*}=\operatorname*{arg\,max}_{i\in[m]}\theta_{i}. 
+
+ In both cases, we form a confidence set as before: we invert A α subscript 𝐴 𝛼 A_{\alpha} and apply a projection.
+
+ Inference on the value.
+
+ First, we show that C ^ ı ^ α subscript superscript ^ 𝐶 𝛼 ^ italic-ı \widehat{C}^{\alpha}_{\hat{\imath}} , used in Section 3 , is also a valid confidence set for θ ∗ superscript 𝜃 \theta^{*} under only mild assumptions.
+The claim follows from the fact that { θ ∗ : X ∈ A α ​ ( θ ) } = { θ ı ^ : X ∈ A α ​ ( θ ) } conditional-set superscript 𝜃 𝑋 subscript 𝐴 𝛼 𝜃 conditional-set subscript 𝜃 ^ italic-ı 𝑋 subscript 𝐴 𝛼 𝜃 \{\theta^{*}:X\in A_{\alpha}(\theta)\}=\{\theta_{\hat{\imath}}:X\in A_{\alpha}(\theta)\} . In other words, inverting the test given by A α subscript 𝐴 𝛼 A_{\alpha} and projecting it along coordinate i ∗ superscript 𝑖 {i^{*}} is equivalent to inverting the same test and projecting it along ı ^ ^ italic-ı {\hat{\imath}} .
+
+ We formalize this in Proposition  5.1 . We say that 𝐒 ​ ( v ) 𝐒 𝑣 \mathbf{S}(v) is symmetric in the entries of v 𝑣 v if, for any permutation σ 𝜎 \sigma , 𝐒 ​ ( v ) = 𝐒 ​ ( v σ ) 𝐒 𝑣 𝐒 subscript 𝑣 𝜎 \mathbf{S}(v)=\mathbf{S}(v_{\sigma}) , where v σ subscript 𝑣 𝜎 v_{\sigma} is obtained by permuting the entries of v 𝑣 v according to  σ 𝜎 \sigma .
+
+ Proposition 5.1 . 
+
+ Suppose that 𝐒 ​ ( v ) 𝐒 𝑣 \mathbf{S}(v) is symmetric in the entries of v 𝑣 v . Let 
+
+ C ^ ∗ α = { θ ∗ : X ∈ A α ​ ( θ ) } ​  and  ​ C ^ ı ^ α = { θ ı ^ : X ∈ A α ​ ( θ ) } . subscript superscript ^ 𝐶 𝛼 conditional-set superscript 𝜃 𝑋 subscript 𝐴 𝛼 𝜃  and  subscript superscript ^ 𝐶 𝛼 ^ italic-ı conditional-set subscript 𝜃 ^ italic-ı 𝑋 subscript 𝐴 𝛼 𝜃 \widehat{C}^{\alpha}_{*}=\{\theta^{*}:X\in A_{\alpha}(\theta)\}\text{ and }\widehat{C}^{\alpha}_{\hat{\imath}}=\{\theta_{\hat{\imath}}:X\in A_{\alpha}(\theta)\}. 
+
+ Then, C ^ ∗ α = C ^ ı ^ α subscript superscript ^ 𝐶 𝛼 superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}^{\alpha}_{*}=\widehat{C}_{\hat{\imath}}^{\alpha} . Consequently, P ​ ( θ ∗ ∈ C ^ ı ^ α ) ≥ 1 − α 𝑃 superscript 𝜃 subscript superscript ^ 𝐶 𝛼 ^ italic-ı 1 𝛼 P(\theta^{*}\in\widehat{C}^{\alpha}_{\hat{\imath}})\geq 1-\alpha . 
+
+ If 𝐒 𝐒 \mathbf{S} relies on a union bound, as in Section 4 , then it is symmetric in the entries of v 𝑣 v . Therefore, the step-down zoom correction also applies to the population winner θ ∗ superscript 𝜃 \theta^{*} .
+
+ Inference on the index.
+
+ Often we are interested in the identity of the population winner, and not necessarily its value. For example, we may be interested in knowing which treatment is the most effective.
+If θ 𝜃 \theta has multiple population winners, meaning θ ∗ = max i ⁡ θ i superscript 𝜃 subscript 𝑖 subscript 𝜃 𝑖 \theta^{*}=\max_{i}\theta_{i} is attained at multiple coordinates, then we want a confidence set that includes all of them.
+
+ As before, we form this set by inverting the hypothesis test A α subscript 𝐴 𝛼 A_{\alpha} :
+
+ ℐ ^ α = { i ∈ [ m ] : X ∈ A α ​ ( θ ) , θ i = max j ∈ [ m ] ⁡ θ j } . superscript ^ ℐ 𝛼 conditional-set 𝑖 delimited-[] 𝑚 formulae-sequence 𝑋 subscript 𝐴 𝛼 𝜃 subscript 𝜃 𝑖 subscript 𝑗 delimited-[] 𝑚 subscript 𝜃 𝑗 \widehat{\mathcal{I}}^{\alpha}=\left\{i\in[m]:X\in A_{\alpha}(\theta),\theta_{i}=\max_{j\in[m]}\theta_{j}\right\}. 
+
+ (8) 
+
+ The “worst-case” vector θ t superscript 𝜃 𝑡 \theta^{t} ( 3 ) again provides a simple characterization of the confidence set ℐ ^ α superscript ^ ℐ 𝛼 \widehat{\mathcal{I}}^{\alpha} . Recall that t l = min ⁡ C ^ ı ^ α subscript 𝑡 𝑙 subscript superscript ^ 𝐶 𝛼 ^ italic-ı t_{l}=\min\widehat{C}^{\alpha}_{\hat{\imath}} denotes the lower endpoint of the confidence interval for the winner.
+
+ Proposition 5.2 . 
+
+ We have ℐ ^ α = { i : X i ≥ X ı ^ − 2 ​ r α ​ ( θ t l ) } superscript ^ ℐ 𝛼 conditional-set 𝑖 subscript 𝑋 𝑖 subscript 𝑋 ^ italic-ı 2 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 \widehat{\mathcal{I}}^{\alpha}=\{i:X_{i}\geq X_{\hat{\imath}}-2r_{\alpha}(\theta^{t_{l}})\} . Consequently, P ​ ( X i ∗ ≥ X ı ^ − 2 ​ r α ​ ( θ t l ) ) ≥ 1 − α 𝑃 subscript 𝑋 superscript 𝑖 subscript 𝑋 ^ italic-ı 2 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 1 𝛼 P(X_{i^{*}}\geq X_{\hat{\imath}}-2r_{\alpha}(\theta^{t_{l}}))\geq 1-\alpha . 
+
+ Therefore, we can simply collect the indices that are at most 2 ​ r α ​ ( θ t l ) 2 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 2r_{\alpha}(\theta^{t_{l}}) away from being the empirical winner, and that set will be guaranteed to contain the population winner with high probability.
+
+ 5.3 Inference on near-winners
+
+ In Section 3 , we projected the confidence set C ^ α superscript ^ 𝐶 𝛼 \widehat{C}^{\alpha} , obtained by inverting the zoom test, along the winning coordinate: C ^ ı ^ α = { θ ı ^ : θ ∈ C ^ α } subscript superscript ^ 𝐶 𝛼 ^ italic-ı conditional-set subscript 𝜃 ^ italic-ı 𝜃 superscript ^ 𝐶 𝛼 \widehat{C}^{\alpha}_{\hat{\imath}}=\{\theta_{\hat{\imath}}:\theta\in\widehat{C}^{\alpha}\} . However, after seeing the data one might decide that other indices are also of interest, not just the winner. This might happen if, for example, several candidates are close to being tied with the winner.
+
+ The projection approach is in principle valid for any coordinate, not just the winner. That is, for any index j 𝑗 j chosen in a possibly data-dependent manner,
+ C ^ j α = { θ j : θ ∈ C ^ α } superscript subscript ^ 𝐶 𝑗 𝛼 conditional-set subscript 𝜃 𝑗 𝜃 superscript ^ 𝐶 𝛼 \widehat{C}_{j}^{\alpha}=\{\theta_{j}:\theta\in\widehat{C}^{\alpha}\} 
+is a valid ( 1 − α ) 1 𝛼 (1-\alpha) -confidence set. In Section 3 we showed how to compute this set exactly when j 𝑗 j is the winner, j = ı ^ 𝑗 ^ italic-ı j=\hat{\imath} . In this section, we show how to obtain a conservative approximation of this set for any index j 𝑗 j . As in Proposition  5.1 , we rely on the mild assumption that 𝐒 ​ ( v ) 𝐒 𝑣 \mathbf{S}(v) is symmetric in the entries of v 𝑣 v , meaning that for any permutation σ 𝜎 \sigma , 𝐒 ​ ( v ) = 𝐒 ​ ( v σ ) 𝐒 𝑣 𝐒 subscript 𝑣 𝜎 \mathbf{S}(v)=\mathbf{S}(v_{\sigma}) , where v σ subscript 𝑣 𝜎 v_{\sigma} is the vector obtained by permuting the entries of v 𝑣 v according to σ 𝜎 \sigma . This assumption is true when applying a union bound, as in Section  4 .
+
+ Recall that r l = X ı ^ − t l subscript 𝑟 𝑙 subscript 𝑋 ^ italic-ı subscript 𝑡 𝑙 r_{l}=X_{\hat{\imath}}-t_{l} and r u = t u − X ı ^ subscript 𝑟 𝑢 subscript 𝑡 𝑢 subscript 𝑋 ^ italic-ı r_{u}=t_{u}-X_{\hat{\imath}} are the lower and upper radius of the confidence interval for the winner, [ t l , t u ] subscript 𝑡 𝑙 subscript 𝑡 𝑢 [t_{l},t_{u}] .
+
+ Proposition 5.3 . 
+
+ Suppose that 𝐒 ​ ( v ) 𝐒 𝑣 \mathbf{S}(v) is symmetric in the entries of v 𝑣 v . For any, possibly data-dependent j ∈ [ m ] 𝑗 delimited-[] 𝑚 j\in[m] , let 
+
+ C ~ j α = ( [ X ı ^ − 3 ​ r l , X ı ^ + r u ] ∩ [ X j − r l , X j + r l ] ) ∪ [ X j − Δ ^ j − r u , X j + 1 3 ​ ( Δ ^ j + r u ) ] . superscript subscript ~ 𝐶 𝑗 𝛼 subscript 𝑋 ^ italic-ı 3 subscript 𝑟 𝑙 subscript 𝑋 ^ italic-ı subscript 𝑟 𝑢 subscript 𝑋 𝑗 subscript 𝑟 𝑙 subscript 𝑋 𝑗 subscript 𝑟 𝑙 subscript 𝑋 𝑗 subscript ^ Δ 𝑗 subscript 𝑟 𝑢 subscript 𝑋 𝑗 1 3 subscript ^ Δ 𝑗 subscript 𝑟 𝑢 \widetilde{C}_{j}^{\alpha}=\Big{(}\left[X_{\hat{\imath}}-3r_{l},X_{\hat{\imath}}+r_{u}\right]\cap\left[X_{j}-r_{l},X_{j}+r_{l}\right]\Big{)}\cup\left[X_{j}-\widehat{\Delta}_{j}-r_{u},X_{j}+\frac{1}{3}(\widehat{\Delta}_{j}+r_{u})\right]. 
+
+ Then, C ^ j α ⊆ C ~ j α superscript subscript ^ 𝐶 𝑗 𝛼 superscript subscript ~ 𝐶 𝑗 𝛼 \widehat{C}_{j}^{\alpha}\subseteq\widetilde{C}_{j}^{\alpha} . Consequently, P ​ ( θ j ∈ C ~ j α ) ≥ 1 − α 𝑃 subscript 𝜃 𝑗 superscript subscript ~ 𝐶 𝑗 𝛼 1 𝛼 P(\theta_{j}\in\widetilde{C}_{j}^{\alpha})\geq 1-\alpha . 
+
+ Notice that for the winner, i.e. when Δ ^ j = 0 subscript ^ Δ 𝑗 0 \widehat{\Delta}_{j}=0 , C ~ j α subscript superscript ~ 𝐶 𝛼 𝑗 \widetilde{C}^{\alpha}_{j} exactly coincides with the set from Theorem 3.1 .
+
+ 5.4 Variance-adaptive algorithm
+
+ The main procedure from Section 3 computes the active radius r α subscript 𝑟 𝛼 r_{\alpha} independently of any information about the variance of different candidates. However, if the winner ı ^ ^ italic-ı \hat{\imath} happens to have a small variance relative to the other candidates, this approach may lead to an unnecessarily wide interval for the winner. To address this issue, we extend our main results to allow variance-adaptive interval widths.
+
+ We assume that for every coordinate i 𝑖 i we have a known estimate of the variance of X i subscript 𝑋 𝑖 X_{i} , denoted σ i 2 superscript subscript 𝜎 𝑖 2 \sigma_{i}^{2} . While we will use the term “variance” to refer to σ i 2 superscript subscript 𝜎 𝑖 2 \sigma_{i}^{2} , note that σ i 2 superscript subscript 𝜎 𝑖 2 \sigma_{i}^{2} need not correspond to the actual variance; the procedure will be valid for any choice of σ 1 2 , … , σ m 2 superscript subscript 𝜎 1 2 … superscript subscript 𝜎 𝑚 2 \sigma_{1}^{2},\dots,\sigma_{m}^{2} .
+
+ Variance-adaptive zoom test.
+
+ The main difference from the basic case is in the definition of the zoom test. We define A α subscript 𝐴 𝛼 A_{\alpha} as the rectangle centered at θ 𝜃 \theta whose radius in coordinate j 𝑗 j is max ⁡ { r α ​ σ j , Δ j ​ σ j σ j + σ i ∗ } subscript 𝑟 𝛼 subscript 𝜎 𝑗 subscript Δ 𝑗 subscript 𝜎 𝑗 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 \max\left\{r_{\alpha}\sigma_{j},\Delta_{j}\frac{\sigma_{j}}{\sigma_{j}+\sigma_{i^{*}}}\right\} , where i ∗ = arg ​ max i ⁡ θ i superscript 𝑖 subscript arg max 𝑖 subscript 𝜃 𝑖 i^{*}=\operatorname*{arg\,max}_{i}\theta_{i} is the population winner:
+
+ A α = [ θ ± ( r α ​ σ ∨ Δ ​ σ σ + σ i ∗ ) ] . subscript 𝐴 𝛼 delimited-[] plus-or-minus 𝜃 subscript 𝑟 𝛼 𝜎 Δ 𝜎 𝜎 subscript 𝜎 superscript 𝑖 A_{\alpha}=\left[\theta\pm\left(r_{\alpha}\sigma\vee\Delta\frac{\sigma}{\sigma+\sigma_{i^{*}}}\right)\right]. 
+
+ Therefore, the radius in coordinate j 𝑗 j is proportional to σ j subscript 𝜎 𝑗 \sigma_{j} . As before, r α subscript 𝑟 𝛼 r_{\alpha} is chosen to ensure that A α subscript 𝐴 𝛼 A_{\alpha} is indeed a ( 1 − α ) 1 𝛼 (1-\alpha) -level acceptance region:
+
+ r α = min ⁡ { r : 𝐒 ​ ( r ​ σ ∨ Δ ​ σ σ + σ i ∗ ) ≤ α } . subscript 𝑟 𝛼 : 𝑟 𝐒 𝑟 𝜎 Δ 𝜎 𝜎 subscript 𝜎 superscript 𝑖 𝛼 r_{\alpha}=\min\left\{r:\;\mathbf{S}\left(r\sigma\vee\Delta\frac{\sigma}{\sigma+\sigma_{i^{*}}}\right)\leq\alpha\right\}. 
+
+ (9) 
+
+ The active indices ℐ α subscript ℐ 𝛼 \mathcal{I}_{\alpha} are now those indices whose width is r α ​ σ j subscript 𝑟 𝛼 subscript 𝜎 𝑗 r_{\alpha}\sigma_{j} : ℐ α = { j : Δ j ​ 1 σ j + σ i ∗ ≤ r α } . subscript ℐ 𝛼 conditional-set 𝑗 subscript Δ 𝑗 1 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 subscript 𝑟 𝛼 \mathcal{I}_{\alpha}=\left\{j:\;\Delta_{j}\frac{1}{\sigma_{j}+\sigma_{i^{*}}}\leq r_{\alpha}\right\}. 
+
+ When σ 1 = ⋯ = σ m subscript 𝜎 1 ⋯ subscript 𝜎 𝑚 \sigma_{1}=\dots=\sigma_{m} , the variance-adaptive zoom test is equivalent to the basic test from Section  2 .
+
+ Inverting the variance-adaptive test.
+
+ We again invert the test by relying on a “worst-case” vector, similar to ( 3 ). Given a tuple ( t , t ∗ , i ∗ ) ∈ ℝ × ℝ × [ m ] 𝑡 superscript 𝑡 superscript 𝑖 ℝ ℝ delimited-[] 𝑚 (t,t^{*},i^{*})\in\mathbb{R}\times\mathbb{R}\times[m] such that t ∗ ≥ t superscript 𝑡 𝑡 t^{*}\geq t , we let:
+
+ θ j ( t , t ∗ , i ∗ ) = { t if  ​ j = ı ^ , t ∗ if  ​ j = i ∗ , min ⁡ { X j ​ ( σ j + σ i ∗ ) + t ∗ ​ σ j 2 ​ σ j + σ i ∗ , t ∗ } if  ​ j ∉ { i ∗ , ı ^ } . subscript superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 𝑗 cases 𝑡 if  𝑗 ^ italic-ı superscript 𝑡 if  𝑗 superscript 𝑖 subscript 𝑋 𝑗 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 superscript 𝑡 subscript 𝜎 𝑗 2 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 superscript 𝑡 if  𝑗 superscript 𝑖 ^ italic-ı \theta^{(t,t^{*},i^{*})}_{j}=\begin{cases}t&\text{if }j=\hat{\imath},\\
+t^{*}&\text{if }j=i^{*},\\
+\min\left\{\frac{X_{j}(\sigma_{j}+\sigma_{i^{*}})+t^{*}\sigma_{j}}{2\sigma_{j}+\sigma_{i^{*}}},t^{*}\right\}&\text{if }j\not\in\{i^{*},\hat{\imath}\}.\end{cases} 
+
+ We have the following key technical lemma, analogous to Lemma 3.1 .
+
+ Lemma 5.4 . 
+
+ Fix t ∈ ℝ 𝑡 ℝ t\in\mathbb{R} . Then, t ∈ C ^ ı ^ α 𝑡 superscript subscript ^ 𝐶 ^ italic-ı 𝛼 t\in\widehat{C}_{\hat{\imath}}^{\alpha} if and only if, for some t ∗ ≥ t superscript 𝑡 𝑡 t^{*}\geq t and i ∗ ∈ [ m ] superscript 𝑖 delimited-[] 𝑚 i^{*}\in[m] , | X ı ^ − t | ≤ r α ​ ( θ ( t , t ∗ , i ∗ ) ) ​ σ ı ^ subscript 𝑋 ^ italic-ı 𝑡 subscript 𝑟 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript 𝜎 ^ italic-ı |X_{\hat{\imath}}-t|\leq r_{\alpha}(\theta^{(t,t^{*},i^{*})})\sigma_{\hat{\imath}} and | X j − t ∗ | ≤ r α ​ ( θ ( t , t ∗ , i ∗ ) ) ​ σ j subscript 𝑋 𝑗 superscript 𝑡 subscript 𝑟 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript 𝜎 𝑗 |X_{j}-t^{*}|\leq r_{\alpha}(\theta^{(t,t^{*},i^{*})})\sigma_{j} for j ∈ { i ∗ } ∪ { k : X k ≥ t ∗ } 𝑗 superscript 𝑖 conditional-set 𝑘 subscript 𝑋 𝑘 superscript 𝑡 j\in\{i^{*}\}\cup\{k:X_{k}\geq t^{*}\} . 
+
+ Similarly to Lemma 3.1 , Lemma 5.4 reduces the problem of finding C ^ ı ^ α subscript superscript ^ 𝐶 𝛼 ^ italic-ı \widehat{C}^{\alpha}_{\hat{\imath}} to a grid search problem. For every candidate value t 𝑡 t , we additionally search through candidate population winners i ∗ ∈ [ m ] superscript 𝑖 delimited-[] 𝑚 i^{*}\in[m] and find the minimum value t ∗ ≥ t superscript 𝑡 𝑡 t^{*}\geq t such that the condition of the lemma is satisfied. Once such a t ∗ superscript 𝑡 t^{*} is found, we know that t 𝑡 t is in C ^ ı ^ α subscript superscript ^ 𝐶 𝛼 ^ italic-ı \widehat{C}^{\alpha}_{\hat{\imath}} and we can move on to the next candidate value t 𝑡 t .
+
+ 6 Experiments
+
+ We evaluate the zoom correction on synthetic and real data, comparing it to both conditional solutions—in particular, standard conditional [ 12 ] and hybrid  [ 2 ] inference—as well as simultaneous solutions—in particular, standard simultaneous inference, locally simultaneous inference [ 21 ] , and simultaneous inference over the selected (SoS) [ 3 ] .
+SoS intervals assume independent observations, so we compute them in settings where this assumption is satisfied. Conditional and hybrid inference are applicable to Gaussian observations with a known (or estimable) covariance, so we apply them in settings where we can compute a covariance estimate. Note that the intervals given by locally simultaneous inference are guaranteed to be no wider than standard, fully simultaneous intervals. We also implemented the intervals prescribed by Fuentes et al. [ 10 ] , which are applicable in a subset of the settings where SoS intervals are applicable. However, we did not observe an advantage over SoS, and thus we will not plot these intervals.
+
+ We set the error level to be α = 0.1 𝛼 0.1 \alpha=0.1 throughout. Hybrid inference and locally simultaneous inference rely on an error budget splitting parameter β ∈ ( 0 , α ) 𝛽 0 𝛼 \beta\in(0,\alpha) (resp. ν ∈ ( 0 , α ) 𝜈 0 𝛼 \nu\in(0,\alpha) ), which conceptually serve a similar purpose. We set them to be β = ν = 0.1 ​ α 𝛽 𝜈 0.1 𝛼 \beta=\nu=0.1\alpha throughout. Similarly, SoS intervals have a parameter δ ∈ ( 0 , 1 ) 𝛿 0 1 \delta\in(0,1) that splits the error budget between the upper and lower endpoints of the interval; we choose the split to be balanced by setting δ = 0.5 𝛿 0.5 \delta=0.5 .
+
+ All code and data are available at: https://github.com/tijana-zrnic/winners-curse .
+
+ 6.1 Synthetic data
+
+ Figure 3: Interval widths of the zoom correction compared to conditional [ 12 ] , hybrid [ 2 ] , simultaneous over the selected (SoS) [ 3 ] , and locally simultaneous inference [ 21 ] , in the synthetic data setting. The gray dashed line corresponds to the uncorrected interval width. 
+
+ To build intuition, we begin with simulations on synthetic data. We report the median interval width over 100 100 100 trials, together with the 5% and 95% percentile of interval width, plotted as error bars around the median. We consider two versions of the zoom method: one based on grid search, as explained in Section 3 , and the step-down version described in Section 4 .
+
+ We sample X ∼ N ​ ( θ , Σ ) similar-to 𝑋 𝑁 𝜃 Σ X\sim N(\theta,\Sigma) , where θ 𝜃 \theta is an m 𝑚 m -dimensional mean vector, for varying m 𝑚 m . We set
+
+ θ i = { 0 , i ∈ { 1 , … , m W } − c ⋅ r sim , i ∈ { m W + 1 , … , m } , subscript 𝜃 𝑖 cases 0 𝑖 1 … subscript 𝑚 𝑊 ⋅ 𝑐 subscript 𝑟 sim 𝑖 subscript 𝑚 𝑊 1 … 𝑚 \theta_{i}=\begin{cases}0,&i\in\{1,\dots,m_{W}\}\\
+-c\cdot r_{\mathrm{sim}},&i\in\{m_{W}+1,\dots,m\},\end{cases} 
+
+ where m W subscript 𝑚 𝑊 m_{W} is a varying number of population winners, c > 0 𝑐 0 c>0 is a varying constant, and r sim subscript 𝑟 sim r_{\mathrm{sim}} is the radius of the simultaneous (max-z) interval. The covariance matrix Σ Σ \Sigma has Σ i ​ i = 1 subscript Σ 𝑖 𝑖 1 \Sigma_{ii}=1 and Σ i ​ j = ρ subscript Σ 𝑖 𝑗 𝜌 \Sigma_{ij}=\rho for i ≠ j 𝑖 𝑗 i\neq j . When c = 4 𝑐 4 c=4 , the simultaneously corrected confidence interval for the winner and loser do not overlap with high probability. We are interested in the gap 4 ​ r sim 4 subscript 𝑟 sim 4r_{\mathrm{sim}} because this roughly corresponds to the critical gap beyond which locally simultaneous inference drops the losing observations from its correction. This is the value for which locally simultaneous inference is most conservative, since it considers all observations despite them being fairly suboptimal.
+
+ In Figure 3 we plot the interval widths for c ∈ { 4 , 8 } 𝑐 4 8 c\in\{4,8\} , ρ ∈ { 0 , 0.5 } 𝜌 0 0.5 \rho\in\{0,0.5\} , and m ∈ { 10 , 100 , 1000 } 𝑚 10 100 1000 m\in\{10,100,1000\} . On the x-axis we vary the number of population winners m W subscript 𝑚 𝑊 m_{W} . The zoom correction is always at least as powerful as locally simultaneous inference, outperforming it by a large margin for smaller c 𝑐 c . The two variants of the zoom correction, based on grid search and the step-down implementation, yield almost indistinguishable widths when the observations are independent, but when there are strong dependencies the grid-based approach is preferred. Conditional inference often yields very wide and highly variable intervals. Hybrid inference is generally comparable to the zoom correction, becoming more conservative when m 𝑚 m is large. SoS intervals are only applicable when ρ = 0 𝜌 0 \rho=0 and they are most conservative when m W subscript 𝑚 𝑊 m_{W} is small, because they are not adaptive to the number of competitive candidates but only depend on the total number of candidates m 𝑚 m .
+
+ 6.2 Extreme climate events
+
+ We conduct experiments on the real climate dataset [ 17 ] considered in [ 21 ] . The dataset contains hourly measurements of temperature from 1999 to 2018 across a discrete grid of locations on Earth. The grid is obtained by pairing 32 latitude coordinates with 64 longitude coordinates. Following [ 21 ] , we model the measurements across years as i.i.d. multivariate Gaussian draws and use older data, from 1979 to 1998, to estimate the covariance. In the first set of experiments we compute the average temperature on Earth (averaged over all locations on the grid) and look at the resulting time series. For each year we take one measurement per day, evaluated at noon, resulting in a series of 365 entries. We ask for inference on the warmest day and the coldest day. In the second set of experiments we compute the average annual temperature and look at its distribution over the recorded locations on Earth. Similarly to the first set of experiments, we ask for inference on the warmest location and the coldest location.
+
+ In Figure 4 we plot the intervals. The zoom correction consistently outperforms locally simultaneous inference (and thus also fully simultaneous inference). It is somewhat conservative in the problem of inference on the warmest location, but in all other problems it is comparable to the hybrid method. In the problems that focus on the most extreme days, conditional inference yields very large intervals, while in the problems that focus on the most extreme locations it yields the smallest intervals.
+
+ Figure 4: Zoom correction intervals compared to the intervals computed via conditional [ 12 ] , hybrid [ 2 ] , fully simultaneous, and locally simultaneous [ 21 ] inference, in extreme climate event analysis. 
+
+ Figure 5: Zoom correction intervals compared to the intervals computed via fully simultaneous and locally simultaneous [ 21 ] inference, in analyzing the performance of leaderboard winners. 
+
+ 6.3 Model evaluation
+
+ We consider inference on leaderboard winners; i.e., AI models that are the best performing on a benchmark. We consider two settings. In the first, we compare the accuracies of computer vision models available in TorchVision [ 19 ] , PyTorch’s computer vision library, on the ImageNet dataset [ 7 ] (see here for the accuracies). Our goal is to infer the population accuracy of the best performing model. We consider both top 1 and top 5 accuracy. In the second setting, we compare the performance of large language models (LLMs). We use data released by Chatbot Arena [ 5 ] , a platform for crowd-sourced ranking of LLMs though pair-wise comparisons. Given a user-chosen prompt, the platform provides the answers of two LLMs (with hidden identities). The user then decides which answer they prefer. We compare the LLMs in terms of win rates, that is, how frequently they beat the competitors, as well as their Bradley-Terry scores [ 4 ] , commonly used to quantify the “strength” of an LLM. Our goal is to estimate the average win rate and population value of the Bradley-Terry score of the best performing model (in both cases, ChatGPT-4o). Bradley-Terry scores are essentially logistic regression coefficients  [ 5 ] ; we thus apply a standard normal approximation for logistic regression to obtain an error tail bound.
+
+ Additionally, we apply the extension from Section 5.2 to form a confidence set for the identity of the population winner. That is, we return a set of models such that the population-best model in terms of the relevant metric (e.g., accuracy or Bradley-Terry score) is within the returned set.
+
+ Note that in both settings the scores observed for different models are highly dependent, and this dependence is difficult to characterize. In the first setting, the observed accuracies are dependent because all models are evaluated on the same test dataset from ImageNet. In the second setting, the win rates and Bradley-Terry scores of different models are dependent because they are collected through pairwise comparisons, so one “battle” affects the empirical win rates for two models. Given such dependence, it is challenging to apply conditional and hybrid inference, and SoS does not apply since it assumes independent estimates. Therefore, we only compare the zoom correction to fully and locally simultaneous inference. For all three methods we assume worst-case dependence, i.e. we apply a union bound.
+
+ Figure 5 shows the intervals. The zoom correction yields smaller intervals than both baselines, achieving a major improvement over the full union bound in all four examples. Locally simultaneous inference leads to noticeable improvements over the union bound in the TorchVision evaluations and Bradley-Terry score estimation, but does not see much gain for win rate estimation. In Table  1 and Table  2 we report confidence sets for the identity of the population winner, obtained via the zoom correction and the full union bound. We see that the zoom correction reduces the size of the set in all problems but the top 1 accuracy in TorchVision and, in particular, it is able to identify the single best model on Chatbot Arena in terms of the Bradley-Terry score.
+
+ Metric 
+ Confidence set for the population winner (TorchVision) 
+
+ zoom correction 
+ simultaneous 
+
+ Top 1 accuracy 
+
+ {ViT_H_14_Weights.IMAGENET1K_SWAG_E2E_V1 ,
+ RegNet_Y_128GF_Weights.IMAGENET1K_SWAG_E2E_V1 ,
+ ViT_L_16_Weights.IMAGENET1K_SWAG_E2E_V1} 
+
+ {ViT_H_14_Weights.IMAGENET1K_SWAG_E2E_V1 ,
+ RegNet_Y_128GF_Weights.IMAGENET1K_SWAG_E2E_V1 ,
+ ViT_L_16_Weights.IMAGENET1K_SWAG_E2E_V1} 
+
+ Top 5 accuracy 
+
+ {ViT_H_14_Weights.IMAGENET1K_SWAG_E2E_V1 ,
+ RegNet_Y_128GF_Weights.IMAGENET1K_SWAG_E2E_V1 ,
+ ViT_L_16_Weights.IMAGENET1K_SWAG_E2E_V1} 
+
+ {ViT_H_14_Weights.IMAGENET1K_SWAG_E2E_V1 ,
+ RegNet_Y_128GF_Weights.IMAGENET1K_SWAG_E2E_V1 ,
+ ViT_L_16_Weights.IMAGENET1K_SWAG_E2E_V1 ,
+ RegNet_Y_32GF_Weights.IMAGENET1K_SWAG_E2E_V1} 
+
+ Table 1: Confidence set for the population winner in terms of the top 1 and top 5 accuracy, among computer vision models in TorchVision. 
+
+ Metric 
+ Confidence set for the population winner (Chatbot Arena) 
+
+ zoom correction 
+ simultaneous 
+
+ Win rate 
+
+ {gpt-3.5-turbo-0314 , 
+ gemini-1.5-pro-api-0409-preview , 
+ gemini-1.5-pro-exp-0801 , 
+ gemini-1.5-pro-exp-0827 , 
+ chatgpt-4o-latest , 
+ grok-2-2024-08-13} 
+
+ {gpt-3.5-turbo-0314 , 
+ gemini-1.5-pro-api-0409-preview , 
+ gemini-advanced-0514 , 
+ gemini-1.5-pro-exp-0801 , 
+ gemini-1.5-pro-exp-0827 , 
+ chatgpt-4o-latest , 
+ gpt-4o-2024-08-06 , 
+ grok-2-2024-08-13 , 
+ llama-3.1-405b-instruct} 
+
+ Bradley-Terry score 
+
+ {chatgpt-4o-latest} 
+
+ {chatgpt-4o-latest , 
+ gemini-1.5-pro-api-0409-preview} 
+
+ Table 2: Confidence set for the population winner in terms of the win rate and Bradley-Terry score, among large language models on Chatbot Arena. 
+
+ 6.4 Analysis of language devices
+
+ In natural language processing, one is often interested in understanding the relationship between linguistic devices and the perceived sentiment of text; for example, the relationship between using devices such as gratitude words or hedging on the perceived politeness. A natural object of interest is devices that lead to the largest effect on the perceived politeness [ 6 ] . We study the dataset in [ 6 ] , which consists of online requests posted
+on Stack Exchange and Wikipedia, annotated for politeness by human raters. All requests are additionally annotated with 21 binary features that correspond to the use of linguistic devices such as deference, gratitude, hedging, and so on.
+We compute confidence intervals for the effect of the most effective devices. In the first setting we estimate the Pearson correlation coefficient between the use of each device and politeness and select the device that leads to the largest correlation; the winning device is using gratitude words. In the second setting, we regress politeness on all features via logistic regression and select the device with the largest coefficient; the winning device is indirectness.
+
+ In both cases, we apply a normal approximation. In the first problem, we do so via the Fisher z-transformation; in the second, we rely on the standard asymptotic normality of logistic regression. The dependencies between the different coefficients are intractable in the first problem and thus we apply simultaneous, locally simultaneous inference, and the zoom correction with a union bound. In the second problem, we can use the standard consistent plug-in estimate of the logistic regression covariance, allowing us to additionally apply the conditional and hybrid methods.
+
+ Figure 6 shows the computed intervals. In the first problem, the zoom correction yields a significantly smaller interval than both fully and locally simultaneous inference, which lead to similar intervals. In the second example, the winning coefficient stands out and thus conditional inference and the zoom correction yield essentially uncorrected intervals. The hybrid method and locally simultaneous inference give slightly larger intervals due to their use of error budget splitting, which prevents them from recovering exact uncorrected inference when the winner stands out.
+
+ Figure 6: Intervals computed via conditional [ 12 ] , hybrid [ 2 ] , simultaneous, and locally simultaneous [ 21 ] inference, and the zoom correction, in language device analysis. 
+
+ 7 Discussion
+
+ We introduced the zoom correction: a novel, flexible approach for valid inference on the winner. The basic idea is to provide simultaneous inference for all candidates in such a way that focuses the statistical power around the most promising candidates. The correction is applicable in both parametric and nonparametric settings, under possibly unknown dependence between the candidates.
+
+ In nonparametric settings or settings with unknown dependence, the zoom correction provides a strict improvement over the union bound. Moreover, it outperforms locally simultaneous inference empirically. We are not aware of other corrections that are applicable in such general settings.
+
+ In problems amenable to a normal approximation with a known covariance matrix, the hybrid method is typically the most powerful solution (though the zoom correction is often competitive). The main challenge for the hybrid method arises when there are many clearly suboptimal candidates, because the initial step in the hybrid approach—namely, “classical” simultaneous inference over all candidates—is unnecessarily loose around the promising candidates. However, notice that the hybrid method can be combined with any simultaneous inference method—including the zoom correction. Using the zoom correction would give rise to a better hybrid method. Indeed, since the zoom correction strictly improves over classical simultaneous inference, a new hybrid method with the zoom correction as its initial step would outperform the usual hybrid method. In settings where a normal approximation with a known covariance matrix is applicable, we believe that this novel hybrid method building on the zoom correction would achieve the best of both worlds.
+
+ Acknowledgements
+
+ We thank Isaiah Andrews for valuable feedback on this work and for proposing the integration of the zoom correction and the hybrid method, outlined in Section 7 .
+
+ References
+
+ Andrews et al. [2022] 
+
+Isaiah Andrews, Dillon Bowen, Toru Kitagawa, and Adam McCloskey.
+
+ Inference for losers.
+
+ In AEA Papers and Proceedings , volume 112, pages 635–640. American Economic Association 2014 Broadway, Suite 305, Nashville, TN 37203, 2022.
+
+ Andrews et al. [2024] 
+
+Isaiah Andrews, Toru Kitagawa, and Adam McCloskey.
+
+ Inference on winners.
+
+ The Quarterly Journal of Economics , 139(1):305–358, 2024.
+
+ Benjamini et al. [2019] 
+
+Yoav Benjamini, Yotam Hechtlinger, and Philip B Stark.
+
+ Confidence intervals for selected parameters.
+
+ arXiv preprint arXiv:1906.00505 , 2019.
+
+ Bradley and Terry [1952] 
+
+Ralph Allan Bradley and Milton E Terry.
+
+ Rank analysis of incomplete block designs: I. the method of paired comparisons.
+
+ Biometrika , 39(3/4):324–345, 1952.
+
+ Chiang et al. [2024] 
+
+Wei-Lin Chiang, Lianmin Zheng, Ying Sheng, Anastasios Nikolas Angelopoulos, Tianle Li, Dacheng Li, Banghua Zhu, Hao Zhang, Michael Jordan, Joseph E Gonzalez, et al.
+
+ Chatbot arena: An open platform for evaluating LLMs by human preference.
+
+ In Forty-first International Conference on Machine Learning , 2024.
+
+ Danescu-Niculescu-Mizil et al. [2013] 
+
+Cristian Danescu-Niculescu-Mizil, Moritz Sudhof, Dan Jurafsky, Jure Leskovec, and Christopher Potts.
+
+ A computational approach to politeness with application to social factors.
+
+ In 51st Annual Meeting of the Association for Computational Linguistics , pages 250–259. ACL, 2013.
+
+ Deng et al. [2009] 
+
+Jia Deng, Wei Dong, Richard Socher, Li-Jia Li, Kai Li, and Li Fei-Fei.
+
+ Imagenet: A large-scale hierarchical image database.
+
+ In 2009 IEEE conference on computer vision and pattern recognition , pages 248–255. IEEE, 2009.
+
+ Dickhaus [2014] 
+
+Thorsten Dickhaus.
+
+ Simultaneous Statistical Inference: With Applications in the Life Sciences .
+
+ Springer Series in Statistics. Springer, 2014.
+
+ doi: 10.1007/978-3-642-45183-2 .
+
+ Fithian et al. [2014] 
+
+William Fithian, Dennis Sun, and Jonathan Taylor.
+
+ Optimal inference after model selection.
+
+ arXiv preprint arXiv:1410.2597 , 2014.
+
+ Fuentes et al. [2018] 
+
+Claudio Fuentes, George Casella, and Martin T Wells.
+
+ Confidence intervals for the means of the selected populations.
+
+ Electronic Journal of Statistics , 12:58–79, 2018.
+
+ Kivaranovic and Leeb [2021] 
+
+Danijel Kivaranovic and Hannes Leeb.
+
+ On the length of post-model-selection confidence intervals conditional on polyhedral constraints.
+
+ Journal of the American Statistical Association , 116(534):845–857, 2021.
+
+ Lee et al. [2016] 
+
+Jason D Lee, Dennis L Sun, Yuekai Sun, and Jonathan E Taylor.
+
+ Exact post-selection inference, with application to the lasso.
+
+ The Annals of Statistics , 44(3):907–927, 2016.
+
+ Leiner et al. [2023] 
+
+James Leiner, Boyan Duan, Larry Wasserman, and Aaditya Ramdas.
+
+ Data fission: splitting a single data point.
+
+ Journal of the American Statistical Association , pages 1–12, 2023.
+
+ Miller Jr [1981] 
+
+Rupert G. Miller Jr.
+
+ Simultaneous Statistical Inference .
+
+ Springer Series in Statistics. Springer-Verlag, New York, 2nd edition, 1981.
+
+ Neufeld et al. [2024] 
+
+Anna Neufeld, Ameer Dharamshi, Lucy L Gao, and Daniela Witten.
+
+ Data thinning for convolution-closed distributions.
+
+ Journal of Machine Learning Research , 25(57):1–35, 2024.
+
+ Rasines and Young [2023] 
+
+Daniel G Rasines and G Alastair Young.
+
+ Splitting strategies for post-selection inference.
+
+ Biometrika , 110(3):597–614, 2023.
+
+ Rasp et al. [2020] 
+
+Stephan Rasp, Peter D Dueben, Sebastian Scher, Jonathan A Weyn, Soukayna Mouatadid, and Nils Thuerey.
+
+ Weatherbench: a benchmark data set for data-driven weather forecasting.
+
+ Journal of Advances in Modeling Earth Systems , 12(11):e2020MS002203, 2020.
+
+ Tian and Taylor [2018] 
+
+Xiaoying Tian and Jonathan Taylor.
+
+ Selective inference with a randomized response.
+
+ The Annals of Statistics , 46(2):679–710, 2018.
+
+ TorchVision maintainers and contributors [2016] 
+
+TorchVision maintainers and contributors.
+
+ TorchVision: PyTorch’s computer vision library.
+
+ https://github.com/pytorch/vision , 2016.
+
+ GitHub repository.
+
+ Venter [1988] 
+
+JH Venter.
+
+ Confidence bounds based on the largest treatment mean.
+
+ South African Journal of Science , 84(5):340, 1988.
+
+ Zrnic and Fithian [2024] 
+
+Tijana Zrnic and William Fithian.
+
+ Locally simultaneous inference.
+
+ The Annals of Statistics , 52(3):1227–1253, 2024.
+
+ Zrnic and Jordan [2023] 
+
+Tijana Zrnic and Michael I Jordan.
+
+ Post-selection inference via algorithmic stability.
+
+ The Annals of Statistics , 51(4):1666–1691, 2023.
+
+ Appendix A Proofs from Section 2 
+
+ A.1 Proof of Proposition 2.2 
+
+ See 2.2 
+
+ Proof.
+
+ We have
+
+ r α subscript 𝑟 𝛼 \displaystyle r_{\alpha} 
+ = min ⁡ { r : P ​ ( | ξ j | ≤ max ⁡ { r , Δ j 2 } ,  for all  ​ j ) ≥ 1 − α } absent : 𝑟 𝑃 subscript 𝜉 𝑗 𝑟 subscript Δ 𝑗 2  for all  𝑗 1 𝛼 \displaystyle=\min\left\{r:\;P\left(|\xi_{j}|\leq\max\left\{r,\frac{\Delta_{j}}{2}\right\},\text{ for all }j\right)\geq 1-\alpha\right\} 
+
+ = min ⁡ { r : P ​ ( | ξ j | ⋅  1 ​ { | ξ j | > Δ j 2 } ≤ r ,  for all  ​ j ) ≥ 1 − α } = min ⁡ { r : P ​ ( M ​ ( ξ , Δ ) ≤ r ) ≥ 1 − α } . absent : 𝑟 𝑃 ⋅ subscript 𝜉 𝑗 1 subscript 𝜉 𝑗 subscript Δ 𝑗 2 𝑟  for all  𝑗 1 𝛼 : 𝑟 𝑃 𝑀 𝜉 Δ 𝑟 1 𝛼 \displaystyle=\min\left\{r:\;P\left(|\xi_{j}|\,\cdot\,1\left\{|\xi_{j}|>\frac{\Delta_{j}}{2}\right\}\leq r,\text{ for all }j\right)\geq 1-\alpha\right\}=\min\left\{r:\;P(M(\xi,\Delta)\leq r)\geq 1-\alpha\right\}. 
+
+ ∎
+
+ Appendix B Proofs from Section 3 
+
+ B.1 Technical lemmas
+
+ Below we state several technical lemmas that are used in the proof of Lemma 3.1 .
+
+ First, we prove a convenient fact that allows us to restrict attention to θ 𝜃 \theta vectors for which the winning coordinate ı ^ ^ italic-ı \hat{\imath} is an active coordinate.
+
+ Lemma B.1 (Winner must be active) . 
+
+ Suppose X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) , and let ı ^ = arg ​ max j ∈ [ m ] ⁡ X j ^ italic-ı subscript arg max 𝑗 delimited-[] 𝑚 subscript 𝑋 𝑗 \hat{\imath}=\operatorname*{arg\,max}_{j\in[m]}X_{j} . Then, ı ^ ∈ ℐ α ​ ( θ ) ^ italic-ı subscript ℐ 𝛼 𝜃 \hat{\imath}\in\mathcal{I}_{\alpha}(\theta) . 
+
+ Proof.
+
+ Let i ∗ superscript 𝑖 i^{*} be a maximal index of θ 𝜃 \theta : i ∗ ∈ arg ​ max j ∈ [ m ] ⁡ θ j superscript 𝑖 subscript arg max 𝑗 delimited-[] 𝑚 subscript 𝜃 𝑗 i^{*}\in\operatorname*{arg\,max}_{j\in[m]}\theta_{j} , and note that i ∗ superscript 𝑖 i^{*} must be active because Δ i ∗ = 0 subscript Δ superscript 𝑖 0 \Delta_{i^{*}}=0 . Now suppose that, in fact, ı ^ ∈ ℐ α c ^ italic-ı superscript subscript ℐ 𝛼 𝑐 \hat{\imath}\in\mathcal{I}_{\alpha}^{c} . Then, we know
+
+ X ı ^ ≤ θ ı ^ + max ⁡ { r α , Δ ı ^ / 2 } = θ ı ^ + Δ ı ^ / 2 . subscript 𝑋 ^ italic-ı subscript 𝜃 ^ italic-ı subscript 𝑟 𝛼 subscript Δ ^ italic-ı 2 subscript 𝜃 ^ italic-ı subscript Δ ^ italic-ı 2 X_{\hat{\imath}}\leq\theta_{\hat{\imath}}+\max\{r_{\alpha},\Delta_{\hat{\imath}}/2\}=\theta_{\hat{\imath}}+\Delta_{\hat{\imath}}/2. 
+
+ At the same time, because i ∗ superscript 𝑖 i^{*} is active, we know
+
+ X i ∗ ≥ θ i ∗ − r α . subscript 𝑋 superscript 𝑖 subscript 𝜃 superscript 𝑖 subscript 𝑟 𝛼 X_{i^{*}}\geq\theta_{i^{*}}-r_{\alpha}. 
+
+ Putting the two inequalities together, we get
+
+ X ı ^ − X i ∗ ≤ θ ı ^ + Δ ı ^ / 2 − θ i ∗ + r α = − Δ ı ^ / 2 + r α . subscript 𝑋 ^ italic-ı subscript 𝑋 superscript 𝑖 subscript 𝜃 ^ italic-ı subscript Δ ^ italic-ı 2 subscript 𝜃 superscript 𝑖 subscript 𝑟 𝛼 subscript Δ ^ italic-ı 2 subscript 𝑟 𝛼 X_{\hat{\imath}}-X_{i^{*}}\leq\theta_{\hat{\imath}}+\Delta_{\hat{\imath}}/2-\theta_{i^{*}}+r_{\alpha}=-\Delta_{\hat{\imath}}/2+r_{\alpha}. 
+
+ But X ı ^ − X i ∗ ≥ 0 subscript 𝑋 ^ italic-ı subscript 𝑋 superscript 𝑖 0 X_{\hat{\imath}}-X_{i^{*}}\geq 0 by the definition of ı ^ ^ italic-ı \hat{\imath} , implying r α ≥ Δ ı ^ / 2 subscript 𝑟 𝛼 subscript Δ ^ italic-ı 2 r_{\alpha}\geq\Delta_{\hat{\imath}}/2 and thus contradicting the claim ı ^ ∈ ℐ α c ^ italic-ı superscript subscript ℐ 𝛼 𝑐 \hat{\imath}\in\mathcal{I}_{\alpha}^{c} .
+∎
+
+ Lemma B.2 (Only inactive gaps matter) . 
+
+ Fix θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} . 
+
+ (i) 
+
+ If θ ′ superscript 𝜃 ′ \theta^{\prime} is any vector such that Δ j ​ ( θ ′ ) = Δ j ​ ( θ ) subscript Δ 𝑗 superscript 𝜃 ′ subscript Δ 𝑗 𝜃 \Delta_{j}(\theta^{\prime})=\Delta_{j}(\theta) for j ∈ ℐ α c ​ ( θ ) 𝑗 superscript subscript ℐ 𝛼 𝑐 𝜃 j\in\mathcal{I}_{\alpha}^{c}(\theta) and Δ j ​ ( θ ′ ) ≤ Δ j ​ ( θ ) subscript Δ 𝑗 superscript 𝜃 ′ subscript Δ 𝑗 𝜃 \Delta_{j}(\theta^{\prime})\leq\Delta_{j}(\theta) for j ∈ ℐ α ​ ( θ ) 𝑗 subscript ℐ 𝛼 𝜃 j\in\mathcal{I}_{\alpha}(\theta) , then r α ​ ( θ ) = r α ​ ( θ ′ ) subscript 𝑟 𝛼 𝜃 subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta)=r_{\alpha}(\theta^{\prime}) . 
+
+ (ii) 
+
+ If θ ′ superscript 𝜃 ′ \theta^{\prime} is any vector such that Δ j ​ ( θ ′ ) ≥ Δ j ​ ( θ ) subscript Δ 𝑗 superscript 𝜃 ′ subscript Δ 𝑗 𝜃 \Delta_{j}(\theta^{\prime})\geq\Delta_{j}(\theta) for j ∈ ℐ α c ​ ( θ ) 𝑗 superscript subscript ℐ 𝛼 𝑐 𝜃 j\in\mathcal{I}_{\alpha}^{c}(\theta) , then r α ​ ( θ ′ ) ≤ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 ′ subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{\prime})\leq r_{\alpha}(\theta) . 
+
+ Proof.
+
+ Recall that r α ​ ( θ ) = min ⁡ { r : 𝐒 ​ ( max ⁡ { r , Δ ​ ( θ ) / 2 } ) ≤ α } subscript 𝑟 𝛼 𝜃 : 𝑟 𝐒 𝑟 Δ 𝜃 2 𝛼 r_{\alpha}(\theta)=\min\{r:\mathbf{S}(\max\{r,\Delta(\theta)/2\})\leq\alpha\} .
+
+ Proof of (i). Since Δ j ​ ( θ ′ ) ≤ Δ j ​ ( θ ) subscript Δ 𝑗 superscript 𝜃 ′ subscript Δ 𝑗 𝜃 \Delta_{j}(\theta^{\prime})\leq\Delta_{j}(\theta) for all j 𝑗 j , max ⁡ { r , Δ j ​ ( θ ′ ) / 2 } ≤ max ⁡ { r , Δ j ​ ( θ ) / 2 } 𝑟 subscript Δ 𝑗 superscript 𝜃 ′ 2 𝑟 subscript Δ 𝑗 𝜃 2 \max\{r,\Delta_{j}(\theta^{\prime})/2\}\leq\max\{r,\Delta_{j}(\theta)/2\} for all r 𝑟 r , and so r α ​ ( θ ′ ) subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta^{\prime}) has to be at least as large as r α ​ ( θ ) subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta) . However, since for j ∈ ℐ α ​ ( θ ) 𝑗 subscript ℐ 𝛼 𝜃 j\in\mathcal{I}_{\alpha}(\theta) we know max ⁡ { r α ​ ( θ ) , Δ j ​ ( θ ) / 2 } = r α ​ ( θ ) subscript 𝑟 𝛼 𝜃 subscript Δ 𝑗 𝜃 2 subscript 𝑟 𝛼 𝜃 \max\{r_{\alpha}(\theta),\Delta_{j}(\theta)/2\}=r_{\alpha}(\theta) , then we also have max ⁡ { r α ​ ( θ ) , Δ j ​ ( θ ′ ) / 2 } = r α ​ ( θ ) subscript 𝑟 𝛼 𝜃 subscript Δ 𝑗 superscript 𝜃 ′ 2 subscript 𝑟 𝛼 𝜃 \max\{r_{\alpha}(\theta),\Delta_{j}(\theta^{\prime})/2\}=r_{\alpha}(\theta) and 𝐒 ​ ( max ⁡ { r α ​ ( θ ) , Δ ​ ( θ ′ ) / 2 } ) ≤ α 𝐒 subscript 𝑟 𝛼 𝜃 Δ superscript 𝜃 ′ 2 𝛼 \mathbf{S}(\max\{r_{\alpha}(\theta),\Delta(\theta^{\prime})/2\})\leq\alpha . Consequently, r α ​ ( θ ) subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta) satisfies the definition of the active radius for θ ′ superscript 𝜃 ′ \theta^{\prime} , and so r α ​ ( θ ′ ) = r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 ′ subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{\prime})=r_{\alpha}(\theta) .
+
+ Proof of (ii). Let θ ′′ superscript 𝜃 ′′ \theta^{\prime\prime} be any vector such that:
+
+ Δ j ​ ( θ ′′ ) = { Δ j ​ ( θ ) if  ​ j ∈ ℐ α c ​ ( θ ) ; 0 if  ​ j ∈ ℐ α ​ ( θ ) . subscript Δ 𝑗 superscript 𝜃 ′′ cases subscript Δ 𝑗 𝜃 if  𝑗 subscript superscript ℐ 𝑐 𝛼 𝜃 0 if  𝑗 subscript ℐ 𝛼 𝜃 \Delta_{j}(\theta^{\prime\prime})=\begin{cases}\Delta_{j}(\theta)&\text{if }j\in\mathcal{I}^{c}_{\alpha}(\theta);\\
+0&\text{if }j\in\mathcal{I}_{\alpha}(\theta).\end{cases} 
+
+ Then, by claim (i), r α ​ ( θ ) = r α ​ ( θ ′′ ) subscript 𝑟 𝛼 𝜃 subscript 𝑟 𝛼 superscript 𝜃 ′′ r_{\alpha}(\theta)=r_{\alpha}(\theta^{\prime\prime}) . However, since θ ′′ superscript 𝜃 ′′ \theta^{\prime\prime} has gaps that are at least as small as those of θ ′ superscript 𝜃 ′ \theta^{\prime} coordinate-wise, we know r α ​ ( θ ′′ ) ≥ r α ​ ( θ ′ ) subscript 𝑟 𝛼 superscript 𝜃 ′′ subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta^{\prime\prime})\geq r_{\alpha}(\theta^{\prime}) . Therefore, r α ​ ( θ ) ≥ r α ​ ( θ ′ ) subscript 𝑟 𝛼 𝜃 subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta)\geq r_{\alpha}(\theta^{\prime}) .
+∎
+
+ Lemma B.3 (Increasing inactive coordinates cannot increase all their radii) . 
+
+ Fix a vector θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} and an index set ℐ ⊆ ℐ α c ​ ( θ ) ℐ superscript subscript ℐ 𝛼 𝑐 𝜃 \mathcal{I}\subseteq\mathcal{I}_{\alpha}^{c}(\theta) . Let θ ′ superscript 𝜃 ′ \theta^{\prime} be any vector such that Δ j ​ ( θ ) ≤ Δ j ​ ( θ ′ ) subscript Δ 𝑗 𝜃 subscript Δ 𝑗 superscript 𝜃 ′ \Delta_{j}(\theta)\leq\Delta_{j}(\theta^{\prime}) for all j ∈ ℐ α c ​ ( θ ) ∖ ℐ 𝑗 superscript subscript ℐ 𝛼 𝑐 𝜃 ℐ j\in\mathcal{I}_{\alpha}^{c}(\theta)\setminus\mathcal{I} and Δ j ​ ( θ ′ ) < Δ j ​ ( θ ) subscript Δ 𝑗 superscript 𝜃 ′ subscript Δ 𝑗 𝜃 \Delta_{j}(\theta^{\prime})<\Delta_{j}(\theta) for j ∈ ℐ 𝑗 ℐ j\in\mathcal{I} . Let
+ i 0 = arg ​ max j ∈ ℐ ⁡ Δ j ​ ( θ ) . subscript 𝑖 0 subscript arg max 𝑗 ℐ subscript Δ 𝑗 𝜃 i_{0}=\operatorname*{arg\,max}_{j\in\mathcal{I}}\Delta_{j}(\theta). 
+Then, Δ i 0 ​ ( θ ) / 2 ≥ max ⁡ { r α ​ ( θ ′ ) , Δ i 0 ​ ( θ ′ ) / 2 } subscript Δ subscript 𝑖 0 𝜃 2 subscript 𝑟 𝛼 superscript 𝜃 ′ subscript Δ subscript 𝑖 0 superscript 𝜃 ′ 2 \Delta_{i_{0}}(\theta)/2\geq\max\{r_{\alpha}(\theta^{\prime}),\Delta_{i_{0}}(\theta^{\prime})/2\} . 
+
+ Proof.
+
+ Suppose the claim is not true. Then, since Δ i 0 ​ ( θ ′ ) < Δ i 0 ​ ( θ ) subscript Δ subscript 𝑖 0 superscript 𝜃 ′ subscript Δ subscript 𝑖 0 𝜃 \Delta_{i_{0}}(\theta^{\prime})<\Delta_{i_{0}}(\theta) , that must mean that
+
+ r α ​ ( θ ′ ) > Δ i 0 ​ ( θ ) / 2 = max j ∈ ℐ ⁡ Δ j ​ ( θ ) / 2 > r α ​ ( θ ) , subscript 𝑟 𝛼 superscript 𝜃 ′ subscript Δ subscript 𝑖 0 𝜃 2 subscript 𝑗 ℐ subscript Δ 𝑗 𝜃 2 subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{\prime})>\Delta_{i_{0}}(\theta)/2=\max_{j\in\mathcal{I}}\Delta_{j}(\theta)/2>r_{\alpha}(\theta), 
+
+ where the last inequality follows from the fact that i 0 subscript 𝑖 0 i_{0} is inactive at θ 𝜃 \theta . This means that
+
+ max ⁡ { Δ j ​ ( θ ′ ) / 2 , r α ​ ( θ ′ ) } > max ⁡ { Δ j ​ ( θ ) / 2 , r α ​ ( θ ) } subscript Δ 𝑗 superscript 𝜃 ′ 2 subscript 𝑟 𝛼 superscript 𝜃 ′ subscript Δ 𝑗 𝜃 2 subscript 𝑟 𝛼 𝜃 \max\{\Delta_{j}(\theta^{\prime})/2,r_{\alpha}(\theta^{\prime})\}>\max\{\Delta_{j}(\theta)/2,r_{\alpha}(\theta)\} 
+
+ for all j ∈ ℐ ∪ ℐ α ​ ( θ ) 𝑗 ℐ subscript ℐ 𝛼 𝜃 j\in\mathcal{I}\cup\mathcal{I}_{\alpha}(\theta) . Moreover, for the remaining coordinates, j ∈ ℐ α c ​ ( θ ) ∖ ℐ 𝑗 subscript superscript ℐ 𝑐 𝛼 𝜃 ℐ j\in\mathcal{I}^{c}_{\alpha}(\theta)\setminus\mathcal{I} , we know that
+
+ max ⁡ { Δ j ​ ( θ ′ ) / 2 , r α ​ ( θ ′ ) } ≥ Δ j ​ ( θ ′ ) / 2 ≥ Δ j ​ ( θ ) / 2 = max ⁡ { Δ j ​ ( θ ) / 2 , r α ​ ( θ ) } . subscript Δ 𝑗 superscript 𝜃 ′ 2 subscript 𝑟 𝛼 superscript 𝜃 ′ subscript Δ 𝑗 superscript 𝜃 ′ 2 subscript Δ 𝑗 𝜃 2 subscript Δ 𝑗 𝜃 2 subscript 𝑟 𝛼 𝜃 \max\{\Delta_{j}(\theta^{\prime})/2,r_{\alpha}(\theta^{\prime})\}\geq\Delta_{j}(\theta^{\prime})/2\geq\Delta_{j}(\theta)/2=\max\{\Delta_{j}(\theta)/2,r_{\alpha}(\theta)\}. 
+
+ In conclusion, the radius of the acceptance region A α ​ ( θ ′ ) subscript 𝐴 𝛼 superscript 𝜃 ′ A_{\alpha}(\theta^{\prime}) is at least as large as the radius of the acceptance region A α ​ ( θ ) subscript 𝐴 𝛼 𝜃 A_{\alpha}(\theta) in all coordinates j 𝑗 j , and for some coordinates it is strictly larger. That means P ​ ( X ∈ A α ​ ( θ ′ ) ) > P ​ ( X ∈ A α ​ ( θ ) ) ≥ 1 − α 𝑃 𝑋 subscript 𝐴 𝛼 superscript 𝜃 ′ 𝑃 𝑋 subscript 𝐴 𝛼 𝜃 1 𝛼 P(X\in A_{\alpha}(\theta^{\prime}))>P(X\in A_{\alpha}(\theta))\geq 1-\alpha , which in turn means that we could decrease the radius r α ​ ( θ ′ ) subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta^{\prime}) while maintaining the coverage at level 1 − α 1 𝛼 1-\alpha . This contradicts the assumption that r α ​ ( θ ′ ) subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta^{\prime}) is minimal, as per Eq. ( 2 ); therefore, the claim of the lemma must be correct.
+∎
+
+ B.2 Proof of Lemma 3.1 
+
+ See 3.1 
+
+ Proof.
+
+ ( ⇐ ) ⇐ (\Leftarrow) By the definition of the projection interval C ^ ı ^ α superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha} , it suffices to show that X ∈ A α ​ ( θ t ) 𝑋 subscript 𝐴 𝛼 superscript 𝜃 𝑡 X\in A_{\alpha}(\theta^{t}) , since θ ı ^ t = t superscript subscript 𝜃 ^ italic-ı 𝑡 𝑡 \theta_{\hat{\imath}}^{t}=t . In other words, we show that for all j ∈ [ m ] 𝑗 delimited-[] 𝑚 j\in[m] we have | X j − θ j t | ≤ max ⁡ { r α ​ ( θ t ) , Δ j ​ ( θ t ) / 2 } subscript 𝑋 𝑗 superscript subscript 𝜃 𝑗 𝑡 subscript 𝑟 𝛼 superscript 𝜃 𝑡 subscript Δ 𝑗 superscript 𝜃 𝑡 2 |X_{j}-\theta_{j}^{t}|\leq\max\{r_{\alpha}(\theta^{t}),\Delta_{j}(\theta^{t})/2\} . This is true for coordinate ı ^ ^ italic-ı \hat{\imath} by assumption:
+
+ | X ı ^ − θ ı ^ t | = | X ı ^ − t | ≤ r α ​ ( θ t ) . subscript 𝑋 ^ italic-ı superscript subscript 𝜃 ^ italic-ı 𝑡 subscript 𝑋 ^ italic-ı 𝑡 subscript 𝑟 𝛼 superscript 𝜃 𝑡 |X_{\hat{\imath}}-\theta_{\hat{\imath}}^{t}|=|X_{\hat{\imath}}-t|\leq r_{\alpha}(\theta^{t}). 
+
+ For all other coordinates j ≠ ı ^ 𝑗 ^ italic-ı j\neq\hat{\imath} , we split the analysis depending on whether X j ≤ t subscript 𝑋 𝑗 𝑡 X_{j}\leq t or not. If X j ≤ t subscript 𝑋 𝑗 𝑡 X_{j}\leq t , we have
+
+ | X j − θ j t | = t − X j 3 = t − θ j t 2 = Δ j ​ ( θ t ) 2 . subscript 𝑋 𝑗 superscript subscript 𝜃 𝑗 𝑡 𝑡 subscript 𝑋 𝑗 3 𝑡 superscript subscript 𝜃 𝑗 𝑡 2 subscript Δ 𝑗 superscript 𝜃 𝑡 2 |X_{j}-\theta_{j}^{t}|=\frac{t-X_{j}}{3}=\frac{t-\theta_{j}^{t}}{2}=\frac{\Delta_{j}(\theta^{t})}{2}. 
+
+ (10) 
+
+ If X j > t subscript 𝑋 𝑗 𝑡 X_{j}>t , then we have
+
+ | X j − θ j t | = X j − t ≤ X i ^ − t ≤ r α ​ ( θ t ) , subscript 𝑋 𝑗 superscript subscript 𝜃 𝑗 𝑡 subscript 𝑋 𝑗 𝑡 subscript 𝑋 ^ 𝑖 𝑡 subscript 𝑟 𝛼 superscript 𝜃 𝑡 |X_{j}-\theta_{j}^{t}|=X_{j}-t\leq X_{\hat{i}}-t\leq r_{\alpha}(\theta^{t}), 
+
+ (11) 
+
+ where the last inequality is true by assumption. Therefore, we have shown | X j − θ j t | ≤ max ⁡ { r α ​ ( θ t ) , Δ j ​ ( θ t ) / 2 } subscript 𝑋 𝑗 superscript subscript 𝜃 𝑗 𝑡 subscript 𝑟 𝛼 superscript 𝜃 𝑡 subscript Δ 𝑗 superscript 𝜃 𝑡 2 |X_{j}-\theta_{j}^{t}|\leq\max\{r_{\alpha}(\theta^{t}),\Delta_{j}(\theta^{t})/2\} for all j ∈ [ m ] 𝑗 delimited-[] 𝑚 j\in[m] , and thus X ∈ A α ​ ( θ t ) 𝑋 subscript 𝐴 𝛼 superscript 𝜃 𝑡 X\in A_{\alpha}(\theta^{t}) .
+
+ ( ⇒ ) ⇒ (\Rightarrow) The fact that t ∈ C ^ ı ^ α 𝑡 superscript subscript ^ 𝐶 ^ italic-ı 𝛼 t\in\widehat{C}_{\hat{\imath}}^{\alpha} means that there exists some θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} with θ ı ^ = t subscript 𝜃 ^ italic-ı 𝑡 \theta_{\hat{\imath}}=t for which X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . We use Lemma B.1 , which says that ı ^ ^ italic-ı \hat{\imath} must be an active index for any θ 𝜃 \theta such that X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . Therefore, we know r α ​ ( θ ) ≥ Δ ı ^ ​ ( θ ) / 2 subscript 𝑟 𝛼 𝜃 subscript Δ ^ italic-ı 𝜃 2 r_{\alpha}(\theta)\geq\Delta_{\hat{\imath}}(\theta)/2 , implying
+
+ | X ı ^ − θ ı ^ | = | X ı ^ − t | ≤ max ⁡ { r α ​ ( θ ) , Δ ı ^ ​ ( θ ) / 2 } = r α ​ ( θ ) . subscript 𝑋 ^ italic-ı subscript 𝜃 ^ italic-ı subscript 𝑋 ^ italic-ı 𝑡 subscript 𝑟 𝛼 𝜃 subscript Δ ^ italic-ı 𝜃 2 subscript 𝑟 𝛼 𝜃 |X_{\hat{\imath}}-\theta_{\hat{\imath}}|=|X_{\hat{\imath}}-t|\leq\max\{r_{\alpha}(\theta),\Delta_{\hat{\imath}}(\theta)/2\}=r_{\alpha}(\theta). 
+
+ (12) 
+
+ If we show r α ​ ( θ t ) ≥ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 𝑡 subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{t})\geq r_{\alpha}(\theta) the proof is complete, so now we focus on showing this fact.
+
+ Lemma B.2 (ii) gives a key characterization of the active radius: r α ​ ( θ ) subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta) is non-increasing in the inactive gaps. Therefore, if we prove that θ t superscript 𝜃 𝑡 \theta^{t} has the smallest inactive gaps of all θ 𝜃 \theta such that X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) , then the result follows. Formally, if Δ j ​ ( θ ) ≥ Δ j ​ ( θ t ) subscript Δ 𝑗 𝜃 subscript Δ 𝑗 superscript 𝜃 𝑡 \Delta_{j}(\theta)\geq\Delta_{j}(\theta^{t}) holds for all j ∈ ℐ α c ​ ( θ t ) 𝑗 subscript superscript ℐ 𝑐 𝛼 superscript 𝜃 𝑡 j\in\mathcal{I}^{c}_{\alpha}(\theta^{t}) , then r α ​ ( θ t ) ≥ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 𝑡 subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{t})\geq r_{\alpha}(\theta) .
+
+ Suppose this is not true: for some j ∈ ℐ α c ​ ( θ t ) 𝑗 subscript superscript ℐ 𝑐 𝛼 superscript 𝜃 𝑡 j\in\mathcal{I}^{c}_{\alpha}(\theta^{t}) , Δ j ​ ( θ ) < Δ j ​ ( θ t ) subscript Δ 𝑗 𝜃 subscript Δ 𝑗 superscript 𝜃 𝑡 \Delta_{j}(\theta)<\Delta_{j}(\theta^{t}) . First note that this means that θ j > θ j t subscript 𝜃 𝑗 superscript subscript 𝜃 𝑗 𝑡 \theta_{j}>\theta_{j}^{t} , because the maximum of θ 𝜃 \theta is at least as large as the maximum of θ t superscript 𝜃 𝑡 \theta^{t} : max j ⁡ θ j ≥ θ ı ^ = max j ⁡ θ j t = t subscript 𝑗 subscript 𝜃 𝑗 subscript 𝜃 ^ italic-ı subscript 𝑗 superscript subscript 𝜃 𝑗 𝑡 𝑡 \max_{j}\theta_{j}\geq\theta_{\hat{\imath}}=\max_{j}\theta_{j}^{t}=t . Note also that it must be that X j ≤ t subscript 𝑋 𝑗 𝑡 X_{j}\leq t and thus θ j t superscript subscript 𝜃 𝑗 𝑡 \theta_{j}^{t} must be equal to 2 3 ​ X j + 1 3 ​ t 2 3 subscript 𝑋 𝑗 1 3 𝑡 \frac{2}{3}X_{j}+\frac{1}{3}t ; if not, X j > t subscript 𝑋 𝑗 𝑡 X_{j}>t would imply Δ j ​ ( θ t ) = θ ı ^ t − θ j t = t − t = 0 subscript Δ 𝑗 superscript 𝜃 𝑡 subscript superscript 𝜃 𝑡 ^ italic-ı superscript subscript 𝜃 𝑗 𝑡 𝑡 𝑡 0 \Delta_{j}(\theta^{t})=\theta^{t}_{\hat{\imath}}-\theta_{j}^{t}=t-t=0 , contradicting the assumption that j 𝑗 j is inactive, j ∈ ℐ α c ​ ( θ t ) 𝑗 subscript superscript ℐ 𝑐 𝛼 superscript 𝜃 𝑡 j\in\mathcal{I}^{c}_{\alpha}(\theta^{t}) . Therefore,
+
+ θ j − X j > θ j t − X j = 1 3 ​ ( t − X j ) = 1 2 ​ ( t − θ j t ) = Δ j ​ ( θ t ) 2 . subscript 𝜃 𝑗 subscript 𝑋 𝑗 superscript subscript 𝜃 𝑗 𝑡 subscript 𝑋 𝑗 1 3 𝑡 subscript 𝑋 𝑗 1 2 𝑡 superscript subscript 𝜃 𝑗 𝑡 subscript Δ 𝑗 superscript 𝜃 𝑡 2 \theta_{j}-X_{j}>\theta_{j}^{t}-X_{j}=\frac{1}{3}(t-X_{j})=\frac{1}{2}(t-\theta_{j}^{t})=\frac{\Delta_{j}(\theta^{t})}{2}. 
+
+ Lemma B.3 shows that there must be at least one j 𝑗 j for which Δ j ​ ( θ ) < Δ j ​ ( θ t ) subscript Δ 𝑗 𝜃 subscript Δ 𝑗 superscript 𝜃 𝑡 \Delta_{j}(\theta)<\Delta_{j}(\theta^{t}) , such that Δ j ​ ( θ t ) / 2 ≥ max ⁡ { r α ​ ( θ ) , Δ j ​ ( θ ) / 2 } subscript Δ 𝑗 superscript 𝜃 𝑡 2 subscript 𝑟 𝛼 𝜃 subscript Δ 𝑗 𝜃 2 \Delta_{j}(\theta^{t})/2\geq\max\{r_{\alpha}(\theta),\Delta_{j}(\theta)/2\} . As a result, there must exist a coordinate j 𝑗 j such that θ j − X j > max ⁡ { r α ​ ( θ ) , Δ j ​ ( θ ) / 2 } subscript 𝜃 𝑗 subscript 𝑋 𝑗 subscript 𝑟 𝛼 𝜃 subscript Δ 𝑗 𝜃 2 \theta_{j}-X_{j}>\max\{r_{\alpha}(\theta),\Delta_{j}(\theta)/2\} , which contradicts the claim that X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . Therefore, we must in fact have Δ j ​ ( θ ) ≥ Δ j ​ ( θ t ) subscript Δ 𝑗 𝜃 subscript Δ 𝑗 superscript 𝜃 𝑡 \Delta_{j}(\theta)\geq\Delta_{j}(\theta^{t}) for all j ∈ ℐ α c ​ ( θ t ) 𝑗 subscript superscript ℐ 𝑐 𝛼 superscript 𝜃 𝑡 j\in\mathcal{I}^{c}_{\alpha}(\theta^{t}) .
+
+ Finally, r α ​ ( θ t ) ≥ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 𝑡 subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{t})\geq r_{\alpha}(\theta) follows by invoking Lemma B.2 (ii). Going back to Eq. ( 12 ) and applying this inequality completes the proof.
+∎
+
+ Appendix C Proofs from Section 4 
+
+ C.1 Proof of Lemma 4.1 
+
+ See 4.1 
+
+ Proof.
+
+ We state the proof for the lower endpoint; the proof for the upper endpoint proceeds analogously.
+
+ Recall the definition of the worst-case vector θ t superscript 𝜃 𝑡 \theta^{t} that exactly characterizes which t 𝑡 t are in C ^ α superscript ^ 𝐶 𝛼 \widehat{C}^{\alpha} :
+
+ θ j t = { t if  ​ j = ı ^ ; min ⁡ { 2 3 ​ X j + 1 3 ​ t , t } if  ​ j ≠ ı ^ . superscript subscript 𝜃 𝑗 𝑡 cases 𝑡 if  𝑗 ^ italic-ı 2 3 subscript 𝑋 𝑗 1 3 𝑡 𝑡 if  𝑗 ^ italic-ı \theta_{j}^{t}=\begin{cases}t&\text{if }j=\hat{\imath};\\
+\min\left\{\frac{2}{3}X_{j}+\frac{1}{3}t,t\right\}&\text{if }j\neq\hat{\imath}.\end{cases} 
+
+ We know that by definition r l ≡ r α ​ ( θ t l ) subscript 𝑟 𝑙 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 r_{l}\equiv r_{\alpha}(\theta^{t_{l}}) satisfies
+
+ α = ∑ j = 1 m S ​ ( max ⁡ { r α ​ ( θ t l ) , Δ j ​ ( θ t l ) 2 } ) . 𝛼 superscript subscript 𝑗 1 𝑚 𝑆 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 subscript Δ 𝑗 superscript 𝜃 subscript 𝑡 𝑙 2 \alpha=\sum_{j=1}^{m}S\left(\max\left\{r_{\alpha}(\theta^{t_{l}}),\frac{\Delta_{j}(\theta^{t_{l}})}{2}\right\}\right). 
+
+ The gaps are equal to Δ j ​ ( θ t l ) = max ⁡ { 0 , 2 3 ​ ( t l − X j ) } = max ⁡ { 0 , 2 3 ​ ( t l − X ı ^ + Δ ^ j ) } subscript Δ 𝑗 superscript 𝜃 subscript 𝑡 𝑙 0 2 3 subscript 𝑡 𝑙 subscript 𝑋 𝑗 0 2 3 subscript 𝑡 𝑙 subscript 𝑋 ^ italic-ı subscript ^ Δ 𝑗 \Delta_{j}(\theta^{t_{l}})=\max\{0,\frac{2}{3}(t_{l}-X_{j})\}=\max\{0,\frac{2}{3}(t_{l}-X_{\hat{\imath}}+\widehat{\Delta}_{j})\} . Since by the continuity of the noise distribution we know that t l subscript 𝑡 𝑙 t_{l} must satisfy the boundary condition t l = X ı ^ − r α ​ ( θ t l ) subscript 𝑡 𝑙 subscript 𝑋 ^ italic-ı subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 t_{l}=X_{\hat{\imath}}-r_{\alpha}(\theta^{t_{l}}) , this in turn implies the claim of the lemma:
+
+ α = ∑ j = 1 m S ​ ( max ⁡ { r α ​ ( θ t l ) , Δ ^ j − r α ​ ( θ t l ) 3 } ) . 𝛼 superscript subscript 𝑗 1 𝑚 𝑆 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 subscript ^ Δ 𝑗 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 3 \alpha=\sum_{j=1}^{m}S\left(\max\left\{r_{\alpha}(\theta^{t_{l}}),\frac{\widehat{\Delta}_{j}-r_{\alpha}(\theta^{t_{l}})}{3}\right\}\right). 
+
+ ∎
+
+ C.2 Proof of Theorem 4.1 
+
+ See 4.1 
+
+ Proof.
+
+ To show the validity of the lower bound, we rely on the fact that 𝒮 l ​ ( r l ) = α subscript 𝒮 𝑙 subscript 𝑟 𝑙 𝛼 \mathcal{S}_{l}(r_{l})=\alpha . We show r ^ l ≥ r l subscript ^ 𝑟 𝑙 subscript 𝑟 𝑙 \hat{r}_{l}\geq r_{l} by proving that 𝒮 l ​ ( r ^ l ) ≤ α subscript 𝒮 𝑙 subscript ^ 𝑟 𝑙 𝛼 \mathcal{S}_{l}(\hat{r}_{l})\leq\alpha and 𝒮 l ​ ( r ) < α subscript 𝒮 𝑙 𝑟 𝛼 \mathcal{S}_{l}(r)<\alpha for all r > r ^ l 𝑟 subscript ^ 𝑟 𝑙 r>\hat{r}_{l} . The proof for the upper bound is simpler, since 𝒮 u ​ ( r u ) = α subscript 𝒮 𝑢 subscript 𝑟 𝑢 𝛼 \mathcal{S}_{u}(r_{u})=\alpha and 𝒮 u ​ ( r ) subscript 𝒮 𝑢 𝑟 \mathcal{S}_{u}(r) is monotonically decreasing; we simply show 𝒮 u ​ ( r ^ u ) ≤ α subscript 𝒮 𝑢 subscript ^ 𝑟 𝑢 𝛼 \mathcal{S}_{u}(\hat{r}_{u})\leq\alpha and that implies r ^ u ≥ r u subscript ^ 𝑟 𝑢 subscript 𝑟 𝑢 \hat{r}_{u}\geq r_{u} .
+
+ Lower bound.
+
+ Let k 0 ∈ [ m ] subscript 𝑘 0 delimited-[] 𝑚 k_{0}\in[m] be the first step when Δ ^ ( j ) ≤ 4 ​ r ^ l ( j ) subscript ^ Δ 𝑗 4 superscript subscript ^ 𝑟 𝑙 𝑗 \widehat{\Delta}_{(j)}\leq 4\hat{r}_{l}^{(j)} and the algorithm terminates (such k 0 subscript 𝑘 0 k_{0} must exist because Δ ^ ( m ) = 0 subscript ^ Δ 𝑚 0 \widehat{\Delta}_{(m)}=0 ). We split the terms before k 0 subscript 𝑘 0 k_{0} and starting with k 0 subscript 𝑘 0 k_{0} :
+
+ 𝒮 l ​ ( r ^ l ) subscript 𝒮 𝑙 subscript ^ 𝑟 𝑙 \displaystyle\mathcal{S}_{l}(\hat{r}_{l}) 
+ = ∑ j = 1 k 0 − 1 S ​ ( max ⁡ { r ^ l , Δ ^ ( j ) − r ^ l 3 } ) + ∑ j = k 0 m S ​ ( max ⁡ { r ^ l , Δ ^ ( j ) − r ^ l 3 } ) . absent superscript subscript 𝑗 1 subscript 𝑘 0 1 𝑆 subscript ^ 𝑟 𝑙 subscript ^ Δ 𝑗 subscript ^ 𝑟 𝑙 3 superscript subscript 𝑗 subscript 𝑘 0 𝑚 𝑆 subscript ^ 𝑟 𝑙 subscript ^ Δ 𝑗 subscript ^ 𝑟 𝑙 3 \displaystyle=\sum_{j=1}^{k_{0}-1}S\left(\max\left\{\hat{r}_{l},\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}}{3}\right\}\right)+\sum_{j=k_{0}}^{m}S\left(\max\left\{\hat{r}_{l},\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}}{3}\right\}\right). 
+
+ At every step k ≤ k 0 𝑘 subscript 𝑘 0 k\leq k_{0} , Algorithm 1 ensures
+
+ ∑ j = k m S ​ ( r ^ l ( k ) ) = α k = α − ∑ j = 1 k − 1 S ​ ( Δ ^ ( j ) − r ^ l ( j ) 3 ) . superscript subscript 𝑗 𝑘 𝑚 𝑆 superscript subscript ^ 𝑟 𝑙 𝑘 subscript 𝛼 𝑘 𝛼 superscript subscript 𝑗 1 𝑘 1 𝑆 subscript ^ Δ 𝑗 superscript subscript ^ 𝑟 𝑙 𝑗 3 \displaystyle\sum_{j=k}^{m}S\left(\hat{r}_{l}^{(k)}\right)=\alpha_{k}=\alpha-\sum_{j=1}^{k-1}S\left(\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}^{(j)}}{3}\right). 
+
+ (13) 
+
+ Since r ^ l ≡ r ^ l ( k 0 ) subscript ^ 𝑟 𝑙 superscript subscript ^ 𝑟 𝑙 subscript 𝑘 0 \hat{r}_{l}\equiv\hat{r}_{l}^{(k_{0})} , and furthermore r ^ l ≥ Δ ^ ( j ) − r ^ l 3 subscript ^ 𝑟 𝑙 subscript ^ Δ 𝑗 subscript ^ 𝑟 𝑙 3 \hat{r}_{l}\geq\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}}{3} for all j ≥ k 0 𝑗 subscript 𝑘 0 j\geq k_{0} , we thus have
+
+ 𝒮 l ​ ( r ^ l ) subscript 𝒮 𝑙 subscript ^ 𝑟 𝑙 \displaystyle\mathcal{S}_{l}(\hat{r}_{l}) 
+ = α + ∑ j = 1 k 0 − 1 ( S ​ ( max ⁡ { r ^ l , Δ ^ ( j ) − r ^ l 3 } ) − S ​ ( Δ ^ ( j ) − r ^ l ( j ) 3 ) ) absent 𝛼 superscript subscript 𝑗 1 subscript 𝑘 0 1 𝑆 subscript ^ 𝑟 𝑙 subscript ^ Δ 𝑗 subscript ^ 𝑟 𝑙 3 𝑆 subscript ^ Δ 𝑗 superscript subscript ^ 𝑟 𝑙 𝑗 3 \displaystyle=\alpha+\sum_{j=1}^{k_{0}-1}\left(S\left(\max\left\{\hat{r}_{l},\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}}{3}\right\}\right)-S\left(\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}^{(j)}}{3}\right)\right) 
+
+ ≤ α + ∑ j = 1 k 0 − 1 ( S ​ ( Δ ^ ( j ) − r ^ l 3 ) − S ​ ( Δ ^ ( j ) − r ^ l ( j ) 3 ) ) . absent 𝛼 superscript subscript 𝑗 1 subscript 𝑘 0 1 𝑆 subscript ^ Δ 𝑗 subscript ^ 𝑟 𝑙 3 𝑆 subscript ^ Δ 𝑗 superscript subscript ^ 𝑟 𝑙 𝑗 3 \displaystyle\leq\alpha+\sum_{j=1}^{k_{0}-1}\left(S\left(\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}}{3}\right)-S\left(\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}^{(j)}}{3}\right)\right). 
+
+ Therefore, if we show that r ^ l ≡ r ^ l ( k 0 ) ≤ r ^ l ( j ) subscript ^ 𝑟 𝑙 superscript subscript ^ 𝑟 𝑙 subscript 𝑘 0 superscript subscript ^ 𝑟 𝑙 𝑗 \hat{r}_{l}\equiv\hat{r}_{l}^{(k_{0})}\leq\hat{r}_{l}^{(j)} for j < k 0 𝑗 subscript 𝑘 0 j<k_{0} , then S ​ ( Δ ^ ( j ) − r ^ l 3 ) ≤ S ​ ( Δ ^ ( j ) − r ^ l ( j ) 3 ) 𝑆 subscript ^ Δ 𝑗 subscript ^ 𝑟 𝑙 3 𝑆 subscript ^ Δ 𝑗 superscript subscript ^ 𝑟 𝑙 𝑗 3 S\left(\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}}{3}\right)\leq S\left(\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}^{(j)}}{3}\right) for each term j 𝑗 j and we have 𝒮 l ​ ( r ^ l ) ≤ α subscript 𝒮 𝑙 subscript ^ 𝑟 𝑙 𝛼 \mathcal{S}_{l}(\hat{r}_{l})\leq\alpha , as desired. Since Δ ^ ( j ) − r ^ l ( j ) 3 ≥ r ^ l ( j ) subscript ^ Δ 𝑗 superscript subscript ^ 𝑟 𝑙 𝑗 3 superscript subscript ^ 𝑟 𝑙 𝑗 \frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}^{(j)}}{3}\geq\hat{r}_{l}^{(j)} for j < k 0 𝑗 subscript 𝑘 0 j<k_{0} , we have S ​ ( Δ ^ ( j ) − r ^ l ( j ) 3 ) ≤ S ​ ( r ^ l ( j ) ) ≤ α j m − j + 1 𝑆 subscript ^ Δ 𝑗 superscript subscript ^ 𝑟 𝑙 𝑗 3 𝑆 superscript subscript ^ 𝑟 𝑙 𝑗 subscript 𝛼 𝑗 𝑚 𝑗 1 S\left(\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}^{(j)}}{3}\right)\leq S(\hat{r}_{l}^{(j)})\leq\frac{\alpha_{j}}{m-j+1} , by the definition of r ^ l ( j ) superscript subscript ^ 𝑟 𝑙 𝑗 \hat{r}_{l}^{(j)} . This in turn implies
+
+ α j + 1 m − j = 1 m − j ​ ( α j − S ​ ( Δ ^ ( j ) − r ^ l ( j ) 3 ) ) ≥ 1 m − j ​ α j ​ ( 1 − 1 m − j + 1 ) = α j m − j + 1 , subscript 𝛼 𝑗 1 𝑚 𝑗 1 𝑚 𝑗 subscript 𝛼 𝑗 𝑆 subscript ^ Δ 𝑗 superscript subscript ^ 𝑟 𝑙 𝑗 3 1 𝑚 𝑗 subscript 𝛼 𝑗 1 1 𝑚 𝑗 1 subscript 𝛼 𝑗 𝑚 𝑗 1 \frac{\alpha_{j+1}}{m-j}=\frac{1}{m-j}\left(\alpha_{j}-S\left(\frac{\widehat{\Delta}_{(j)}-\hat{r}_{l}^{(j)}}{3}\right)\right)\geq\frac{1}{m-j}\alpha_{j}\left(1-\frac{1}{m-j+1}\right)=\frac{\alpha_{j}}{m-j+1}, 
+
+ and thus r ^ l ( j + 1 ) = S − 1 ​ ( α j + 1 m − j ) ≤ S − 1 ​ ( α j m − j + 1 ) = r ^ l ( j ) superscript subscript ^ 𝑟 𝑙 𝑗 1 superscript 𝑆 1 subscript 𝛼 𝑗 1 𝑚 𝑗 superscript 𝑆 1 subscript 𝛼 𝑗 𝑚 𝑗 1 superscript subscript ^ 𝑟 𝑙 𝑗 \hat{r}_{l}^{(j+1)}=S^{-1}(\frac{\alpha_{j+1}}{m-j})\leq S^{-1}(\frac{\alpha_{j}}{m-j+1})=\hat{r}_{l}^{(j)} . This proves that r ^ l ( j ) superscript subscript ^ 𝑟 𝑙 𝑗 \hat{r}_{l}^{(j)} decreases as j 𝑗 j increases, implying r ^ l ( k 0 ) ≤ r ^ l ( j ) superscript subscript ^ 𝑟 𝑙 subscript 𝑘 0 superscript subscript ^ 𝑟 𝑙 𝑗 \hat{r}_{l}^{(k_{0})}\leq\hat{r}_{l}^{(j)} , as desired.
+
+ Finally, we argue that 𝒮 l ​ ( r ) < α subscript 𝒮 𝑙 𝑟 𝛼 \mathcal{S}_{l}(r)<\alpha for any r > r ^ l 𝑟 subscript ^ 𝑟 𝑙 r>\hat{r}_{l} . For r > r ^ l ( 1 ) 𝑟 superscript subscript ^ 𝑟 𝑙 1 r>\hat{r}_{l}^{(1)} , the claim is immediate, since
+
+ 𝒮 l ​ ( r ) ≤ m ​ S ​ ( r ) < m ​ S ​ ( r ^ l ( 1 ) ) = α . subscript 𝒮 𝑙 𝑟 𝑚 𝑆 𝑟 𝑚 𝑆 superscript subscript ^ 𝑟 𝑙 1 𝛼 \mathcal{S}_{l}(r)\leq mS(r)<mS(\hat{r}_{l}^{(1)})=\alpha. 
+
+ Otherwise, assume r ∈ ( r ^ l ( k + 1 ) , r ^ l ( k ) ] 𝑟 superscript subscript ^ 𝑟 𝑙 𝑘 1 superscript subscript ^ 𝑟 𝑙 𝑘 r\in(\hat{r}_{l}^{(k+1)},\hat{r}_{l}^{(k)}] for some k ∈ { 1 , … , k 0 − 1 } 𝑘 1 … subscript 𝑘 0 1 k\in\{1,\dots,k_{0}-1\} . Then, we have
+
+ 𝒮 l ​ ( r ) ≤ ∑ j = 1 k S ​ ( Δ ^ ( j ) − r 3 ) + ∑ j = k + 1 m S ​ ( r ) subscript 𝒮 𝑙 𝑟 superscript subscript 𝑗 1 𝑘 𝑆 subscript ^ Δ 𝑗 𝑟 3 superscript subscript 𝑗 𝑘 1 𝑚 𝑆 𝑟 \displaystyle\mathcal{S}_{l}(r)\leq\sum_{j=1}^{k}S\left(\frac{\widehat{\Delta}_{(j)}-r}{3}\right)+\sum_{j=k+1}^{m}S(r) 
+ < ∑ j = 1 k S ​ ( Δ ^ ( j ) − r l ( k ) 3 ) + ∑ j = k + 1 m S ​ ( r l ( k + 1 ) ) absent superscript subscript 𝑗 1 𝑘 𝑆 subscript ^ Δ 𝑗 superscript subscript 𝑟 𝑙 𝑘 3 superscript subscript 𝑗 𝑘 1 𝑚 𝑆 superscript subscript 𝑟 𝑙 𝑘 1 \displaystyle<\sum_{j=1}^{k}S\left(\frac{\widehat{\Delta}_{(j)}-r_{l}^{(k)}}{3}\right)+\sum_{j=k+1}^{m}S(r_{l}^{(k+1)}) 
+
+ ≤ ∑ j = 1 k S ​ ( Δ ^ ( j ) − r l ( j ) 3 ) + ∑ j = k + 1 m S ​ ( r l ( k + 1 ) ) . absent superscript subscript 𝑗 1 𝑘 𝑆 subscript ^ Δ 𝑗 superscript subscript 𝑟 𝑙 𝑗 3 superscript subscript 𝑗 𝑘 1 𝑚 𝑆 superscript subscript 𝑟 𝑙 𝑘 1 \displaystyle\leq\sum_{j=1}^{k}S\left(\frac{\widehat{\Delta}_{(j)}-r_{l}^{(j)}}{3}\right)+\sum_{j=k+1}^{m}S(r_{l}^{(k+1)}). 
+
+ By Eq. ( 13 ), the right-hand side is at most α 𝛼 \alpha for all k < k 0 𝑘 subscript 𝑘 0 k<k_{0} , and thus 𝒮 l ​ ( r ) < α subscript 𝒮 𝑙 𝑟 𝛼 \mathcal{S}_{l}(r)<\alpha for all r > r ^ l 𝑟 subscript ^ 𝑟 𝑙 r>\hat{r}_{l} .
+
+ Upper bound.
+
+ We proceed with a similar argument as for the lower bound.
+Let k 0 ∈ [ m ] subscript 𝑘 0 delimited-[] 𝑚 k_{0}\in[m] be the first step when Δ ^ ( j ) ≤ 2 ​ r ^ u ( j ) subscript ^ Δ 𝑗 2 superscript subscript ^ 𝑟 𝑢 𝑗 \widehat{\Delta}_{(j)}\leq 2\hat{r}_{u}^{(j)} and the algorithm terminates (such k 0 subscript 𝑘 0 k_{0} must exist because Δ ^ ( m ) = 0 subscript ^ Δ 𝑚 0 \hat{\Delta}_{(m)}=0 ). We split the terms before k 0 subscript 𝑘 0 k_{0} and starting with k 0 subscript 𝑘 0 k_{0} :
+
+ 𝒮 u ​ ( r ^ u ) = ∑ j = 1 k 0 − 1 S ​ ( max ⁡ { r ^ u , Δ ^ ( j ) + r ^ u 3 } ) + ∑ j = k 0 m S ​ ( max ⁡ { r ^ u , Δ ^ ( j ) + r ^ u 3 } ) . subscript 𝒮 𝑢 subscript ^ 𝑟 𝑢 superscript subscript 𝑗 1 subscript 𝑘 0 1 𝑆 subscript ^ 𝑟 𝑢 subscript ^ Δ 𝑗 subscript ^ 𝑟 𝑢 3 superscript subscript 𝑗 subscript 𝑘 0 𝑚 𝑆 subscript ^ 𝑟 𝑢 subscript ^ Δ 𝑗 subscript ^ 𝑟 𝑢 3 \mathcal{S}_{u}(\hat{r}_{u})=\sum_{j=1}^{k_{0}-1}S\left(\max\left\{\hat{r}_{u},\frac{\widehat{\Delta}_{(j)}+\hat{r}_{u}}{3}\right\}\right)+\sum_{j=k_{0}}^{m}S\left(\max\left\{\hat{r}_{u},\frac{\widehat{\Delta}_{(j)}+\hat{r}_{u}}{3}\right\}\right). 
+
+ Since r ^ u ≡ r ^ u ( k 0 ) subscript ^ 𝑟 𝑢 superscript subscript ^ 𝑟 𝑢 subscript 𝑘 0 \hat{r}_{u}\equiv\hat{r}_{u}^{(k_{0})} , and furthermore r ^ u ≥ Δ ^ ( j ) + r ^ u 3 subscript ^ 𝑟 𝑢 subscript ^ Δ 𝑗 subscript ^ 𝑟 𝑢 3 \hat{r}_{u}\geq\frac{\widehat{\Delta}_{(j)}+\hat{r}_{u}}{3} for all j ≥ k 0 𝑗 subscript 𝑘 0 j\geq k_{0} , we can write the second sum as
+
+ ∑ j = k 0 m S ​ ( r ^ u ( k 0 ) ) = α k 0 = α − ∑ j = 1 k 0 − 1 S ​ ( Δ ^ ( j ) + S − 1 ​ ( α ) 3 ) , superscript subscript 𝑗 subscript 𝑘 0 𝑚 𝑆 superscript subscript ^ 𝑟 𝑢 subscript 𝑘 0 subscript 𝛼 subscript 𝑘 0 𝛼 superscript subscript 𝑗 1 subscript 𝑘 0 1 𝑆 subscript ^ Δ 𝑗 superscript 𝑆 1 𝛼 3 \sum_{j=k_{0}}^{m}S\left(\hat{r}_{u}^{(k_{0})}\right)=\alpha_{k_{0}}=\alpha-\sum_{j=1}^{k_{0}-1}S\left(\frac{\widehat{\Delta}_{(j)}+S^{-1}(\alpha)}{3}\right), 
+
+ where the last step uses the definition of α k 0 subscript 𝛼 subscript 𝑘 0 \alpha_{k_{0}} . Putting everything together, we have shown
+
+ 𝒮 u ​ ( r ^ u ) subscript 𝒮 𝑢 subscript ^ 𝑟 𝑢 \displaystyle\mathcal{S}_{u}(\hat{r}_{u}) 
+ = α + ∑ j = 1 k 0 − 1 ( S ​ ( max ⁡ { r ^ u , Δ ^ ( j ) + r ^ u 3 } ) − S ​ ( Δ ^ ( j ) + S − 1 ​ ( α ) 3 ) ) absent 𝛼 superscript subscript 𝑗 1 subscript 𝑘 0 1 𝑆 subscript ^ 𝑟 𝑢 subscript ^ Δ 𝑗 subscript ^ 𝑟 𝑢 3 𝑆 subscript ^ Δ 𝑗 superscript 𝑆 1 𝛼 3 \displaystyle=\alpha+\sum_{j=1}^{k_{0}-1}\left(S\left(\max\left\{\hat{r}_{u},\frac{\widehat{\Delta}_{(j)}+\hat{r}_{u}}{3}\right\}\right)-S\left(\frac{\widehat{\Delta}_{(j)}+S^{-1}(\alpha)}{3}\right)\right) 
+
+ ≤ α + ∑ j = 1 k 0 − 1 ( S ​ ( Δ ^ ( j ) + r ^ u 3 ) − S ​ ( Δ ^ ( j ) + S − 1 ​ ( α ) 3 ) ) . absent 𝛼 superscript subscript 𝑗 1 subscript 𝑘 0 1 𝑆 subscript ^ Δ 𝑗 subscript ^ 𝑟 𝑢 3 𝑆 subscript ^ Δ 𝑗 superscript 𝑆 1 𝛼 3 \displaystyle\leq\alpha+\sum_{j=1}^{k_{0}-1}\left(S\left(\frac{\widehat{\Delta}_{(j)}+\hat{r}_{u}}{3}\right)-S\left(\frac{\widehat{\Delta}_{(j)}+S^{-1}(\alpha)}{3}\right)\right). 
+
+ We have that r ^ u ( j ) ≥ S − 1 ​ ( α ) superscript subscript ^ 𝑟 𝑢 𝑗 superscript 𝑆 1 𝛼 \hat{r}_{u}^{(j)}\geq S^{-1}(\alpha) since α j m − j + 1 ≤ α subscript 𝛼 𝑗 𝑚 𝑗 1 𝛼 \frac{\alpha_{j}}{m-j+1}\leq\alpha for all j ∈ [ m ] 𝑗 delimited-[] 𝑚 j\in[m] ; therefore, S ​ ( Δ ^ ( j ) + r ^ u 3 ) ≤ S ​ ( Δ ^ ( j ) + S − 1 ​ ( α ) 3 ) 𝑆 subscript ^ Δ 𝑗 subscript ^ 𝑟 𝑢 3 𝑆 subscript ^ Δ 𝑗 superscript 𝑆 1 𝛼 3 S\left(\frac{\widehat{\Delta}_{(j)}+\hat{r}_{u}}{3}\right)\leq S\left(\frac{\widehat{\Delta}_{(j)}+S^{-1}(\alpha)}{3}\right) . This completes the proof that 𝒮 u ​ ( r ^ u ) ≤ α subscript 𝒮 𝑢 subscript ^ 𝑟 𝑢 𝛼 \mathcal{S}_{u}(\hat{r}_{u})\leq\alpha .
+∎
+
+ Appendix D Proofs from Section 5.1 
+
+ D.1 Technical lemmas
+
+ We begin by stating several supporting technical lemmas, analogous to those in Section B for the single winner case.
+
+ Lemma D.1 (Winners must be active) . 
+
+ Suppose X ∈ A α 𝑋 subscript 𝐴 𝛼 X\in A_{\alpha} , and let ı ^ ( 1 ) , … , ı ^ ( k ) subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 \hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)} be the top k 𝑘 k coordinates of X 𝑋 X . Then, ı ^ ( 1 ) , … , ı ^ ( k ) ∈ ℐ α subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 subscript ℐ 𝛼 \hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}\in\mathcal{I}_{\alpha} . 
+
+ Proof.
+
+ Let i ( 1 ) ∗ , … , i ( k ) ∗ superscript subscript 𝑖 1 … superscript subscript 𝑖 𝑘 i_{(1)}^{*},\dots,i_{(k)}^{*} denote the top k 𝑘 k coordinates of θ 𝜃 \theta , and note that all of them must be active because Δ i ( j ) ∗ ( k ) = 0 superscript subscript Δ superscript subscript 𝑖 𝑗 𝑘 0 \Delta_{i_{(j)}^{*}}^{(k)}=0 for all j ∈ [ k ] 𝑗 delimited-[] 𝑘 j\in[k] . Now suppose that, in fact, ı ^ ( j ) ∈ ℐ α c subscript ^ italic-ı 𝑗 superscript subscript ℐ 𝛼 𝑐 \hat{\imath}_{(j)}\in\mathcal{I}_{\alpha}^{c} for some j ∈ [ k ] 𝑗 delimited-[] 𝑘 j\in[k] . Then, we know
+
+ X ı ^ ( j ) ≤ θ ı ^ ( j ) + max ⁡ { r α , Δ ı ^ ( j ) ( k ) / 2 } = θ ı ^ ( j ) + Δ ı ^ ( j ) ( k ) / 2 . subscript 𝑋 subscript ^ italic-ı 𝑗 subscript 𝜃 subscript ^ italic-ı 𝑗 subscript 𝑟 𝛼 subscript superscript Δ 𝑘 subscript ^ italic-ı 𝑗 2 subscript 𝜃 subscript ^ italic-ı 𝑗 subscript superscript Δ 𝑘 subscript ^ italic-ı 𝑗 2 X_{\hat{\imath}_{(j)}}\leq\theta_{\hat{\imath}_{(j)}}+\max\{r_{\alpha},\Delta^{(k)}_{\hat{\imath}_{(j)}}/2\}=\theta_{\hat{\imath}_{(j)}}+\Delta^{(k)}_{\hat{\imath}_{(j)}}/2. 
+
+ At the same time, because i ( j ′ ) ∗ superscript subscript 𝑖 superscript 𝑗 ′ i_{(j^{\prime})}^{*} are active for all j ′ ∈ [ k ] superscript 𝑗 ′ delimited-[] 𝑘 j^{\prime}\in[k] , we know
+
+ X i ( j ′ ) ∗ ≥ θ i ( j ′ ) ∗ − r α . subscript 𝑋 superscript subscript 𝑖 superscript 𝑗 ′ subscript 𝜃 superscript subscript 𝑖 superscript 𝑗 ′ subscript 𝑟 𝛼 X_{i_{(j^{\prime})}^{*}}\geq\theta_{i_{(j^{\prime})}^{*}}-r_{\alpha}. 
+
+ Putting the two inequalities together, we get
+
+ X ı ^ ( j ) − X i ( j ′ ) ∗ ≤ θ ı ^ ( j ) + Δ ı ^ ( j ) ( k ) / 2 − θ i ( j ′ ) ∗ + r α ≤ − Δ ı ^ ( j ) ( k ) / 2 + r α subscript 𝑋 subscript ^ italic-ı 𝑗 subscript 𝑋 subscript superscript 𝑖 superscript 𝑗 ′ subscript 𝜃 subscript ^ italic-ı 𝑗 superscript subscript Δ subscript ^ italic-ı 𝑗 𝑘 2 subscript 𝜃 superscript subscript 𝑖 superscript 𝑗 ′ subscript 𝑟 𝛼 superscript subscript Δ subscript ^ italic-ı 𝑗 𝑘 2 subscript 𝑟 𝛼 X_{\hat{\imath}_{(j)}}-X_{i^{*}_{(j^{\prime})}}\leq\theta_{\hat{\imath}_{(j)}}+\Delta_{\hat{\imath}_{(j)}}^{(k)}/2-\theta_{i_{(j^{\prime})}^{*}}+r_{\alpha}\leq-\Delta_{\hat{\imath}_{(j)}}^{(k)}/2+r_{\alpha} 
+
+ for all j ′ ∈ [ k ] superscript 𝑗 ′ delimited-[] 𝑘 j^{\prime}\in[k] . But X ı ^ ( j ) − X i ( j ′ ) ∗ ≥ 0 subscript 𝑋 subscript ^ italic-ı 𝑗 subscript 𝑋 subscript superscript 𝑖 superscript 𝑗 ′ 0 X_{\hat{\imath}_{(j)}}-X_{i^{*}_{(j^{\prime})}}\geq 0 for at least one j ′ ∈ [ k ] superscript 𝑗 ′ delimited-[] 𝑘 j^{\prime}\in[k] by the definition of ı ^ ( j ) subscript ^ italic-ı 𝑗 \hat{\imath}_{(j)} , implying r α ≥ Δ ı ^ ( j ) ( k ) / 2 subscript 𝑟 𝛼 superscript subscript Δ subscript ^ italic-ı 𝑗 𝑘 2 r_{\alpha}\geq\Delta_{\hat{\imath}_{(j)}}^{(k)}/2 and thus contradicting the claim that ı ^ ( j ) ∈ ℐ α c subscript ^ italic-ı 𝑗 superscript subscript ℐ 𝛼 𝑐 \hat{\imath}_{(j)}\in\mathcal{I}_{\alpha}^{c} .
+∎
+
+ Lemma D.2 (Only inactive gaps matter) . 
+
+ Fix θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} . 
+
+ (i) 
+
+ If θ ′ superscript 𝜃 ′ \theta^{\prime} is any vector such that Δ j ( k ) ​ ( θ ′ ) = Δ j ( k ) ​ ( θ ) superscript subscript Δ 𝑗 𝑘 superscript 𝜃 ′ superscript subscript Δ 𝑗 𝑘 𝜃 \Delta_{j}^{(k)}(\theta^{\prime})=\Delta_{j}^{(k)}(\theta) for j ∈ ℐ α c ​ ( θ ) 𝑗 superscript subscript ℐ 𝛼 𝑐 𝜃 j\in\mathcal{I}_{\alpha}^{c}(\theta) and Δ j ( k ) ​ ( θ ′ ) ≤ Δ j ( k ) ​ ( θ ) superscript subscript Δ 𝑗 𝑘 superscript 𝜃 ′ subscript superscript Δ 𝑘 𝑗 𝜃 \Delta_{j}^{(k)}(\theta^{\prime})\leq\Delta^{(k)}_{j}(\theta) for j ∈ ℐ α ​ ( θ ) 𝑗 subscript ℐ 𝛼 𝜃 j\in\mathcal{I}_{\alpha}(\theta) , then r α ​ ( θ ) = r α ​ ( θ ′ ) subscript 𝑟 𝛼 𝜃 subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta)=r_{\alpha}(\theta^{\prime}) . 
+
+ (ii) 
+
+ If θ ′ superscript 𝜃 ′ \theta^{\prime} is any vector such that Δ j ( k ) ​ ( θ ′ ) ≥ Δ j ( k ) ​ ( θ ) superscript subscript Δ 𝑗 𝑘 superscript 𝜃 ′ superscript subscript Δ 𝑗 𝑘 𝜃 \Delta_{j}^{(k)}(\theta^{\prime})\geq\Delta_{j}^{(k)}(\theta) for j ∈ ℐ α c ​ ( θ ) 𝑗 superscript subscript ℐ 𝛼 𝑐 𝜃 j\in\mathcal{I}_{\alpha}^{c}(\theta) , then r α ​ ( θ ′ ) ≤ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 ′ subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{\prime})\leq r_{\alpha}(\theta) . 
+
+ The proof of Lemma D.2 is identical to the proof of Lemma B.2 once we replace Δ j subscript Δ 𝑗 \Delta_{j} with Δ j ( k ) superscript subscript Δ 𝑗 𝑘 \Delta_{j}^{(k)} , and we therefore omit it.
+
+ Lemma D.3 (Increasing inactive coordinates cannot increase all their radii) . 
+
+ Fix a vector θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} and an index set ℐ ⊆ ℐ α c ​ ( θ ) ℐ superscript subscript ℐ 𝛼 𝑐 𝜃 \mathcal{I}\subseteq\mathcal{I}_{\alpha}^{c}(\theta) . Let θ ′ superscript 𝜃 ′ \theta^{\prime} be any vector such that Δ j ( k ) ​ ( θ ) ≤ Δ j ( k ) ​ ( θ ′ ) subscript superscript Δ 𝑘 𝑗 𝜃 subscript superscript Δ 𝑘 𝑗 superscript 𝜃 ′ \Delta^{(k)}_{j}(\theta)\leq\Delta^{(k)}_{j}(\theta^{\prime}) for all j ∈ ℐ α c ​ ( θ ) ∖ ℐ 𝑗 superscript subscript ℐ 𝛼 𝑐 𝜃 ℐ j\in\mathcal{I}_{\alpha}^{c}(\theta)\setminus\mathcal{I} and Δ j ( k ) ​ ( θ ′ ) < Δ j ( k ) ​ ( θ ) subscript superscript Δ 𝑘 𝑗 superscript 𝜃 ′ subscript superscript Δ 𝑘 𝑗 𝜃 \Delta^{(k)}_{j}(\theta^{\prime})<\Delta^{(k)}_{j}(\theta) for j ∈ ℐ 𝑗 ℐ j\in\mathcal{I} . Let
+ i 0 = arg ​ max j ∈ ℐ ⁡ Δ j ( k ) ​ ( θ ) . subscript 𝑖 0 subscript arg max 𝑗 ℐ subscript superscript Δ 𝑘 𝑗 𝜃 i_{0}=\operatorname*{arg\,max}_{j\in\mathcal{I}}\Delta^{(k)}_{j}(\theta). 
+Then, Δ i 0 ( k ) ​ ( θ ) / 2 ≥ max ⁡ { r α ​ ( θ ′ ) , Δ i 0 ( k ) ​ ( θ ′ ) / 2 } subscript superscript Δ 𝑘 subscript 𝑖 0 𝜃 2 subscript 𝑟 𝛼 superscript 𝜃 ′ subscript superscript Δ 𝑘 subscript 𝑖 0 superscript 𝜃 ′ 2 \Delta^{(k)}_{i_{0}}(\theta)/2\geq\max\{r_{\alpha}(\theta^{\prime}),\Delta^{(k)}_{i_{0}}(\theta^{\prime})/2\} . 
+
+ Once we replace Δ j subscript Δ 𝑗 \Delta_{j} with Δ j ( k ) superscript subscript Δ 𝑗 𝑘 \Delta_{j}^{(k)} , Lemma D.3 also follows the exact same proof as its single-winner counterpart, Lemma B.3 . Hence we omit the proof.
+
+ D.2 Proof of Lemma 5.1 
+
+ See 5.1 
+
+ Proof.
+
+ ( ⇐ ) ⇐ (\Leftarrow) By the definition of the projection region C ^ ı ^ ( 1 ) , … , ı ^ ( k ) α superscript subscript ^ 𝐶 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 𝛼 \widehat{C}_{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}}^{\alpha} , it suffices to show that X ∈ A α ​ ( θ 𝐭 ) 𝑋 subscript 𝐴 𝛼 superscript 𝜃 𝐭 X\in A_{\alpha}(\theta^{\mathbf{t}}) , since θ ı ^ ( j ) 𝐭 = t ı ^ ( j ) subscript superscript 𝜃 𝐭 subscript ^ italic-ı 𝑗 subscript 𝑡 subscript ^ italic-ı 𝑗 \theta^{\mathbf{t}}_{\hat{\imath}_{(j)}}=t_{\hat{\imath}_{(j)}} for all j ∈ [ k ] 𝑗 delimited-[] 𝑘 j\in[k] . In other words, we show that for all j ∈ [ m ] 𝑗 delimited-[] 𝑚 j\in[m] we have | X j − θ j 𝐭 | ≤ max ⁡ { r α ​ ( θ 𝐭 ) , Δ j ( k ) ​ ( θ 𝐭 ) / 2 } subscript 𝑋 𝑗 superscript subscript 𝜃 𝑗 𝐭 subscript 𝑟 𝛼 superscript 𝜃 𝐭 superscript subscript Δ 𝑗 𝑘 superscript 𝜃 𝐭 2 |X_{j}-\theta_{j}^{\mathbf{t}}|\leq\max\{r_{\alpha}(\theta^{\mathbf{t}}),\Delta_{j}^{(k)}(\theta^{\mathbf{t}})/2\} . This is true for coordinates { ı ^ ( 1 ) , … , ı ^ ( k ) } subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 \{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}\} by assumption:
+
+ | X ı ^ ( j ) − θ ı ^ ( j ) 𝐭 | = | X ı ^ ( j ) − t ı ^ ( j ) | ≤ r α ​ ( θ 𝐭 ) , subscript 𝑋 subscript ^ italic-ı 𝑗 superscript subscript 𝜃 subscript ^ italic-ı 𝑗 𝐭 subscript 𝑋 subscript ^ italic-ı 𝑗 subscript 𝑡 subscript ^ italic-ı 𝑗 subscript 𝑟 𝛼 superscript 𝜃 𝐭 |X_{\hat{\imath}_{(j)}}-\theta_{\hat{\imath}_{(j)}}^{\mathbf{t}}|=|X_{\hat{\imath}_{(j)}}-t_{\hat{\imath}_{(j)}}|\leq r_{\alpha}(\theta^{\mathbf{t}}), 
+
+ for all j ∈ [ k ] 𝑗 delimited-[] 𝑘 j\in[k] . For all other coordinates j ∉ { ı ^ ( 1 ) , … , ı ^ ( k ) } 𝑗 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 j\not\in\{{\hat{\imath}_{(1)}},\dots,{\hat{\imath}_{(k)}}\} , we split the analysis depending on whether X j ≤ 𝐭 ( k ) subscript 𝑋 𝑗 subscript 𝐭 𝑘 X_{j}\leq\mathbf{t}_{(k)} or not. If X j ≤ 𝐭 ( k ) subscript 𝑋 𝑗 subscript 𝐭 𝑘 X_{j}\leq\mathbf{t}_{(k)} , we have
+
+ | X j − θ j 𝐭 | = t ( k ) − X j 3 = t ( k ) − θ j 𝐭 2 = Δ j ( k ) ​ ( θ 𝐭 ) 2 . subscript 𝑋 𝑗 superscript subscript 𝜃 𝑗 𝐭 subscript 𝑡 𝑘 subscript 𝑋 𝑗 3 subscript 𝑡 𝑘 superscript subscript 𝜃 𝑗 𝐭 2 superscript subscript Δ 𝑗 𝑘 superscript 𝜃 𝐭 2 |X_{j}-\theta_{j}^{\mathbf{t}}|=\frac{t_{(k)}-X_{j}}{3}=\frac{t_{(k)}-\theta_{j}^{\mathbf{t}}}{2}=\frac{\Delta_{j}^{(k)}(\theta^{\mathbf{t}})}{2}. 
+
+ If X j > 𝐭 ( k ) subscript 𝑋 𝑗 subscript 𝐭 𝑘 X_{j}>\mathbf{t}_{(k)} , noting that we also know X j ≤ min j ∈ [ k ] ⁡ X ı ^ ( j ) subscript 𝑋 𝑗 subscript 𝑗 delimited-[] 𝑘 subscript 𝑋 subscript ^ italic-ı 𝑗 X_{j}\leq\min_{j\in[k]}X_{\hat{\imath}_{(j)}} and letting k 0 = arg ​ min j ∈ [ k ] ⁡ t ı ^ ( j ) subscript 𝑘 0 subscript arg min 𝑗 delimited-[] 𝑘 subscript 𝑡 subscript ^ italic-ı 𝑗 k_{0}=\operatorname*{arg\,min}_{j\in[k]}t_{\hat{\imath}_{(j)}} , then we have
+
+ | X j − θ j 𝐭 | = X j − 𝐭 ( k ) ≤ X ı ^ k 0 − 𝐭 ( k ) ≤ r α ​ ( θ 𝐭 ) , subscript 𝑋 𝑗 superscript subscript 𝜃 𝑗 𝐭 subscript 𝑋 𝑗 subscript 𝐭 𝑘 subscript 𝑋 subscript ^ italic-ı subscript 𝑘 0 subscript 𝐭 𝑘 subscript 𝑟 𝛼 superscript 𝜃 𝐭 |X_{j}-\theta_{j}^{\mathbf{t}}|=X_{j}-\mathbf{t}_{(k)}\leq X_{\hat{\imath}_{k_{0}}}-\mathbf{t}_{(k)}\leq r_{\alpha}(\theta^{\mathbf{t}}), 
+
+ where the last inequality is true by assumption. Therefore, we have shown | X j − θ j 𝐭 | ≤ max ⁡ { r α ​ ( θ 𝐭 ) , Δ j ( k ) ​ ( θ 𝐭 ) / 2 } subscript 𝑋 𝑗 superscript subscript 𝜃 𝑗 𝐭 subscript 𝑟 𝛼 superscript 𝜃 𝐭 superscript subscript Δ 𝑗 𝑘 superscript 𝜃 𝐭 2 |X_{j}-\theta_{j}^{\mathbf{t}}|\leq\max\{r_{\alpha}(\theta^{\mathbf{t}}),\Delta_{j}^{(k)}(\theta^{\mathbf{t}})/2\} for all j ∈ [ m ] 𝑗 delimited-[] 𝑚 j\in[m] , and thus X ∈ A α ​ ( θ 𝐭 ) 𝑋 subscript 𝐴 𝛼 superscript 𝜃 𝐭 X\in A_{\alpha}(\theta^{\mathbf{t}}) .
+
+ ( ⇒ ) ⇒ (\Rightarrow) The fact that 𝐭 ∈ C ^ ı ^ ( 1 ) , … , ı ^ ( k ) α 𝐭 superscript subscript ^ 𝐶 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 𝛼 \mathbf{t}\in\widehat{C}_{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}}^{\alpha} means that there exists some θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} with θ ı ^ ( j ) = t ı ^ ( j ) subscript 𝜃 subscript ^ italic-ı 𝑗 subscript 𝑡 subscript ^ italic-ı 𝑗 \theta_{\hat{\imath}_{(j)}}=t_{\hat{\imath}_{(j)}} for all j ∈ [ k ] 𝑗 delimited-[] 𝑘 j\in[k] , for which X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . We use Lemma D.1 , which says that ı ^ ( 1 ) , … , ı ^ ( k ) subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 \hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)} must be active indices for any θ 𝜃 \theta such that X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . Therefore, we know r α ​ ( θ ) ≥ Δ ı ^ ( j ) ( k ) ​ ( θ ) / 2 subscript 𝑟 𝛼 𝜃 subscript superscript Δ 𝑘 subscript ^ italic-ı 𝑗 𝜃 2 r_{\alpha}(\theta)\geq\Delta^{(k)}_{\hat{\imath}_{(j)}}(\theta)/2 for all j ∈ [ k ] 𝑗 delimited-[] 𝑘 j\in[k] , implying
+
+ | X ı ^ ( j ) − θ ı ^ ( j ) | = | X ı ^ ( j ) − t ı ^ ( j ) | ≤ max ⁡ { r α ​ ( θ ) , Δ ı ^ ( j ) ( k ) ​ ( θ ) / 2 } = r α ​ ( θ ) . subscript 𝑋 subscript ^ italic-ı 𝑗 subscript 𝜃 subscript ^ italic-ı 𝑗 subscript 𝑋 subscript ^ italic-ı 𝑗 subscript 𝑡 subscript ^ italic-ı 𝑗 subscript 𝑟 𝛼 𝜃 subscript superscript Δ 𝑘 subscript ^ italic-ı 𝑗 𝜃 2 subscript 𝑟 𝛼 𝜃 |X_{\hat{\imath}_{(j)}}-\theta_{\hat{\imath}_{(j)}}|=|X_{\hat{\imath}_{(j)}}-t_{\hat{\imath}_{(j)}}|\leq\max\{r_{\alpha}(\theta),\Delta^{(k)}_{\hat{\imath}_{(j)}}(\theta)/2\}=r_{\alpha}(\theta). 
+
+ (14) 
+
+ If we show r α ​ ( θ 𝐭 ) ≥ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 𝐭 subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{\mathbf{t}})\geq r_{\alpha}(\theta) the proof is complete, so now we focus on showing this fact.
+
+ Lemma D.2 (ii) gives a key characterization of the active radius: r α ​ ( θ ) subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta) is non-increasing in the inactive gaps. Therefore, if we prove that θ 𝐭 superscript 𝜃 𝐭 \theta^{\mathbf{t}} has the smallest inactive gaps of all θ 𝜃 \theta such that X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) , then the result follows. Formally, if Δ j ( k ) ​ ( θ ) ≥ Δ j ( k ) ​ ( θ 𝐭 ) superscript subscript Δ 𝑗 𝑘 𝜃 superscript subscript Δ 𝑗 𝑘 superscript 𝜃 𝐭 \Delta_{j}^{(k)}(\theta)\geq\Delta_{j}^{(k)}(\theta^{\mathbf{t}}) holds for all j ∈ ℐ α c ​ ( θ 𝐭 ) 𝑗 subscript superscript ℐ 𝑐 𝛼 superscript 𝜃 𝐭 j\in\mathcal{I}^{c}_{\alpha}(\theta^{\mathbf{t}}) , then r α ​ ( θ 𝐭 ) ≥ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 𝐭 subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{\mathbf{t}})\geq r_{\alpha}(\theta) .
+
+ Suppose this is not true: for some j ∈ ℐ α c ​ ( θ 𝐭 ) 𝑗 subscript superscript ℐ 𝑐 𝛼 superscript 𝜃 𝐭 j\in\mathcal{I}^{c}_{\alpha}(\theta^{\mathbf{t}}) , Δ j ( k ) ​ ( θ ) < Δ j ( k ) ​ ( θ 𝐭 ) superscript subscript Δ 𝑗 𝑘 𝜃 superscript subscript Δ 𝑗 𝑘 superscript 𝜃 𝐭 \Delta_{j}^{(k)}(\theta)<\Delta_{j}^{(k)}(\theta^{\mathbf{t}}) . First note that this means that θ j > θ j 𝐭 subscript 𝜃 𝑗 superscript subscript 𝜃 𝑗 𝐭 \theta_{j}>\theta_{j}^{\mathbf{t}} , because the k 𝑘 k -th largest coordinate of θ 𝜃 \theta , θ ( k ) subscript 𝜃 𝑘 \theta_{(k)} , is at least as large as the k 𝑘 k -th largest coordinate of θ 𝐭 superscript 𝜃 𝐭 \theta^{\mathbf{t}} : θ ( k ) ≥ min j ∈ [ k ] ⁡ θ ı ^ ( j ) = min j ∈ [ k ] ⁡ θ ı ^ ( j ) 𝐭 = 𝐭 ( k ) subscript 𝜃 𝑘 subscript 𝑗 delimited-[] 𝑘 subscript 𝜃 subscript ^ italic-ı 𝑗 subscript 𝑗 delimited-[] 𝑘 superscript subscript 𝜃 subscript ^ italic-ı 𝑗 𝐭 subscript 𝐭 𝑘 \theta_{(k)}\geq\min_{j\in[k]}\theta_{\hat{\imath}_{(j)}}=\min_{j\in[k]}\theta_{\hat{\imath}_{(j)}}^{\mathbf{t}}=\mathbf{t}_{(k)} . Note also that it must be that X j ≤ 𝐭 ( k ) subscript 𝑋 𝑗 subscript 𝐭 𝑘 X_{j}\leq\mathbf{t}_{(k)} and thus θ j 𝐭 superscript subscript 𝜃 𝑗 𝐭 \theta_{j}^{\mathbf{t}} must be equal to 2 3 ​ X j + 1 3 ​ 𝐭 ( k ) 2 3 subscript 𝑋 𝑗 1 3 subscript 𝐭 𝑘 \frac{2}{3}X_{j}+\frac{1}{3}\mathbf{t}_{(k)} ; if not, X j > 𝐭 ( k ) subscript 𝑋 𝑗 subscript 𝐭 𝑘 X_{j}>\mathbf{t}_{(k)} would imply Δ j ( k ) ​ ( θ 𝐭 ) = max ⁡ { 𝐭 ( k ) − θ j 𝐭 , 0 } = 0 subscript superscript Δ 𝑘 𝑗 superscript 𝜃 𝐭 subscript 𝐭 𝑘 superscript subscript 𝜃 𝑗 𝐭 0 0 \Delta^{(k)}_{j}(\theta^{\mathbf{t}})=\max\{\mathbf{t}_{(k)}-\theta_{j}^{\mathbf{t}},0\}=0 , contradicting the assumption that j 𝑗 j is inactive, j ∈ ℐ α c ​ ( θ 𝐭 ) 𝑗 subscript superscript ℐ 𝑐 𝛼 superscript 𝜃 𝐭 j\in\mathcal{I}^{c}_{\alpha}(\theta^{\mathbf{t}}) . Therefore,
+
+ θ j − X j > θ j 𝐭 − X j = 1 3 ​ ( 𝐭 ( k ) − X j ) = 1 2 ​ ( 𝐭 ( k ) − θ j 𝐭 ) = Δ j ( k ) ​ ( θ 𝐭 ) 2 . subscript 𝜃 𝑗 subscript 𝑋 𝑗 superscript subscript 𝜃 𝑗 𝐭 subscript 𝑋 𝑗 1 3 subscript 𝐭 𝑘 subscript 𝑋 𝑗 1 2 subscript 𝐭 𝑘 superscript subscript 𝜃 𝑗 𝐭 superscript subscript Δ 𝑗 𝑘 superscript 𝜃 𝐭 2 \theta_{j}-X_{j}>\theta_{j}^{\mathbf{t}}-X_{j}=\frac{1}{3}(\mathbf{t}_{(k)}-X_{j})=\frac{1}{2}(\mathbf{t}_{(k)}-\theta_{j}^{\mathbf{t}})=\frac{\Delta_{j}^{(k)}(\theta^{\mathbf{t}})}{2}. 
+
+ Lemma D.3 shows that there must be at least one j 𝑗 j for which Δ j ( k ) ​ ( θ ) < Δ j ( k ) ​ ( θ 𝐭 ) superscript subscript Δ 𝑗 𝑘 𝜃 superscript subscript Δ 𝑗 𝑘 superscript 𝜃 𝐭 \Delta_{j}^{(k)}(\theta)<\Delta_{j}^{(k)}(\theta^{\mathbf{t}}) , such that Δ j ( k ) ​ ( θ 𝐭 ) / 2 ≥ max ⁡ { r α ​ ( θ ) , Δ j ( k ) ​ ( θ ) / 2 } superscript subscript Δ 𝑗 𝑘 superscript 𝜃 𝐭 2 subscript 𝑟 𝛼 𝜃 superscript subscript Δ 𝑗 𝑘 𝜃 2 \Delta_{j}^{(k)}(\theta^{\mathbf{t}})/2\geq\max\{r_{\alpha}(\theta),\Delta_{j}^{(k)}(\theta)/2\} . As a result, there must exist a coordinate j 𝑗 j such that θ j − X j > max ⁡ { r α ​ ( θ ) , Δ j ( k ) ​ ( θ ) / 2 } subscript 𝜃 𝑗 subscript 𝑋 𝑗 subscript 𝑟 𝛼 𝜃 superscript subscript Δ 𝑗 𝑘 𝜃 2 \theta_{j}-X_{j}>\max\{r_{\alpha}(\theta),\Delta_{j}^{(k)}(\theta)/2\} , which contradicts the claim that X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . Therefore, we must in fact have Δ j ( k ) ​ ( θ ) ≥ Δ j ( k ) ​ ( θ 𝐭 ) superscript subscript Δ 𝑗 𝑘 𝜃 superscript subscript Δ 𝑗 𝑘 superscript 𝜃 𝐭 \Delta_{j}^{(k)}(\theta)\geq\Delta_{j}^{(k)}(\theta^{\mathbf{t}}) for all j ∈ ℐ α c ​ ( θ 𝐭 ) 𝑗 subscript superscript ℐ 𝑐 𝛼 superscript 𝜃 𝐭 j\in\mathcal{I}^{c}_{\alpha}(\theta^{\mathbf{t}}) .
+
+ Finally, r α ​ ( θ 𝐭 ) ≥ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 𝐭 subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{\mathbf{t}})\geq r_{\alpha}(\theta) follows by invoking Lemma D.2 (ii). Going back to Eq. ( 14 ) and applying this inequality completes the proof.
+∎
+
+ D.3 Proof of Lemma 5.2 
+
+ See 5.2 
+
+ Proof.
+
+ Lemma 5.1 implies max j ∈ [ k ] ⁡ | r ı ^ ( j ) | ≤ r α ​ ( θ 𝐭 ) subscript 𝑗 delimited-[] 𝑘 subscript 𝑟 subscript ^ italic-ı 𝑗 subscript 𝑟 𝛼 superscript 𝜃 𝐭 \max_{j\in[k]}|r_{\hat{\imath}_{(j)}}|\leq r_{\alpha}(\theta^{\mathbf{t}}) , where 𝐭 = ( t ı ^ ( 1 ) , … , t ı ^ ( k ) ) = ( X ı ^ ( 1 ) − r ı ^ ( 1 ) , … , X ı ^ ( k ) − r ı ^ ( k ) ) . 𝐭 subscript 𝑡 subscript ^ italic-ı 1 … subscript 𝑡 subscript ^ italic-ı 𝑘 subscript 𝑋 subscript ^ italic-ı 1 subscript 𝑟 subscript ^ italic-ı 1 … subscript 𝑋 subscript ^ italic-ı 𝑘 subscript 𝑟 subscript ^ italic-ı 𝑘 \mathbf{t}=(t_{\hat{\imath}_{(1)}},\dots,t_{\hat{\imath}_{(k)}})=(X_{\hat{\imath}_{(1)}}-r_{\hat{\imath}_{(1)}},\dots,X_{\hat{\imath}_{(k)}}-\leavevmode\nobreak\ r_{\hat{\imath}_{(k)}}). 
+Let
+
+ 𝐭 ~ = ( t ~ ı ^ ( 1 ) , … , t ~ ı ^ ( k ) ) = ( X ı ^ ( 1 ) − | r ı ^ ( j 0 ) | , … , X ı ^ ( k ) − | r ı ^ ( j 0 ) | ) ,  where  ​ j 0 = arg ​ max j ∈ [ k ] ⁡ | r ı ^ ( j ) | . formulae-sequence ~ 𝐭 subscript ~ 𝑡 subscript ^ italic-ı 1 … subscript ~ 𝑡 subscript ^ italic-ı 𝑘 subscript 𝑋 subscript ^ italic-ı 1 subscript 𝑟 subscript ^ italic-ı subscript 𝑗 0 … subscript 𝑋 subscript ^ italic-ı 𝑘 subscript 𝑟 subscript ^ italic-ı subscript 𝑗 0  where  subscript 𝑗 0 subscript arg max 𝑗 delimited-[] 𝑘 subscript 𝑟 subscript ^ italic-ı 𝑗 \tilde{\mathbf{t}}=(\tilde{t}_{\hat{\imath}_{(1)}},\dots,\tilde{t}_{\hat{\imath}_{(k)}})=(X_{\hat{\imath}_{(1)}}-|r_{\hat{\imath}_{(j_{0})}}|,\dots,X_{\hat{\imath}_{(k)}}-|r_{\hat{\imath}_{(j_{0})}}|),\text{ where }j_{0}=\operatorname*{arg\,max}_{j\in[k]}|r_{\hat{\imath}_{(j)}}|. 
+
+ Clearly, r α ​ ( θ 𝐭 ~ ) ≥ r α ​ ( θ 𝐭 ) subscript 𝑟 𝛼 superscript 𝜃 ~ 𝐭 subscript 𝑟 𝛼 superscript 𝜃 𝐭 r_{\alpha}(\theta^{\tilde{\mathbf{t}}})\geq r_{\alpha}(\theta^{\mathbf{t}}) since the gaps induced by 𝐭 ~ ~ 𝐭 \tilde{\mathbf{t}} can only be smaller. Therefore, by Lemma 5.1 we have
+
+ | r ı ^ ( j 0 ) | = max j ∈ [ k ] ⁡ | X ı ^ ( j ) − t ~ ı ^ ( j ) | = max j ∈ [ k ] ⁡ | X ı ^ ( j ) − t ı ^ ( j ) | ≤ r α ​ ( θ 𝐭 ~ ) = r α ​ ( θ ~ | r ı ^ ( j 0 ) | ) , subscript 𝑟 subscript ^ italic-ı subscript 𝑗 0 subscript 𝑗 delimited-[] 𝑘 subscript 𝑋 subscript ^ italic-ı 𝑗 subscript ~ 𝑡 subscript ^ italic-ı 𝑗 subscript 𝑗 delimited-[] 𝑘 subscript 𝑋 subscript ^ italic-ı 𝑗 subscript 𝑡 subscript ^ italic-ı 𝑗 subscript 𝑟 𝛼 superscript 𝜃 ~ 𝐭 subscript 𝑟 𝛼 superscript ~ 𝜃 subscript 𝑟 subscript ^ italic-ı subscript 𝑗 0 |r_{\hat{\imath}_{(j_{0})}}|=\max_{j\in[k]}|X_{\hat{\imath}_{(j)}}-\tilde{t}_{\hat{\imath}_{(j)}}|=\max_{j\in[k]}|X_{\hat{\imath}_{(j)}}-t_{\hat{\imath}_{(j)}}|\leq r_{\alpha}(\theta^{\tilde{\mathbf{t}}})=r_{\alpha}(\tilde{\theta}^{|r_{\hat{\imath}_{(j_{0})}}|}), 
+
+ where the last step simply uses the fact that θ 𝐭 ~ = θ ~ | r ı ^ ( j 0 ) | superscript 𝜃 ~ 𝐭 superscript ~ 𝜃 subscript 𝑟 subscript ^ italic-ı subscript 𝑗 0 \theta^{\tilde{\mathbf{t}}}=\tilde{\theta}^{|r_{\hat{\imath}_{(j_{0})}}|} .
+∎
+
+ D.4 Proof of Lemma 5.3 
+
+ See 5.3 
+
+ Proof.
+
+ Recall the definition of θ ~ r superscript ~ 𝜃 𝑟 \tilde{\theta}^{r} :
+
+ θ ~ j r = { X j − r if  ​ j ∈ { ı ^ ( 1 ) , … , ı ^ ( k ) } ; min ⁡ { 2 3 ​ X j + 1 3 ​ ( X ı ^ ( k ) − r ) , X ı ^ ( k ) − r } if  ​ j ∉ { ı ^ ( 1 ) , … , ı ^ ( k ) } . superscript subscript ~ 𝜃 𝑗 𝑟 cases subscript 𝑋 𝑗 𝑟 if  𝑗 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 2 3 subscript 𝑋 𝑗 1 3 subscript 𝑋 subscript ^ italic-ı 𝑘 𝑟 subscript 𝑋 subscript ^ italic-ı 𝑘 𝑟 if  𝑗 subscript ^ italic-ı 1 … subscript ^ italic-ı 𝑘 \tilde{\theta}_{j}^{r}=\begin{cases}X_{j}-r&\text{if }j\in\{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}\};\\
+\min\left\{\frac{2}{3}X_{j}+\frac{1}{3}(X_{\hat{\imath}_{(k)}}-r),X_{\hat{\imath}_{(k)}}-r\right\}&\text{if }j\not\in\{\hat{\imath}_{(1)},\dots,\hat{\imath}_{(k)}\}.\end{cases} 
+
+ For any r 𝑟 r , we know that by definition r α ​ ( θ ~ r ) subscript 𝑟 𝛼 superscript ~ 𝜃 𝑟 r_{\alpha}(\tilde{\theta}^{r}) satisfies
+
+ α = ∑ j = 1 m S ​ ( max ⁡ { r α ​ ( θ ~ r ) , Δ j ( k ) ​ ( θ ~ r ) 2 } ) . 𝛼 superscript subscript 𝑗 1 𝑚 𝑆 subscript 𝑟 𝛼 superscript ~ 𝜃 𝑟 subscript superscript Δ 𝑘 𝑗 superscript ~ 𝜃 𝑟 2 \alpha=\sum_{j=1}^{m}S\left(\max\left\{r_{\alpha}(\tilde{\theta}^{r}),\frac{\Delta^{(k)}_{j}(\tilde{\theta}^{r})}{2}\right\}\right). 
+
+ The gaps are equal to Δ j ( k ) ​ ( θ ~ r ) = max ⁡ { 0 , 2 3 ​ ( X ı ^ ( k ) − r − X j ) } = max ⁡ { 0 , 2 3 ​ ( Δ ^ j ( k ) − r ) } subscript superscript Δ 𝑘 𝑗 superscript ~ 𝜃 𝑟 0 2 3 subscript 𝑋 subscript ^ italic-ı 𝑘 𝑟 subscript 𝑋 𝑗 0 2 3 superscript subscript ^ Δ 𝑗 𝑘 𝑟 \Delta^{(k)}_{j}(\tilde{\theta}^{r})=\max\{0,\frac{2}{3}(X_{\hat{\imath}_{(k)}}-r-X_{j})\}=\max\{0,\frac{2}{3}(\widehat{\Delta}_{j}^{(k)}-r)\} . Since r max subscript 𝑟 r_{\max} is the maximum r 𝑟 r such that r ≤ r α ​ ( θ ~ r ) 𝑟 subscript 𝑟 𝛼 superscript ~ 𝜃 𝑟 r\leq r_{\alpha}(\tilde{\theta}^{r}) , by the continuity of the noise we know that it must satisfy the boundary condition r max = r α ​ ( θ ~ r max ) subscript 𝑟 subscript 𝑟 𝛼 superscript ~ 𝜃 subscript 𝑟 r_{\max}=r_{\alpha}(\tilde{\theta}^{r_{\max}}) . This, finally, implies the claim of the lemma:
+
+ α = ∑ j = 1 m S ​ ( max ⁡ { r max , Δ ^ j ( k ) − r max 3 } ) . 𝛼 superscript subscript 𝑗 1 𝑚 𝑆 subscript 𝑟 superscript subscript ^ Δ 𝑗 𝑘 subscript 𝑟 3 \alpha=\sum_{j=1}^{m}S\left(\max\left\{r_{\max},\frac{\widehat{\Delta}_{j}^{(k)}-r_{\max}}{3}\right\}\right). 
+
+ ∎
+
+ Appendix E Proofs from Section 5.2 
+
+ E.1 Proof of Proposition 5.1 
+
+ See 5.1 
+
+ Proof.
+
+ ( t ∈ C ^ ı ^ α ⇒ t ∈ C ^ ∗ α ) 𝑡 subscript superscript ^ 𝐶 𝛼 ^ italic-ı ⇒ 𝑡 subscript superscript ^ 𝐶 𝛼 (t\in\widehat{C}^{\alpha}_{\hat{\imath}}\Rightarrow t\in\widehat{C}^{\alpha}_{*}) Consider the “worst-case” vector θ t superscript 𝜃 𝑡 \theta^{t} from Eq. ( 3 ). Lemma 3.1 implicitly shows that, if t ∈ C ^ ı ^ α 𝑡 subscript superscript ^ 𝐶 𝛼 ^ italic-ı t\in\widehat{C}^{\alpha}_{\hat{\imath}} , then X ∈ A α ​ ( θ t ) 𝑋 subscript 𝐴 𝛼 superscript 𝜃 𝑡 X\in A_{\alpha}(\theta^{t}) . This is true because | X ı ^ − θ ı ^ t | ≤ r α ​ ( θ t ) subscript 𝑋 ^ italic-ı subscript superscript 𝜃 𝑡 ^ italic-ı subscript 𝑟 𝛼 superscript 𝜃 𝑡 |X_{\hat{\imath}}-\theta^{t}_{\hat{\imath}}|\leq r_{\alpha}(\theta^{t}) by the main claim of Lemma 3.1 , and for all other indices j 𝑗 j we have | X j − θ j t | ≤ max ⁡ { Δ j ​ ( θ t ) 2 , r α ​ ( θ t ) } subscript 𝑋 𝑗 subscript superscript 𝜃 𝑡 𝑗 subscript Δ 𝑗 superscript 𝜃 𝑡 2 subscript 𝑟 𝛼 superscript 𝜃 𝑡 |X_{j}-\theta^{t}_{j}|\leq\max\{\frac{\Delta_{j}(\theta^{t})}{2},r_{\alpha}(\theta^{t})\} , as shown in Eq. ( 10 ) and Eq. ( 11 ).
+Since t 𝑡 t is the population winner at θ t superscript 𝜃 𝑡 \theta^{t} , then that immediately gives t ∈ C ^ ∗ α 𝑡 subscript superscript ^ 𝐶 𝛼 t\in\widehat{C}^{\alpha}_{*} , as desired.
+
+ ( t ∈ C ^ ∗ α ⇒ t ∈ C ^ ı ^ α ) 𝑡 subscript superscript ^ 𝐶 𝛼 ⇒ 𝑡 subscript superscript ^ 𝐶 𝛼 ^ italic-ı (t\in\widehat{C}^{\alpha}_{*}\Rightarrow t\in\widehat{C}^{\alpha}_{\hat{\imath}}) 
+Take any θ 𝜃 \theta such that X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . Let θ swap superscript 𝜃 swap \theta^{\mathrm{swap}} be equal to θ 𝜃 \theta , except that we swap the values at i ∗ superscript 𝑖 i^{*} and ı ^ ^ italic-ı \hat{\imath} : θ ı ^ swap = θ i ∗ subscript superscript 𝜃 swap ^ italic-ı subscript 𝜃 superscript 𝑖 \theta^{\mathrm{swap}}_{\hat{\imath}}=\theta_{i^{*}} and θ i ∗ swap = θ ı ^ subscript superscript 𝜃 swap superscript 𝑖 subscript 𝜃 ^ italic-ı \theta^{\mathrm{swap}}_{i^{*}}=\theta_{\hat{\imath}} . Note that throughout the proof i ∗ superscript 𝑖 i^{*} denotes the population winner at θ 𝜃 \theta , not θ swap superscript 𝜃 swap \theta^{\mathrm{swap}} .
+We argue that X ∈ A α ​ ( θ swap ) 𝑋 subscript 𝐴 𝛼 superscript 𝜃 swap X\in A_{\alpha}(\theta^{\mathrm{swap}}) . Since Δ j ​ ( θ ) = Δ j ​ ( θ swap ) subscript Δ 𝑗 𝜃 subscript Δ 𝑗 superscript 𝜃 swap \Delta_{j}(\theta)=\Delta_{j}(\theta^{\mathrm{swap}}) for j ∉ { ı ^ , i ∗ } 𝑗 ^ italic-ı superscript 𝑖 j\not\in\{\hat{\imath},i^{*}\} and
+ r α ​ ( θ swap ) = r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 swap subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{\mathrm{swap}})=r_{\alpha}(\theta) by the symmetry of 𝐒 𝐒 \mathbf{S} , it suffices to focus on the winning indices and show
+
+ | X i − θ i swap | ≤ r α ​ ( θ swap ) ​  for  ​ i ∈ { ı ^ , i ∗ } . subscript 𝑋 𝑖 subscript superscript 𝜃 swap 𝑖 subscript 𝑟 𝛼 superscript 𝜃 swap  for  𝑖 ^ italic-ı superscript 𝑖 |X_{i}-\theta^{\mathrm{swap}}_{i}|\leq r_{\alpha}(\theta^{\mathrm{swap}})\text{ for }i\in\{\hat{\imath},i^{*}\}. 
+
+ (15) 
+
+ At coordinate ı ^ ^ italic-ı \hat{\imath} we have:
+
+ | X ı ^ − θ ı ^ swap | subscript 𝑋 ^ italic-ı subscript superscript 𝜃 swap ^ italic-ı \displaystyle|X_{\hat{\imath}}-\theta^{\mathrm{swap}}_{\hat{\imath}}| 
+ = max ⁡ { X ı ^ − θ ı ^ swap , θ ı ^ swap − X ı ^ } absent subscript 𝑋 ^ italic-ı subscript superscript 𝜃 swap ^ italic-ı subscript superscript 𝜃 swap ^ italic-ı subscript 𝑋 ^ italic-ı \displaystyle=\max\{X_{\hat{\imath}}-\theta^{\mathrm{swap}}_{\hat{\imath}},\theta^{\mathrm{swap}}_{\hat{\imath}}-X_{\hat{\imath}}\} 
+
+ = max ⁡ { X ı ^ − θ i ∗ , θ i ∗ − X ı ^ } ≤ max ⁡ { X ı ^ − θ ı ^ , θ i ∗ − X i ∗ } ≤ r α ​ ( θ ) , absent subscript 𝑋 ^ italic-ı subscript 𝜃 superscript 𝑖 subscript 𝜃 superscript 𝑖 subscript 𝑋 ^ italic-ı subscript 𝑋 ^ italic-ı subscript 𝜃 ^ italic-ı subscript 𝜃 superscript 𝑖 subscript 𝑋 superscript 𝑖 subscript 𝑟 𝛼 𝜃 \displaystyle=\max\{X_{\hat{\imath}}-\theta_{i^{*}},\theta_{i^{*}}-X_{\hat{\imath}}\}\leq\max\{X_{\hat{\imath}}-\theta_{\hat{\imath}},\theta_{i^{*}}-X_{i^{*}}\}\leq r_{\alpha}(\theta), 
+
+ since X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . Similarly, at coordinate i ∗ superscript 𝑖 i^{*} we have:
+
+ | X i ∗ − θ i ∗ swap | subscript 𝑋 superscript 𝑖 subscript superscript 𝜃 swap superscript 𝑖 \displaystyle|X_{i^{*}}-\theta^{\mathrm{swap}}_{i^{*}}| 
+ = max ⁡ { X i ∗ − θ i ∗ swap , θ i ∗ swap − X i ∗ } absent subscript 𝑋 superscript 𝑖 subscript superscript 𝜃 swap superscript 𝑖 subscript superscript 𝜃 swap superscript 𝑖 subscript 𝑋 superscript 𝑖 \displaystyle=\max\{X_{i^{*}}-\theta^{\mathrm{swap}}_{i^{*}},\theta^{\mathrm{swap}}_{i^{*}}-X_{i^{*}}\} 
+
+ = max ⁡ { X i ∗ − θ ı ^ , θ ı ^ − X i ∗ } ≤ max ⁡ { X ı ^ − θ ı ^ , θ i ∗ − X i ∗ } ≤ r α ​ ( θ ) . absent subscript 𝑋 superscript 𝑖 subscript 𝜃 ^ italic-ı subscript 𝜃 ^ italic-ı subscript 𝑋 superscript 𝑖 subscript 𝑋 ^ italic-ı subscript 𝜃 ^ italic-ı subscript 𝜃 superscript 𝑖 subscript 𝑋 superscript 𝑖 subscript 𝑟 𝛼 𝜃 \displaystyle=\max\{X_{i^{*}}-\theta_{\hat{\imath}},\theta_{\hat{\imath}}-X_{i^{*}}\}\leq\max\{X_{\hat{\imath}}-\theta_{\hat{\imath}},\theta_{i^{*}}-X_{i^{*}}\}\leq r_{\alpha}(\theta). 
+
+ This shows Eq. ( 15 ), and thus that X ∈ A α ​ ( θ swap ) 𝑋 subscript 𝐴 𝛼 superscript 𝜃 swap X\in A_{\alpha}(\theta^{\mathrm{swap}}) .
+
+ If t ∈ C ^ ∗ α 𝑡 subscript superscript ^ 𝐶 𝛼 t\in\widehat{C}^{\alpha}_{*} , then that means that there exists a θ 𝜃 \theta such that θ i ∗ = t subscript 𝜃 superscript 𝑖 𝑡 \theta_{i^{*}}=t and X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . Since we have shown X ∈ A α ​ ( θ swap ) 𝑋 subscript 𝐴 𝛼 superscript 𝜃 swap X\in A_{\alpha}(\theta^{\mathrm{swap}}) and θ ı ^ swap = t subscript superscript 𝜃 swap ^ italic-ı 𝑡 \theta^{\mathrm{swap}}_{\hat{\imath}}=t , then that means that t ∈ C ^ ı ^ α 𝑡 subscript superscript ^ 𝐶 𝛼 ^ italic-ı t\in\widehat{C}^{\alpha}_{\hat{\imath}} .
+∎
+
+ E.2 Proof of Proposition 5.2 
+
+ See 5.2 
+
+ Proof.
+
+ Using the fact that t l = X ı ^ − r α ​ ( θ t l ) subscript 𝑡 𝑙 subscript 𝑋 ^ italic-ı subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 t_{l}=X_{\hat{\imath}}-r_{\alpha}(\theta^{t_{l}}) , we know
+
+ { i ∈ [ m ] : X i ≥ X ı ^ − 2 ​ r α ​ ( θ t l ) } = { i ∈ [ m ] : X i + r α ​ ( θ t l ) ≥ t l } . conditional-set 𝑖 delimited-[] 𝑚 subscript 𝑋 𝑖 subscript 𝑋 ^ italic-ı 2 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 conditional-set 𝑖 delimited-[] 𝑚 subscript 𝑋 𝑖 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 subscript 𝑡 𝑙 \{i\in[m]:X_{i}\geq X_{\hat{\imath}}-2r_{\alpha}(\theta^{t_{l}})\}=\{i\in[m]:X_{i}+r_{\alpha}(\theta^{t_{l}})\geq t_{l}\}. 
+
+ In the rest of the proof, we show that ℐ ^ α superscript ^ ℐ 𝛼 \widehat{\mathcal{I}}^{\alpha} is equivalent to the set on the right-hand side.
+
+ ( i ∈ ℐ ^ α ⇒ X i + r α ​ ( θ t l ) ≥ t l ) 𝑖 superscript ^ ℐ 𝛼 ⇒ subscript 𝑋 𝑖 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 subscript 𝑡 𝑙 (i\in\widehat{\mathcal{I}}^{\alpha}\Rightarrow X_{i}+r_{\alpha}(\theta^{t_{l}})\geq t_{l}) If i ∈ ℐ ^ α 𝑖 superscript ^ ℐ 𝛼 i\in\widehat{\mathcal{I}}^{\alpha} , then there exists a vector θ 𝜃 \theta such that X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) and θ i ≥ θ ı ^ subscript 𝜃 𝑖 subscript 𝜃 ^ italic-ı \theta_{i}\geq\theta_{\hat{\imath}} . By Lemma 3.1 , we know that θ ı ^ ≥ t l subscript 𝜃 ^ italic-ı subscript 𝑡 𝑙 \theta_{\hat{\imath}}\geq t_{l} . By the fact that θ i subscript 𝜃 𝑖 \theta_{i} is active, since Δ i ​ ( θ ) = 0 subscript Δ 𝑖 𝜃 0 \Delta_{i}(\theta)=0 , we know X i + r α ​ ( θ ) ≥ θ i subscript 𝑋 𝑖 subscript 𝑟 𝛼 𝜃 subscript 𝜃 𝑖 X_{i}+r_{\alpha}(\theta)\geq\theta_{i} . Putting these facts together gives:
+
+ X i + r α ​ ( θ ) ≥ θ i ≥ θ ı ^ ≥ t l . subscript 𝑋 𝑖 subscript 𝑟 𝛼 𝜃 subscript 𝜃 𝑖 subscript 𝜃 ^ italic-ı subscript 𝑡 𝑙 X_{i}+r_{\alpha}(\theta)\geq\theta_{i}\geq\theta_{\hat{\imath}}\geq t_{l}. 
+
+ Since r α ​ ( θ t l ) subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 r_{\alpha}(\theta^{t_{l}}) is the maximum active radius across all θ 𝜃 \theta with X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) , we have r α ​ ( θ t l ) ≥ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{t_{l}})\geq r_{\alpha}(\theta) and thus we have proved the desired claim.
+
+ ( i ∈ ℐ ^ α ⇐ X i + r α ​ ( θ t l ) ≥ t l ) 𝑖 superscript ^ ℐ 𝛼 ⇐ subscript 𝑋 𝑖 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 subscript 𝑡 𝑙 (i\in\widehat{\mathcal{I}}^{\alpha}\Leftarrow X_{i}+r_{\alpha}(\theta^{t_{l}})\geq t_{l}) First, notice that X i + r α ​ ( θ t l ) ≥ t l subscript 𝑋 𝑖 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 subscript 𝑡 𝑙 X_{i}+r_{\alpha}(\theta^{t_{l}})\geq t_{l} implies that i 𝑖 i must be an active index at θ t l superscript 𝜃 subscript 𝑡 𝑙 \theta^{t_{l}} . This is true because this inequality immediately implies r α ​ ( θ t l ) ≥ 1 3 ​ ( t l − X i ) = Δ i ​ ( θ t l ) / 2 subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 1 3 subscript 𝑡 𝑙 subscript 𝑋 𝑖 subscript Δ 𝑖 superscript 𝜃 subscript 𝑡 𝑙 2 r_{\alpha}(\theta^{t_{l}})\geq\frac{1}{3}(t_{l}-X_{i})=\Delta_{i}(\theta^{t_{l}})/2 . Next, Lemma B.2 (i) implies that we can define θ ′ superscript 𝜃 ′ \theta^{\prime} that is identical to θ t l superscript 𝜃 subscript 𝑡 𝑙 \theta^{t_{l}} , except that θ i ′ = t l subscript superscript 𝜃 ′ 𝑖 subscript 𝑡 𝑙 \theta^{\prime}_{i}=t_{l} , without changing the active radius: r α ​ ( θ t l ) = r α ​ ( θ ′ ) subscript 𝑟 𝛼 superscript 𝜃 subscript 𝑡 𝑙 subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta^{t_{l}})=r_{\alpha}(\theta^{\prime}) . Since
+
+ − r α ​ ( θ ′ ) ≤ X i − t l ≤ X ı ^ − t l ≤ r α ​ ( θ ′ ) , subscript 𝑟 𝛼 superscript 𝜃 ′ subscript 𝑋 𝑖 subscript 𝑡 𝑙 subscript 𝑋 ^ italic-ı subscript 𝑡 𝑙 subscript 𝑟 𝛼 superscript 𝜃 ′ -r_{\alpha}(\theta^{\prime})\leq X_{i}-t_{l}\leq X_{\hat{\imath}}-t_{l}\leq r_{\alpha}(\theta^{\prime}), 
+
+ we have X ∈ A α ​ ( θ ′ ) 𝑋 subscript 𝐴 𝛼 superscript 𝜃 ′ X\in A_{\alpha}(\theta^{\prime}) . However, since i 𝑖 i is one of the population winners at θ ′ superscript 𝜃 ′ \theta^{\prime} , we have shown i ∈ ℐ ^ α 𝑖 superscript ^ ℐ 𝛼 i\in\widehat{\mathcal{I}}^{\alpha} .
+∎
+
+ Appendix F Proofs from Section 5.3 
+
+ F.1 Proof of Proposition 5.3 
+
+ See 5.3 
+
+ Proof.
+
+ Recall from Proposition 5.1 that C ^ i ∗ α = C ^ ı ^ α superscript subscript ^ 𝐶 superscript 𝑖 𝛼 superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}_{i^{*}}^{\alpha}=\widehat{C}_{\hat{\imath}}^{\alpha} is a confidence set for the population winner θ ∗ superscript 𝜃 \theta^{*} .
+We stratify the set C ^ j α superscript subscript ^ 𝐶 𝑗 𝛼 \widehat{C}_{j}^{\alpha} based on the value of the population winner:
+
+ C ^ j α superscript subscript ^ 𝐶 𝑗 𝛼 \displaystyle\widehat{C}_{j}^{\alpha} 
+ = { t : θ ∈ C ^ α , θ j = t } = ∪ s ∈ C ^ i ∗ α { t : θ ∈ C ^ α , θ j = t , θ ∗ = s } . absent conditional-set 𝑡 formulae-sequence 𝜃 superscript ^ 𝐶 𝛼 subscript 𝜃 𝑗 𝑡 subscript 𝑠 superscript subscript ^ 𝐶 superscript 𝑖 𝛼 conditional-set 𝑡 formulae-sequence 𝜃 superscript ^ 𝐶 𝛼 formulae-sequence subscript 𝜃 𝑗 𝑡 superscript 𝜃 𝑠 \displaystyle=\left\{t:\theta\in\widehat{C}^{\alpha},\theta_{j}=t\right\}=\cup_{s\in\widehat{C}_{i^{*}}^{\alpha}}\left\{t:\theta\in\widehat{C}^{\alpha},\theta_{j}=t,\theta^{*}=s\right\}. 
+
+ We next further stratify based on whether coordinate j 𝑗 j is active or not at θ 𝜃 \theta :
+
+ C ^ j α superscript subscript ^ 𝐶 𝑗 𝛼 \displaystyle\widehat{C}_{j}^{\alpha} 
+ = ( ∪ s ∈ C ^ i ∗ α { t : θ ∈ C ^ α , θ j = t , θ ∗ = s , j ∈ ℐ α ​ ( θ ) } ) ∪ ( ∪ s ∈ C ^ i ∗ α { t : θ ∈ C ^ α , θ j = t , θ ∗ = s , j ∉ ℐ α ​ ( θ ) } ) absent subscript 𝑠 superscript subscript ^ 𝐶 superscript 𝑖 𝛼 conditional-set 𝑡 formulae-sequence 𝜃 superscript ^ 𝐶 𝛼 formulae-sequence subscript 𝜃 𝑗 𝑡 formulae-sequence superscript 𝜃 𝑠 𝑗 subscript ℐ 𝛼 𝜃 subscript 𝑠 superscript subscript ^ 𝐶 superscript 𝑖 𝛼 conditional-set 𝑡 formulae-sequence 𝜃 superscript ^ 𝐶 𝛼 formulae-sequence subscript 𝜃 𝑗 𝑡 formulae-sequence superscript 𝜃 𝑠 𝑗 subscript ℐ 𝛼 𝜃 \displaystyle=\left(\cup_{s\in\widehat{C}_{i^{*}}^{\alpha}}\left\{t:\theta\in\widehat{C}^{\alpha},\theta_{j}=t,\theta^{*}=s,j\in\mathcal{I}_{\alpha}(\theta)\right\}\right)\cup\left(\cup_{s\in\widehat{C}_{i^{*}}^{\alpha}}\left\{t:\theta\in\widehat{C}^{\alpha},\theta_{j}=t,\theta^{*}=s,j\not\in\mathcal{I}_{\alpha}(\theta)\right\}\right) 
+
+ := C ^ j ℐ , α ∪ C ^ j ℐ c , α . assign absent superscript subscript ^ 𝐶 𝑗 ℐ 𝛼 superscript subscript ^ 𝐶 𝑗 superscript ℐ 𝑐 𝛼 \displaystyle:=\widehat{C}_{j}^{\mathcal{I},\alpha}\cup\widehat{C}_{j}^{\mathcal{I}^{c},\alpha}. 
+
+ For the active part, we have
+
+ C ^ j ℐ , α superscript subscript ^ 𝐶 𝑗 ℐ 𝛼 \displaystyle\widehat{C}_{j}^{\mathcal{I},\alpha} 
+ = ∪ s ∈ C ^ i ∗ α { t : θ ∈ C ^ α , θ j = t , θ ∗ = s , s ≥ t ≥ s − 2 ​ r α ​ ( θ ) , | t − X j | ≤ r α ​ ( θ ) } absent subscript 𝑠 superscript subscript ^ 𝐶 superscript 𝑖 𝛼 conditional-set 𝑡 formulae-sequence formulae-sequence 𝜃 superscript ^ 𝐶 𝛼 formulae-sequence subscript 𝜃 𝑗 𝑡 formulae-sequence superscript 𝜃 𝑠 𝑠 𝑡 𝑠 2 subscript 𝑟 𝛼 𝜃 𝑡 subscript 𝑋 𝑗 subscript 𝑟 𝛼 𝜃 \displaystyle=\cup_{s\in\widehat{C}_{i^{*}}^{\alpha}}\left\{t:\theta\in\widehat{C}^{\alpha},\theta_{j}=t,\theta^{*}=s,s\geq t\geq s-2r_{\alpha}(\theta),|t-X_{j}|\leq r_{\alpha}(\theta)\right\} 
+
+ = ∪ s ∈ C ^ i ∗ α { t : θ ∈ C ^ α , θ ∗ = s , s ≥ t ≥ s − 2 ​ r α ​ ( θ ) , | t − X j | ≤ r α ​ ( θ ) } absent subscript 𝑠 superscript subscript ^ 𝐶 superscript 𝑖 𝛼 conditional-set 𝑡 formulae-sequence formulae-sequence 𝜃 superscript ^ 𝐶 𝛼 formulae-sequence superscript 𝜃 𝑠 𝑠 𝑡 𝑠 2 subscript 𝑟 𝛼 𝜃 𝑡 subscript 𝑋 𝑗 subscript 𝑟 𝛼 𝜃 \displaystyle=\cup_{s\in\widehat{C}_{i^{*}}^{\alpha}}\left\{t:\theta\in\widehat{C}^{\alpha},\theta^{*}=s,s\geq t\geq s-2r_{\alpha}(\theta),|t-X_{j}|\leq r_{\alpha}(\theta)\right\} 
+
+ = ∪ s ∈ C ^ i ∗ α { t : s ≥ t ≥ s − 2 ​ r α ​ ( θ s ) , | t − X j | ≤ r α ​ ( θ s ) } absent subscript 𝑠 superscript subscript ^ 𝐶 superscript 𝑖 𝛼 conditional-set 𝑡 formulae-sequence 𝑠 𝑡 𝑠 2 subscript 𝑟 𝛼 superscript 𝜃 𝑠 𝑡 subscript 𝑋 𝑗 subscript 𝑟 𝛼 superscript 𝜃 𝑠 \displaystyle=\cup_{s\in\widehat{C}_{i^{*}}^{\alpha}}\left\{t:s\geq t\geq s-2r_{\alpha}(\theta^{s}),|t-X_{j}|\leq r_{\alpha}(\theta^{s})\right\} 
+
+ = ∪ s ∈ C ^ i ∗ α { t : min ⁡ { s , X j + r α ​ ( θ s ) } ≥ t ≥ max ⁡ { s − 2 ​ r α ​ ( θ s ) , X j − r α ​ ( θ s ) } } , absent subscript 𝑠 superscript subscript ^ 𝐶 superscript 𝑖 𝛼 conditional-set 𝑡 𝑠 subscript 𝑋 𝑗 subscript 𝑟 𝛼 superscript 𝜃 𝑠 𝑡 𝑠 2 subscript 𝑟 𝛼 superscript 𝜃 𝑠 subscript 𝑋 𝑗 subscript 𝑟 𝛼 superscript 𝜃 𝑠 \displaystyle=\cup_{s\in\widehat{C}_{i^{*}}^{\alpha}}\left\{t:\min\{s,X_{j}+r_{\alpha}(\theta^{s})\}\geq t\geq\max\{s-2r_{\alpha}(\theta^{s}),X_{j}-r_{\alpha}(\theta^{s})\}\right\}, 
+
+ where the third step uses the “worst-case” vector ( 3 ), since among all vectors with θ ∗ = s superscript 𝜃 𝑠 \theta^{*}=s this is the one that maximizes the active radius. Taking the worst case over s ∈ C ^ i ∗ α ⊆ [ X ı ^ − r l , X ı ^ + r u ] 𝑠 superscript subscript ^ 𝐶 superscript 𝑖 𝛼 subscript 𝑋 ^ italic-ı subscript 𝑟 𝑙 subscript 𝑋 ^ italic-ı subscript 𝑟 𝑢 s\in\widehat{C}_{i^{*}}^{\alpha}\subseteq[X_{\hat{\imath}}-r_{l},X_{\hat{\imath}}+r_{u}] , we get
+
+ C ^ j ℐ , α ⊆ [ X ı ^ − 3 ​ r l , X ı ^ + r u ] ∩ [ X j − r l , X j + r l ] . superscript subscript ^ 𝐶 𝑗 ℐ 𝛼 subscript 𝑋 ^ italic-ı 3 subscript 𝑟 𝑙 subscript 𝑋 ^ italic-ı subscript 𝑟 𝑢 subscript 𝑋 𝑗 subscript 𝑟 𝑙 subscript 𝑋 𝑗 subscript 𝑟 𝑙 \widehat{C}_{j}^{\mathcal{I},\alpha}\subseteq\left[X_{\hat{\imath}}-3r_{l},X_{\hat{\imath}}+r_{u}\right]\cap\left[X_{j}-r_{l},X_{j}+r_{l}\right]. 
+
+ (16) 
+
+ For the inactive part, we have
+
+ C ^ j ℐ c , α superscript subscript ^ 𝐶 𝑗 superscript ℐ 𝑐 𝛼 \displaystyle\widehat{C}_{j}^{\mathcal{I}^{c},\alpha} 
+ = ∪ s ∈ C ^ i ∗ α { t : θ ∈ C ^ α , θ j = t , θ ∗ = s , t ≤ s − 2 ​ r α ​ ( θ ) , | X j − t | ≤ s − t 2 } absent subscript 𝑠 superscript subscript ^ 𝐶 superscript 𝑖 𝛼 conditional-set 𝑡 formulae-sequence 𝜃 superscript ^ 𝐶 𝛼 formulae-sequence subscript 𝜃 𝑗 𝑡 formulae-sequence superscript 𝜃 𝑠 formulae-sequence 𝑡 𝑠 2 subscript 𝑟 𝛼 𝜃 subscript 𝑋 𝑗 𝑡 𝑠 𝑡 2 \displaystyle=\cup_{s\in\widehat{C}_{i^{*}}^{\alpha}}\left\{t:\theta\in\widehat{C}^{\alpha},\theta_{j}=t,\theta^{*}=s,t\leq s-2r_{\alpha}(\theta),|X_{j}-t|\leq\frac{s-t}{2}\right\} 
+
+ ⊆ ∪ s ∈ C ^ i ∗ α { t : t ≤ s , | X j − t | ≤ s − t 2 } absent subscript 𝑠 superscript subscript ^ 𝐶 superscript 𝑖 𝛼 conditional-set 𝑡 formulae-sequence 𝑡 𝑠 subscript 𝑋 𝑗 𝑡 𝑠 𝑡 2 \displaystyle\subseteq\cup_{s\in\widehat{C}_{i^{*}}^{\alpha}}\left\{t:t\leq s,|X_{j}-t|\leq\frac{s-t}{2}\right\} 
+
+ = ∪ s ∈ C ^ i ∗ α { t : t ≤ s , 2 ​ X j − s ≤ t ≤ X j + s − X j 3 } . absent subscript 𝑠 superscript subscript ^ 𝐶 superscript 𝑖 𝛼 conditional-set 𝑡 formulae-sequence 𝑡 𝑠 2 subscript 𝑋 𝑗 𝑠 𝑡 subscript 𝑋 𝑗 𝑠 subscript 𝑋 𝑗 3 \displaystyle=\cup_{s\in\widehat{C}_{i^{*}}^{\alpha}}\left\{t:t\leq s,\leavevmode\nobreak\ 2X_{j}-s\leq t\leq X_{j}+\frac{s-X_{j}}{3}\right\}. 
+
+ Again taking the worst case over s ∈ C ^ i ∗ α 𝑠 superscript subscript ^ 𝐶 superscript 𝑖 𝛼 s\in\widehat{C}_{i^{*}}^{\alpha} , attained for s = X ı ^ + r u 𝑠 subscript 𝑋 ^ italic-ı subscript 𝑟 𝑢 s=X_{\hat{\imath}}+r_{u} , we have
+
+ C ^ j ℐ c , α ⊆ [ X j − Δ ^ j − r u , X j + 1 3 ​ ( Δ ^ j + r u ) ] . superscript subscript ^ 𝐶 𝑗 superscript ℐ 𝑐 𝛼 subscript 𝑋 𝑗 subscript ^ Δ 𝑗 subscript 𝑟 𝑢 subscript 𝑋 𝑗 1 3 subscript ^ Δ 𝑗 subscript 𝑟 𝑢 \widehat{C}_{j}^{\mathcal{I}^{c},\alpha}\subseteq\left[X_{j}-\widehat{\Delta}_{j}-r_{u},X_{j}+\frac{1}{3}(\widehat{\Delta}_{j}+r_{u})\right]. 
+
+ (17) 
+
+ Putting together Eq. ( 16 ) and Eq. ( 17 ) completes the proof.
+∎
+
+ Appendix G Proofs from Section 5.4 
+
+ G.1 Technical lemmas
+
+ Below we state the technical lemmas used in the proof of Lemma 5.4 .
+
+ Lemma G.1 (Large observations must be active (variance-adaptive)) . 
+
+ Suppose X ∈ A α 𝑋 subscript 𝐴 𝛼 X\in A_{\alpha} , and let ı ^ = arg ​ max j ∈ [ m ] ⁡ X j ^ italic-ı subscript arg max 𝑗 delimited-[] 𝑚 subscript 𝑋 𝑗 \hat{\imath}=\operatorname*{arg\,max}_{j\in[m]}X_{j} and θ ∗ = max j ∈ [ m ] ⁡ θ j superscript 𝜃 subscript 𝑗 delimited-[] 𝑚 subscript 𝜃 𝑗 \theta^{*}=\max_{j\in[m]}\theta_{j} . Then, 
+
+ (i) 
+
+ ı ^ ∈ ℐ α ^ italic-ı subscript ℐ 𝛼 \hat{\imath}\in\mathcal{I}_{\alpha} ; 
+
+ (ii) 
+
+ j ∈ ℐ α 𝑗 subscript ℐ 𝛼 j\in\mathcal{I}_{\alpha} for all j ∈ { k : X k ≥ θ ∗ } 𝑗 conditional-set 𝑘 subscript 𝑋 𝑘 superscript 𝜃 j\in\{k:X_{k}\geq\theta^{*}\} . 
+
+ Proof.
+
+ First we prove claim (i).
+Let i ∗ = arg ​ max j ∈ [ m ] ⁡ θ j superscript 𝑖 subscript arg max 𝑗 delimited-[] 𝑚 subscript 𝜃 𝑗 i^{*}=\operatorname*{arg\,max}_{j\in[m]}\theta_{j} , and note that i ∗ superscript 𝑖 i^{*} must be active because Δ i ∗ = 0 subscript Δ superscript 𝑖 0 \Delta_{i^{*}}=0 . Now suppose that, in fact, ı ^ ∈ ℐ α c ^ italic-ı superscript subscript ℐ 𝛼 𝑐 \hat{\imath}\in\mathcal{I}_{\alpha}^{c} . Then, we know
+
+ X ı ^ ≤ θ ı ^ + max ⁡ { r α ​ σ ı ^ , Δ ı ^ ​ σ ı ^ σ ı ^ + σ i ∗ } = θ ı ^ + Δ ı ^ ​ σ ı ^ σ ı ^ + σ i ∗ . subscript 𝑋 ^ italic-ı subscript 𝜃 ^ italic-ı subscript 𝑟 𝛼 subscript 𝜎 ^ italic-ı subscript Δ ^ italic-ı subscript 𝜎 ^ italic-ı subscript 𝜎 ^ italic-ı subscript 𝜎 superscript 𝑖 subscript 𝜃 ^ italic-ı subscript Δ ^ italic-ı subscript 𝜎 ^ italic-ı subscript 𝜎 ^ italic-ı subscript 𝜎 superscript 𝑖 X_{\hat{\imath}}\leq\theta_{\hat{\imath}}+\max\left\{r_{\alpha}\sigma_{\hat{\imath}},\Delta_{\hat{\imath}}\frac{\sigma_{\hat{\imath}}}{\sigma_{\hat{\imath}}+\sigma_{i^{*}}}\right\}=\theta_{\hat{\imath}}+\Delta_{\hat{\imath}}\frac{\sigma_{\hat{\imath}}}{\sigma_{\hat{\imath}}+\sigma_{i^{*}}}. 
+
+ At the same time, because i ∗ superscript 𝑖 i^{*} is active, we know
+
+ X i ∗ ≥ θ i ∗ − r α ​ σ i ∗ . subscript 𝑋 superscript 𝑖 subscript 𝜃 superscript 𝑖 subscript 𝑟 𝛼 subscript 𝜎 superscript 𝑖 X_{i^{*}}\geq\theta_{i^{*}}-r_{\alpha}\sigma_{i^{*}}. 
+
+ Putting the two inequalities together, we get
+
+ X ı ^ − X i ∗ ≤ θ ı ^ + Δ ı ^ ​ σ ı ^ σ ı ^ + σ i ∗ − θ i ∗ + r α ​ σ i ∗ = − Δ ı ^ ​ σ i ∗ σ ı ^ + σ i ∗ + r α ​ σ i ∗ . subscript 𝑋 ^ italic-ı subscript 𝑋 superscript 𝑖 subscript 𝜃 ^ italic-ı subscript Δ ^ italic-ı subscript 𝜎 ^ italic-ı subscript 𝜎 ^ italic-ı subscript 𝜎 superscript 𝑖 subscript 𝜃 superscript 𝑖 subscript 𝑟 𝛼 subscript 𝜎 superscript 𝑖 subscript Δ ^ italic-ı subscript 𝜎 superscript 𝑖 subscript 𝜎 ^ italic-ı subscript 𝜎 superscript 𝑖 subscript 𝑟 𝛼 subscript 𝜎 superscript 𝑖 X_{\hat{\imath}}-X_{i^{*}}\leq\theta_{\hat{\imath}}+\Delta_{\hat{\imath}}\frac{\sigma_{\hat{\imath}}}{\sigma_{\hat{\imath}}+\sigma_{i^{*}}}-\theta_{i^{*}}+r_{\alpha}\sigma_{i^{*}}=-\Delta_{\hat{\imath}}\frac{\sigma_{i^{*}}}{\sigma_{\hat{\imath}}+\sigma_{i^{*}}}+r_{\alpha}\sigma_{i^{*}}. 
+
+ But X ı ^ − X i ∗ ≥ 0 subscript 𝑋 ^ italic-ı subscript 𝑋 superscript 𝑖 0 X_{\hat{\imath}}-X_{i^{*}}\geq 0 by the definition of ı ^ ^ italic-ı \hat{\imath} , implying r α ≥ Δ ı ^ ​ 1 σ ı ^ + σ i ∗ subscript 𝑟 𝛼 subscript Δ ^ italic-ı 1 subscript 𝜎 ^ italic-ı subscript 𝜎 superscript 𝑖 r_{\alpha}\geq\Delta_{\hat{\imath}}\frac{1}{\sigma_{\hat{\imath}}+\sigma_{i^{*}}} and thus contradicting the claim ı ^ ∈ ℐ α c ^ italic-ı superscript subscript ℐ 𝛼 𝑐 \hat{\imath}\in\mathcal{I}_{\alpha}^{c} .
+
+ Next, we look at claim (ii). Suppose that, in fact, some j ∈ { k : X k ≥ θ ∗ } 𝑗 conditional-set 𝑘 subscript 𝑋 𝑘 superscript 𝜃 j\in\{k:X_{k}\geq\theta^{*}\} is inactive, j ∈ ℐ α c 𝑗 superscript subscript ℐ 𝛼 𝑐 j\in\mathcal{I}_{\alpha}^{c} . Since X ∈ A α 𝑋 subscript 𝐴 𝛼 X\in A_{\alpha} , we know
+
+ θ j + Δ j ​ σ j σ j + σ i ∗ ≥ X j ≥ θ ∗ > θ ∗ − r α ​ σ i ∗ . subscript 𝜃 𝑗 subscript Δ 𝑗 subscript 𝜎 𝑗 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 subscript 𝑋 𝑗 superscript 𝜃 superscript 𝜃 subscript 𝑟 𝛼 subscript 𝜎 superscript 𝑖 \theta_{j}+\Delta_{j}\frac{\sigma_{j}}{\sigma_{j}+\sigma_{i^{*}}}\geq X_{j}\geq\theta^{*}>\theta^{*}-r_{\alpha}\sigma_{i^{*}}. 
+
+ Rearranging, this implies r α ​ σ i ∗ > Δ j ​ σ i ∗ σ j + σ i ∗ subscript 𝑟 𝛼 subscript 𝜎 superscript 𝑖 subscript Δ 𝑗 subscript 𝜎 superscript 𝑖 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 r_{\alpha}\sigma_{i^{*}}>\Delta_{j}\frac{\sigma_{i^{*}}}{\sigma_{j}+\sigma_{i^{*}}} . But indices j 𝑗 j with r α > Δ j ​ 1 σ j + σ i ∗ subscript 𝑟 𝛼 subscript Δ 𝑗 1 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 r_{\alpha}>\Delta_{j}\frac{1}{\sigma_{j}+\sigma_{i^{*}}} are active, which contradicts the assumption that j ∈ ℐ α c 𝑗 superscript subscript ℐ 𝛼 𝑐 j\in\mathcal{I}_{\alpha}^{c} .
+∎
+
+ Lemma G.2 (Only inactive gaps matter (variance-adaptive)) . 
+
+ Fix θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} and let θ ′ ∈ ℝ m superscript 𝜃 ′ superscript ℝ 𝑚 \theta^{\prime}\in\mathbb{R}^{m} be a vector with arg ​ max i ⁡ θ i ′ = arg ​ max i ⁡ θ i = i ∗ subscript arg max 𝑖 subscript superscript 𝜃 ′ 𝑖 subscript arg max 𝑖 subscript 𝜃 𝑖 superscript 𝑖 \operatorname*{arg\,max}_{i}\theta^{\prime}_{i}=\operatorname*{arg\,max}_{i}\theta_{i}=i^{*} . 
+
+ (i) 
+
+ If θ ′ superscript 𝜃 ′ \theta^{\prime} has Δ j ​ ( θ ′ ) = Δ j ​ ( θ ) subscript Δ 𝑗 superscript 𝜃 ′ subscript Δ 𝑗 𝜃 \Delta_{j}(\theta^{\prime})=\Delta_{j}(\theta) for j ∈ ℐ α c ​ ( θ ) 𝑗 superscript subscript ℐ 𝛼 𝑐 𝜃 j\in\mathcal{I}_{\alpha}^{c}(\theta) and Δ j ​ ( θ ′ ) ≤ Δ j ​ ( θ ) subscript Δ 𝑗 superscript 𝜃 ′ subscript Δ 𝑗 𝜃 \Delta_{j}(\theta^{\prime})\leq\Delta_{j}(\theta) for j ∈ ℐ α ​ ( θ ) 𝑗 subscript ℐ 𝛼 𝜃 j\in\mathcal{I}_{\alpha}(\theta) , then r α ​ ( θ ) = r α ​ ( θ ′ ) subscript 𝑟 𝛼 𝜃 subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta)=r_{\alpha}(\theta^{\prime}) . 
+
+ (ii) 
+
+ If θ ′ superscript 𝜃 ′ \theta^{\prime} has Δ j ​ ( θ ′ ) ≥ Δ j ​ ( θ ) subscript Δ 𝑗 superscript 𝜃 ′ subscript Δ 𝑗 𝜃 \Delta_{j}(\theta^{\prime})\geq\Delta_{j}(\theta) for j ∈ ℐ α c ​ ( θ ) 𝑗 superscript subscript ℐ 𝛼 𝑐 𝜃 j\in\mathcal{I}_{\alpha}^{c}(\theta) , then r α ​ ( θ ′ ) ≤ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 ′ subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{\prime})\leq r_{\alpha}(\theta) . 
+
+ Proof.
+
+ Recall that r α ​ ( θ ) = min ⁡ { r : 𝐒 ​ ( max ⁡ { r ​ σ , Δ ​ ( θ ) ​ σ / ( σ + σ i ∗ ) } ) ≤ α } subscript 𝑟 𝛼 𝜃 : 𝑟 𝐒 𝑟 𝜎 Δ 𝜃 𝜎 𝜎 subscript 𝜎 superscript 𝑖 𝛼 r_{\alpha}(\theta)=\min\{r:\mathbf{S}(\max\{r\sigma,\Delta(\theta)\sigma/(\sigma+\sigma_{i^{*}})\})\leq\alpha\} .
+
+ Proof of (i). Since Δ j ​ ( θ ′ ) ≤ Δ j ​ ( θ ) subscript Δ 𝑗 superscript 𝜃 ′ subscript Δ 𝑗 𝜃 \Delta_{j}(\theta^{\prime})\leq\Delta_{j}(\theta) for all j 𝑗 j , max ⁡ { r ​ σ , Δ j ​ ( θ ′ ) ​ σ / ( σ + σ i ∗ ) } ≤ max ⁡ { r ​ σ , Δ j ​ ( θ ) ​ σ / ( σ + σ i ∗ ) } 𝑟 𝜎 subscript Δ 𝑗 superscript 𝜃 ′ 𝜎 𝜎 subscript 𝜎 superscript 𝑖 𝑟 𝜎 subscript Δ 𝑗 𝜃 𝜎 𝜎 subscript 𝜎 superscript 𝑖 \max\{r\sigma,\Delta_{j}(\theta^{\prime})\sigma/(\sigma+\sigma_{i^{*}})\}\leq\max\{r\sigma,\Delta_{j}(\theta)\sigma/(\sigma+\sigma_{i^{*}})\} for all r 𝑟 r , and so r α ​ ( θ ′ ) subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta^{\prime}) has to be at least as large as r α ​ ( θ ) subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta) . However, since for j ∈ ℐ α ​ ( θ ) 𝑗 subscript ℐ 𝛼 𝜃 j\in\mathcal{I}_{\alpha}(\theta) we know max ⁡ { r α ​ ( θ ) ​ σ j , Δ j ​ ( θ ) ​ σ j / ( σ j + σ i ∗ ) } = r α ​ ( θ ) subscript 𝑟 𝛼 𝜃 subscript 𝜎 𝑗 subscript Δ 𝑗 𝜃 subscript 𝜎 𝑗 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 subscript 𝑟 𝛼 𝜃 \max\{r_{\alpha}(\theta)\sigma_{j},\Delta_{j}(\theta)\sigma_{j}/(\sigma_{j}+\sigma_{i^{*}})\}=r_{\alpha}(\theta) , then we also have max ⁡ { r α ​ ( θ ) ​ σ j , Δ j ​ ( θ ′ ) ​ σ j / ( σ j + σ i ∗ ) } = r α ​ ( θ ) subscript 𝑟 𝛼 𝜃 subscript 𝜎 𝑗 subscript Δ 𝑗 superscript 𝜃 ′ subscript 𝜎 𝑗 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 subscript 𝑟 𝛼 𝜃 \max\{r_{\alpha}(\theta)\sigma_{j},\Delta_{j}(\theta^{\prime})\sigma_{j}/(\sigma_{j}+\sigma_{i^{*}})\}=r_{\alpha}(\theta) and 𝐒 ​ ( max ⁡ { r α ​ ( θ ) ​ σ , Δ ​ ( θ ′ ) ​ σ / ( σ + σ i ∗ ) } ) ≤ α 𝐒 subscript 𝑟 𝛼 𝜃 𝜎 Δ superscript 𝜃 ′ 𝜎 𝜎 subscript 𝜎 superscript 𝑖 𝛼 \mathbf{S}(\max\{r_{\alpha}(\theta)\sigma,\Delta(\theta^{\prime})\sigma/(\sigma+\sigma_{i^{*}})\})\leq\alpha . Consequently, r α ​ ( θ ) subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta) satisfies the definition of the active radius for θ ′ superscript 𝜃 ′ \theta^{\prime} , and so r α ​ ( θ ′ ) = r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 ′ subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{\prime})=r_{\alpha}(\theta) .
+
+ Proof of (ii). Let θ ′′ superscript 𝜃 ′′ \theta^{\prime\prime} be any vector with arg ​ max i ⁡ θ ′′ = i ∗ subscript arg max 𝑖 superscript 𝜃 ′′ superscript 𝑖 \operatorname*{arg\,max}_{i}\theta^{\prime\prime}=i^{*} such that:
+
+ Δ j ​ ( θ ′′ ) = { Δ j ​ ( θ ) if  ​ j ∈ ℐ α c ​ ( θ ) ; 0 if  ​ j ∈ ℐ α ​ ( θ ) . subscript Δ 𝑗 superscript 𝜃 ′′ cases subscript Δ 𝑗 𝜃 if  𝑗 subscript superscript ℐ 𝑐 𝛼 𝜃 0 if  𝑗 subscript ℐ 𝛼 𝜃 \Delta_{j}(\theta^{\prime\prime})=\begin{cases}\Delta_{j}(\theta)&\text{if }j\in\mathcal{I}^{c}_{\alpha}(\theta);\\
+0&\text{if }j\in\mathcal{I}_{\alpha}(\theta).\end{cases} 
+
+ Then, by claim (i), r α ​ ( θ ) = r α ​ ( θ ′′ ) subscript 𝑟 𝛼 𝜃 subscript 𝑟 𝛼 superscript 𝜃 ′′ r_{\alpha}(\theta)=r_{\alpha}(\theta^{\prime\prime}) . However, since θ ′′ superscript 𝜃 ′′ \theta^{\prime\prime} has gaps that are at least as small as those of θ ′ superscript 𝜃 ′ \theta^{\prime} coordinate-wise, we know r α ​ ( θ ′′ ) ≥ r α ​ ( θ ′ ) subscript 𝑟 𝛼 superscript 𝜃 ′′ subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta^{\prime\prime})\geq r_{\alpha}(\theta^{\prime}) . Therefore, r α ​ ( θ ) ≥ r α ​ ( θ ′ ) subscript 𝑟 𝛼 𝜃 subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta)\geq r_{\alpha}(\theta^{\prime}) .
+∎
+
+ Lemma G.3 (Increasing inactive coordinates cannot increase all their radii (variance-adaptive)) . 
+
+ Fix a vector θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} and an index set ℐ ⊆ ℐ α c ​ ( θ ) ℐ superscript subscript ℐ 𝛼 𝑐 𝜃 \mathcal{I}\subseteq\mathcal{I}_{\alpha}^{c}(\theta) . Let θ ′ superscript 𝜃 ′ \theta^{\prime} be any vector such that arg ​ max j ∈ [ m ] ⁡ θ = arg ​ max j ∈ [ m ] ⁡ θ ′ = i ∗ subscript arg max 𝑗 delimited-[] 𝑚 𝜃 subscript arg max 𝑗 delimited-[] 𝑚 superscript 𝜃 ′ superscript 𝑖 \operatorname*{arg\,max}_{j\in[m]}\theta=\operatorname*{arg\,max}_{j\in[m]}\theta^{\prime}=i^{*} , Δ j ​ ( θ ) ≤ Δ j ​ ( θ ′ ) subscript Δ 𝑗 𝜃 subscript Δ 𝑗 superscript 𝜃 ′ \Delta_{j}(\theta)\leq\Delta_{j}(\theta^{\prime}) for all j ∈ ℐ α c ​ ( θ ) ∖ ℐ 𝑗 superscript subscript ℐ 𝛼 𝑐 𝜃 ℐ j\in\mathcal{I}_{\alpha}^{c}(\theta)\setminus\mathcal{I} , and Δ j ​ ( θ ′ ) < Δ j ​ ( θ ) subscript Δ 𝑗 superscript 𝜃 ′ subscript Δ 𝑗 𝜃 \Delta_{j}(\theta^{\prime})<\Delta_{j}(\theta) for j ∈ ℐ 𝑗 ℐ j\in\mathcal{I} . Let
+ i 0 = arg ​ max j ∈ ℐ ⁡ Δ j ​ ( θ ) ​ 1 σ j + σ i ∗ . subscript 𝑖 0 subscript arg max 𝑗 ℐ subscript Δ 𝑗 𝜃 1 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 i_{0}=\operatorname*{arg\,max}_{j\in\mathcal{I}}\Delta_{j}(\theta)\frac{1}{\sigma_{j}+\sigma_{i^{*}}}. 
+Then, Δ i 0 ​ ( θ ) ​ σ i 0 σ i 0 + σ i ∗ ≥ max ⁡ { r α ​ ( θ ′ ) ​ σ i 0 , Δ i 0 ​ ( θ ′ ) ​ σ i 0 σ i 0 + σ i ∗ } subscript Δ subscript 𝑖 0 𝜃 subscript 𝜎 subscript 𝑖 0 subscript 𝜎 subscript 𝑖 0 subscript 𝜎 superscript 𝑖 subscript 𝑟 𝛼 superscript 𝜃 ′ subscript 𝜎 subscript 𝑖 0 subscript Δ subscript 𝑖 0 superscript 𝜃 ′ subscript 𝜎 subscript 𝑖 0 subscript 𝜎 subscript 𝑖 0 subscript 𝜎 superscript 𝑖 \Delta_{i_{0}}(\theta)\frac{\sigma_{i_{0}}}{\sigma_{i_{0}}+\sigma_{i^{*}}}\geq\max\{r_{\alpha}(\theta^{\prime})\sigma_{i_{0}},\Delta_{i_{0}}(\theta^{\prime})\frac{\sigma_{i_{0}}}{\sigma_{i_{0}}+\sigma_{i^{*}}}\} . 
+
+ Proof.
+
+ Suppose the claim is not true. Then, since Δ i 0 ​ ( θ ′ ) < Δ i 0 ​ ( θ ) subscript Δ subscript 𝑖 0 superscript 𝜃 ′ subscript Δ subscript 𝑖 0 𝜃 \Delta_{i_{0}}(\theta^{\prime})<\Delta_{i_{0}}(\theta) , that must mean that
+
+ r α ​ ( θ ′ ) > Δ i 0 ​ ( θ ) ​ 1 σ i 0 + σ i ∗ = max j ∈ ℐ ⁡ Δ j ​ ( θ ) ​ 1 σ j + σ i ∗ > r α ​ ( θ ) , subscript 𝑟 𝛼 superscript 𝜃 ′ subscript Δ subscript 𝑖 0 𝜃 1 subscript 𝜎 subscript 𝑖 0 subscript 𝜎 superscript 𝑖 subscript 𝑗 ℐ subscript Δ 𝑗 𝜃 1 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{\prime})>\Delta_{i_{0}}(\theta)\frac{1}{\sigma_{i_{0}}+\sigma_{i^{*}}}=\max_{j\in\mathcal{I}}\Delta_{j}(\theta)\frac{1}{\sigma_{j}+\sigma_{i^{*}}}>r_{\alpha}(\theta), 
+
+ where the last inequality follows from the fact that ℐ ℐ \mathcal{I} are inactive at θ 𝜃 \theta . This means that
+
+ max ⁡ { Δ j ​ ( θ ′ ) ​ 1 σ j + σ i ∗ , r α ​ ( θ ′ ) } > max ⁡ { Δ j ​ ( θ ) ​ 1 σ j + σ i ∗ , r α ​ ( θ ) } subscript Δ 𝑗 superscript 𝜃 ′ 1 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 subscript 𝑟 𝛼 superscript 𝜃 ′ subscript Δ 𝑗 𝜃 1 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 subscript 𝑟 𝛼 𝜃 \max\left\{\Delta_{j}(\theta^{\prime})\frac{1}{\sigma_{j}+\sigma_{i^{*}}},r_{\alpha}(\theta^{\prime})\right\}>\max\left\{\Delta_{j}(\theta)\frac{1}{\sigma_{j}+\sigma_{i^{*}}},r_{\alpha}(\theta)\right\} 
+
+ for all j ∈ ℐ ∪ ℐ α ​ ( θ ) 𝑗 ℐ subscript ℐ 𝛼 𝜃 j\in\mathcal{I}\cup\mathcal{I}_{\alpha}(\theta) . Moreover, for the remaining coordinates, j ∈ ℐ α c ​ ( θ ) ∖ ℐ 𝑗 subscript superscript ℐ 𝑐 𝛼 𝜃 ℐ j\in\mathcal{I}^{c}_{\alpha}(\theta)\setminus\mathcal{I} , we know that
+
+ max ⁡ { Δ j ​ ( θ ′ ) ​ 1 σ j + σ i ∗ , r α ​ ( θ ′ ) } ≥ Δ j ​ ( θ ′ ) ​ 1 σ j + σ i ∗ ≥ Δ j ​ ( θ ) ​ 1 σ j + σ i ∗ = max ⁡ { Δ j ​ ( θ ) ​ 1 σ j + σ i ∗ , r α ​ ( θ ) } . subscript Δ 𝑗 superscript 𝜃 ′ 1 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 subscript 𝑟 𝛼 superscript 𝜃 ′ subscript Δ 𝑗 superscript 𝜃 ′ 1 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 subscript Δ 𝑗 𝜃 1 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 subscript Δ 𝑗 𝜃 1 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 subscript 𝑟 𝛼 𝜃 \max\left\{\Delta_{j}(\theta^{\prime})\frac{1}{\sigma_{j}+\sigma_{i^{*}}},r_{\alpha}(\theta^{\prime})\right\}\geq\Delta_{j}(\theta^{\prime})\frac{1}{\sigma_{j}+\sigma_{i^{*}}}\geq\Delta_{j}(\theta)\frac{1}{\sigma_{j}+\sigma_{i^{*}}}=\max\left\{\Delta_{j}(\theta)\frac{1}{\sigma_{j}+\sigma_{i^{*}}},r_{\alpha}(\theta)\right\}. 
+
+ In conclusion, the radius of the confidence region A α ​ ( θ ′ ) subscript 𝐴 𝛼 superscript 𝜃 ′ A_{\alpha}(\theta^{\prime}) is at least as large as the radius of the confidence region A α ​ ( θ ) subscript 𝐴 𝛼 𝜃 A_{\alpha}(\theta) in all coordinates j 𝑗 j , and for some coordinates it is strictly larger. That means P ​ ( X ∈ A α ​ ( θ ′ ) ) > P ​ ( X ∈ A α ​ ( θ ) ) ≥ 1 − α 𝑃 𝑋 subscript 𝐴 𝛼 superscript 𝜃 ′ 𝑃 𝑋 subscript 𝐴 𝛼 𝜃 1 𝛼 P(X\in A_{\alpha}(\theta^{\prime}))>P(X\in A_{\alpha}(\theta))\geq 1-\alpha , which in turn means that we could decrease the radius r α ​ ( θ ′ ) subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta^{\prime}) while maintaining the coverage at level 1 − α 1 𝛼 1-\alpha . This contradicts the assumption that r α ​ ( θ ′ ) subscript 𝑟 𝛼 superscript 𝜃 ′ r_{\alpha}(\theta^{\prime}) is minimal, as per Eq. ( 9 ); therefore, the claim of the lemma must be correct.
+∎
+
+ G.2 Proof of Lemma 5.4 
+
+ See 5.4 
+
+ Proof.
+
+ ( ⇐ ) ⇐ (\Leftarrow) We know that for some t ∗ ≥ t superscript 𝑡 𝑡 t^{*}\geq t and i ∗ ∈ [ m ] superscript 𝑖 delimited-[] 𝑚 i^{*}\in[m] , | X ı ^ − t | ≤ r α ​ ( θ ( t , t ∗ , i ∗ ) ) ​ σ ı ^ subscript 𝑋 ^ italic-ı 𝑡 subscript 𝑟 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript 𝜎 ^ italic-ı |X_{\hat{\imath}}-t|\leq r_{\alpha}(\theta^{(t,t^{*},i^{*})})\sigma_{\hat{\imath}} and | X j − t ∗ | ≤ r α ​ ( θ ( t , t ∗ , i ∗ ) ) ​ σ j subscript 𝑋 𝑗 superscript 𝑡 subscript 𝑟 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript 𝜎 𝑗 |X_{j}-t^{*}|\leq r_{\alpha}(\theta^{(t,t^{*},i^{*})})\sigma_{j} for j ∈ { i ∗ } ∪ { k : X k ≥ t ∗ } 𝑗 superscript 𝑖 conditional-set 𝑘 subscript 𝑋 𝑘 superscript 𝑡 j\in\{i^{*}\}\cup\{k:X_{k}\geq t^{*}\} . By the definition of the projection interval C ^ ı ^ α superscript subscript ^ 𝐶 ^ italic-ı 𝛼 \widehat{C}_{\hat{\imath}}^{\alpha} , it suffices to show that X ∈ A α ​ ( θ ( t , t ∗ , i ∗ ) ) 𝑋 subscript 𝐴 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 X\in A_{\alpha}(\theta^{(t,t^{*},i^{*})}) , since θ ı ^ ( t , t ∗ , i ∗ ) = t subscript superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 ^ italic-ı 𝑡 \theta^{(t,t^{*},i^{*})}_{\hat{\imath}}=t . In other words, we show that we have | X j − θ j ( t , t ∗ , i ∗ ) | ≤ max ⁡ { r α ​ ( θ ( t , t ∗ , i ∗ ) ) ​ σ j , Δ j ​ ( θ ( t , t ∗ , i ∗ ) ) ​ σ j σ j + σ i ∗ } subscript 𝑋 𝑗 subscript superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 𝑗 subscript 𝑟 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript 𝜎 𝑗 subscript Δ 𝑗 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript 𝜎 𝑗 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 |X_{j}-\theta^{(t,t^{*},i^{*})}_{j}|\leq\max\{r_{\alpha}(\theta^{(t,t^{*},i^{*})})\sigma_{j},\Delta_{j}(\theta^{(t,t^{*},i^{*})})\frac{\sigma_{j}}{\sigma_{j}+\sigma_{i^{*}}}\} for all j ∈ [ m ] 𝑗 delimited-[] 𝑚 j\in[m] . This is true for coordinates ı ^ ^ italic-ı \hat{\imath} and j ∈ { i ∗ } ∪ { k : X k ≥ t ∗ } 𝑗 superscript 𝑖 conditional-set 𝑘 subscript 𝑋 𝑘 superscript 𝑡 j\in\{i^{*}\}\cup\{k:X_{k}\geq t^{*}\} by assumption:
+
+ | X ı ^ − θ ı ^ ( t , t ∗ , i ∗ ) | = | X ı ^ − t | ≤ r α ​ ( θ ( t , t ∗ , i ∗ ) ) ​ σ ı ^ ; | X j − θ j ( t , t ∗ , i ∗ ) | = | X j − t ∗ | ≤ r α ​ ( θ ( t , t ∗ , i ∗ ) ) ​ σ j . formulae-sequence subscript 𝑋 ^ italic-ı subscript superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 ^ italic-ı subscript 𝑋 ^ italic-ı 𝑡 subscript 𝑟 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript 𝜎 ^ italic-ı subscript 𝑋 𝑗 subscript superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 𝑗 subscript 𝑋 𝑗 superscript 𝑡 subscript 𝑟 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript 𝜎 𝑗 |X_{\hat{\imath}}-\theta^{(t,t^{*},i^{*})}_{\hat{\imath}}|=|X_{\hat{\imath}}-t|\leq r_{\alpha}(\theta^{(t,t^{*},i^{*})})\sigma_{\hat{\imath}};\quad|X_{j}-\theta^{(t,t^{*},i^{*})}_{j}|=|X_{j}-t^{*}|\leq r_{\alpha}(\theta^{(t,t^{*},i^{*})})\sigma_{j}. 
+
+ For all other coordinates j 𝑗 j , by construction we have
+
+ | X j − θ j ( t , t ∗ , i ∗ ) | = Δ j ​ ( θ ( t , t ∗ , i ∗ ) ) ​ σ j σ j + σ i ∗ . subscript 𝑋 𝑗 subscript superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 𝑗 subscript Δ 𝑗 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript 𝜎 𝑗 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 |X_{j}-\theta^{(t,t^{*},i^{*})}_{j}|=\Delta_{j}(\theta^{(t,t^{*},i^{*})})\frac{\sigma_{j}}{\sigma_{j}+\sigma_{i^{*}}}. 
+
+ Therefore, we have | X j − θ j ( t , t ∗ , i ∗ ) | ≤ max ⁡ { r α ​ ( θ ( t , t ∗ , i ∗ ) ) , Δ j ​ ( θ j ( t , t ∗ , i ∗ ) ) ​ σ j σ j + σ i ∗ } subscript 𝑋 𝑗 subscript superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 𝑗 subscript 𝑟 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript Δ 𝑗 subscript superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 𝑗 subscript 𝜎 𝑗 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 |X_{j}-\theta^{(t,t^{*},i^{*})}_{j}|\leq\max\{r_{\alpha}(\theta^{(t,t^{*},i^{*})}),\Delta_{j}(\theta^{(t,t^{*},i^{*})}_{j})\frac{\sigma_{j}}{\sigma_{j}+\sigma_{i^{*}}}\} for all j ∈ [ m ] 𝑗 delimited-[] 𝑚 j\in[m] , and thus X ∈ A α ​ ( θ ( t , t ∗ , i ∗ ) ) 𝑋 subscript 𝐴 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 X\in A_{\alpha}(\theta^{(t,t^{*},i^{*})}) .
+
+ ( ⇒ ) ⇒ (\Rightarrow) The fact that t ∈ C ^ ı ^ α 𝑡 superscript subscript ^ 𝐶 ^ italic-ı 𝛼 t\in\widehat{C}_{\hat{\imath}}^{\alpha} means that there exists some θ ∈ ℝ m 𝜃 superscript ℝ 𝑚 \theta\in\mathbb{R}^{m} with θ ı ^ = t subscript 𝜃 ^ italic-ı 𝑡 \theta_{\hat{\imath}}=t for which X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . Let i ∗ superscript 𝑖 i^{*} and t ∗ superscript 𝑡 t^{*} denote the index and value of the population maximum at θ 𝜃 \theta .
+We use Lemma G.1 , which says that ı ^ ^ italic-ı \hat{\imath} and { k : X k ≥ t ∗ } conditional-set 𝑘 subscript 𝑋 𝑘 superscript 𝑡 \{k:X_{k}\geq t^{*}\} must be active indices for any θ 𝜃 \theta such that X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . Therefore, we know
+
+ | X ı ^ − θ ı ^ | = | X ı ^ − t | ≤ r α ​ ( θ ) ​ σ ı ^ , subscript 𝑋 ^ italic-ı subscript 𝜃 ^ italic-ı subscript 𝑋 ^ italic-ı 𝑡 subscript 𝑟 𝛼 𝜃 subscript 𝜎 ^ italic-ı |X_{\hat{\imath}}-\theta_{\hat{\imath}}|=|X_{\hat{\imath}}-t|\leq r_{\alpha}(\theta)\sigma_{\hat{\imath}}, 
+
+ and for j ∈ { k : X k ≥ t ∗ } 𝑗 conditional-set 𝑘 subscript 𝑋 𝑘 superscript 𝑡 j\in\{k:X_{k}\geq t^{*}\} ,
+
+ | X j − t ∗ | = X j − t ∗ ≤ X j − θ j ≤ r α ​ ( θ ) ​ σ j . subscript 𝑋 𝑗 superscript 𝑡 subscript 𝑋 𝑗 superscript 𝑡 subscript 𝑋 𝑗 subscript 𝜃 𝑗 subscript 𝑟 𝛼 𝜃 subscript 𝜎 𝑗 |X_{j}-t^{*}|=X_{j}-t^{*}\leq X_{j}-\theta_{j}\leq r_{\alpha}(\theta)\sigma_{j}. 
+
+ Since the population winner has Δ i ∗ ​ ( θ ) = 0 subscript Δ superscript 𝑖 𝜃 0 \Delta_{i^{*}}(\theta)=0 and is thus also active, we have
+
+ | X i ∗ − θ i ∗ | = | X i ∗ − t ∗ | ≤ r α ​ ( θ ) ​ σ i ∗ . subscript 𝑋 superscript 𝑖 subscript 𝜃 superscript 𝑖 subscript 𝑋 superscript 𝑖 superscript 𝑡 subscript 𝑟 𝛼 𝜃 subscript 𝜎 superscript 𝑖 |X_{i^{*}}-\theta_{i^{*}}|=|X_{i^{*}}-t^{*}|\leq r_{\alpha}(\theta)\sigma_{i^{*}}. 
+
+ (18) 
+
+ Therefore, if we show r α ​ ( θ ( t , t ∗ , i ∗ ) ) ≥ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{(t,t^{*},i^{*})})\geq r_{\alpha}(\theta) the proof is complete, so now we focus on showing this fact.
+
+ Lemma G.2 (ii) gives a key characterization of the active radius: r α ​ ( θ ) subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta) is non-increasing in the inactive gaps. Therefore, if we prove that θ ( t , t ∗ , i ∗ ) superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 \theta^{(t,t^{*},i^{*})} has the smallest inactive gaps of all θ 𝜃 \theta with θ ı ^ = t subscript 𝜃 ^ italic-ı 𝑡 \theta_{\hat{\imath}}=t and θ i ∗ = t ∗ subscript 𝜃 superscript 𝑖 superscript 𝑡 \theta_{i^{*}}=t^{*} such that X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) , then the result follows. Formally, if Δ j ​ ( θ ) ≥ Δ j ​ ( θ ( t , t ∗ , i ∗ ) ) subscript Δ 𝑗 𝜃 subscript Δ 𝑗 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 \Delta_{j}(\theta)\geq\Delta_{j}(\theta^{(t,t^{*},i^{*})}) holds for all j ∈ ℐ α c ​ ( θ ( t , t ∗ , i ∗ ) ) 𝑗 subscript superscript ℐ 𝑐 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 j\in\mathcal{I}^{c}_{\alpha}(\theta^{(t,t^{*},i^{*})}) , then r α ​ ( θ ( t , t ∗ , i ∗ ) ) ≥ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{(t,t^{*},i^{*})})\geq r_{\alpha}(\theta) .
+
+ Suppose this is not true: for some j ∈ ℐ α c ​ ( θ ( t , t ∗ , i ∗ ) ) 𝑗 subscript superscript ℐ 𝑐 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 j\in\mathcal{I}^{c}_{\alpha}(\theta^{(t,t^{*},i^{*})}) , Δ j ​ ( θ ) < Δ j ​ ( θ ( t , t ∗ , i ∗ ) ) subscript Δ 𝑗 𝜃 subscript Δ 𝑗 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 \Delta_{j}(\theta)<\Delta_{j}(\theta^{(t,t^{*},i^{*})}) (note, X j < t ∗ subscript 𝑋 𝑗 superscript 𝑡 X_{j}<t^{*} because all { j : X j ≥ t ∗ } conditional-set 𝑗 subscript 𝑋 𝑗 superscript 𝑡 \{j:X_{j}\geq t^{*}\} are in ℐ α ​ ( θ ( t , t ∗ , i ∗ ) ) subscript ℐ 𝛼 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 \mathcal{I}_{\alpha}(\theta^{(t,t^{*},i^{*})}) ). This assumption would imply that θ j > θ j ( t , t ∗ , i ∗ ) subscript 𝜃 𝑗 subscript superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 𝑗 \theta_{j}>\theta^{(t,t^{*},i^{*})}_{j} ; therefore,
+
+ θ j − X j > θ j ( t , t ∗ , i ∗ ) − X j = Δ j ​ ( θ ( t , t ∗ , i ∗ ) ) ​ σ j σ j + σ i ∗ . subscript 𝜃 𝑗 subscript 𝑋 𝑗 subscript superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 𝑗 subscript 𝑋 𝑗 subscript Δ 𝑗 superscript 𝜃 𝑡 superscript 𝑡 superscript 𝑖 subscript 𝜎 𝑗 subscript 𝜎 𝑗 subscript 𝜎 superscript 𝑖 \theta_{j}-X_{j}>\theta^{(t,t^{*},i^{*})}_{j}-X_{j}=\Delta_{j}(\theta^{(t,t^{*},i^{*})})\frac{\sigma_{j}}{\sigma_{j}+\sigma_{i^{*}}}. 
+
+ Lemma G.3 shows that there must be at least one j 𝑗 j for which Δ j ​ ( θ ) < Δ j ​ ( θ t ) subscript Δ 𝑗 𝜃 subscript Δ 𝑗 superscript 𝜃 𝑡 \Delta_{j}(\theta)<\Delta_{j}(\theta^{t}) , such that Δ j ​ ( θ t ) / 2 ≥ max ⁡ { r α ​ ( θ ) , Δ j ​ ( θ ) / 2 } subscript Δ 𝑗 superscript 𝜃 𝑡 2 subscript 𝑟 𝛼 𝜃 subscript Δ 𝑗 𝜃 2 \Delta_{j}(\theta^{t})/2\geq\max\{r_{\alpha}(\theta),\Delta_{j}(\theta)/2\} . As a result, there must exist a coordinate j 𝑗 j such that θ j − X j > max ⁡ { r α ​ ( θ ) , Δ j ​ ( θ ) / 2 } subscript 𝜃 𝑗 subscript 𝑋 𝑗 subscript 𝑟 𝛼 𝜃 subscript Δ 𝑗 𝜃 2 \theta_{j}-X_{j}>\max\{r_{\alpha}(\theta),\Delta_{j}(\theta)/2\} , which contradicts the claim that X ∈ A α ​ ( θ ) 𝑋 subscript 𝐴 𝛼 𝜃 X\in A_{\alpha}(\theta) . Therefore, we must in fact have Δ j ​ ( θ ) ≥ Δ j ​ ( θ t ) subscript Δ 𝑗 𝜃 subscript Δ 𝑗 superscript 𝜃 𝑡 \Delta_{j}(\theta)\geq\Delta_{j}(\theta^{t}) for all j ∈ ℐ α c ​ ( θ t ) 𝑗 subscript superscript ℐ 𝑐 𝛼 superscript 𝜃 𝑡 j\in\mathcal{I}^{c}_{\alpha}(\theta^{t}) .
+
+ Finally, r α ​ ( θ t ) ≥ r α ​ ( θ ) subscript 𝑟 𝛼 superscript 𝜃 𝑡 subscript 𝑟 𝛼 𝜃 r_{\alpha}(\theta^{t})\geq r_{\alpha}(\theta) follows by invoking Lemma G.2 (ii). Going back to Eq. ( 18 ) and applying this inequality completes the proof.
+∎
+
+ ◄ 
+
+ Feeling
+lucky? 
+
+ Conversion
+report 
+ Report
+an issue 
+ View original
+on arXiv ►

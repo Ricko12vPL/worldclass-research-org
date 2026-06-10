@@ -1,0 +1,56 @@
+{
+  "adversary_role": "citation-object-adversary",
+  "round_history": "Round 1: 6/7 MATCH; A4 FAILED (claimed 'algorithm'; source defines 'estimators of the optimal block size'). Card A4 corrected to 'estimator' and re-adjudicated MATCH in round 2. This wrong-object catch on the org's own card is the CFP working as designed.",
+  "countersign": "citation-manager: SIGNED (per adversary countersign_recommendation; A4 countersigned only after the round-2 correction)",
+  "verdicts": [
+    {
+      "card_id": "A1",
+      "object_type_match": true,
+      "adversary": "citation-object-adversary",
+      "defining_passage": "Theorem 3.1 (Zoom correction). Let C_i^a = {t : |X_i - t| <= r_a(theta^t)} ... Then, P(theta_i in [t_l, t_u]) >= 1 - alpha; Sec 5.2 extends to a confidence set for the winner's index.",
+      "reasoning": "The source defines a data-driven construction of a (1-alpha) confidence interval for the winner and a confidence set for its identity - an interval/set estimator."
+    },
+    {
+      "card_id": "A2",
+      "object_type_match": true,
+      "adversary": "citation-object-adversary",
+      "defining_passage": "Across eight benchmarks and multiple distribution-shift regimes, ranking remains substantially more stable than absolute score prediction... Rank prediction is stable across protocols (rho=0.90-0.96), while score prediction drops from R^2=0.90 to R^2=0.54.",
+      "reasoning": "An observed, measured finding across 8 benchmarks - an empirical-result, exactly as claimed."
+    },
+    {
+      "card_id": "A3",
+      "object_type_match": true,
+      "adversary": "citation-object-adversary",
+      "defining_passage": "Theorem 12 (optimization guarantee)... e_T(h' o g) <= 2*eta + L_l*L_theta*delta, (16) for any T_1^g, T_2^g, T^g in conv(S_1^g,...,S_n^g) and any i in [n].",
+      "reasoning": "Theorem 12 delivers an explicit worst-case upper BOUND on target error; its stated conditions are exactly the convex-hull restriction plus Lipschitz assumptions, matching the card's scope_conditions."
+    },
+    {
+      "card_id": "A4",
+      "object_type_match": true,
+      "adversary": "citation-object-adversary",
+      "defining_passage": "we propose practically useful estimators of the optimal block size for the aforementioned block bootstrap methods.",
+      "reasoning": "Round-2 verdict on the corrected card: the source defines 'estimators' of the optimal block size; claimed_object_type='estimator' matches. (Round 1 FAILED the card when it claimed 'algorithm'.)"
+    },
+    {
+      "card_id": "A5",
+      "object_type_match": true,
+      "adversary": "citation-object-adversary",
+      "defining_passage": "minimum regime performance (MRP), defined as the lowest realized risk-adjusted return across distinct historical regimes. MRP serves as a lower bound on a strategy's robustness...",
+      "reasoning": "MRP is defined as a measure computed on realized historical data - a metric, not a backtest-validation protocol."
+    },
+    {
+      "card_id": "C-A",
+      "object_type_match": true,
+      "adversary": "citation-object-adversary",
+      "defining_passage": "Block cross-validation, where data are split strategically rather than randomly, can address these issues.",
+      "reasoning": "Block cross-validation is defined as a data-splitting validation strategy - a protocol; adjudicable from the abstract alone."
+    },
+    {
+      "card_id": "C-B",
+      "object_type_match": true,
+      "adversary": "citation-object-adversary",
+      "defining_passage": "We introduce novel variants of CPCV, including Bagged CPCV and Adaptive CPCV, which enhance robustness through ensemble approaches and dynamic adjustments based on market conditions.",
+      "reasoning": "Bagged/Adaptive CPCV are defined as variants of an out-of-sample testing (combinatorial purged cross-validation) method - validation procedures, i.e. a protocol."
+    }
+  ]
+}

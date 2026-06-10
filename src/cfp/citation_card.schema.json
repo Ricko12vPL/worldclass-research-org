@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "citation_card.schema.json",
+  "title": "Citation Card (CFP v1, org v0.2.0)",
+  "description": "Write-time fidelity record required for every citation that supports a kill, a claim, or a collision verdict. A citation without a passing card is an orphan claim and HALTs the pipeline. The claimed_object_type field exists because two of three v0.1.0 misreads were wrong-object errors; scope_conditions exists because the third was a scope overclaim.",
+  "type": "object",
+  "required": [
+    "card_id",
+    "source_id",
+    "verbatim_anchor",
+    "locator",
+    "claimed_object_type",
+    "scope_conditions",
+    "use_in_argument",
+    "source_cache",
+    "source_sha256",
+    "cache_scope",
+    "used_by"
+  ],
+  "properties": {
+    "card_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "description": "Stable identifier, e.g. A1, C-A."
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "^(doi:10\\.|arXiv:)[^ ]+$",
+      "description": "Resolvable DOI (doi:10....) or arXiv ID (arXiv:NNNN.NNNNN)."
+    },
+    "verbatim_anchor": {
+      "type": "string",
+      "minLength": 10,
+      "description": "Exact quote from the source, at most 25 words, copied character-for-character. The verifier enforces the word limit and string-matches it against the cached source (Levenshtein distance at most 3, OCR tolerance only)."
+    },
+    "locator": {
+      "type": "object",
+      "required": ["section"],
+      "additionalProperties": false,
+      "properties": {
+        "section": { "type": "string" },
+        "page": { "type": ["string", "integer"] },
+        "element": {
+          "type": "string",
+          "description": "Equation / theorem / definition / table number, where applicable."
+        }
+      }
+    },
+    "claimed_object_type": {
+      "type": "string",
+      "enum": ["bound", "protocol", "metric", "algorithm", "estimator", "assumption", "empirical-result", "definition"],
+      "description": "What kind of object the argument claims this source supplies. Adjudicated card-by-card by citation-object-adversary."
+    },
+    "scope_conditions": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Explicit conditions under which the cited result holds, copied or tightly condensed from the source (e.g. 'within the convex hull of source domains')."
+    },
+    "use_in_argument": {
+      "type": "string",
+      "minLength": 10,
+      "description": "One sentence: what the kill/claim takes from this source."
+    },
+    "source_cache": {
+      "type": "string",
+      "description": "Repo-relative path under provenance/sources/ to the cached text the anchor is verified against."
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 of the cached source file; the verifier recomputes and must match."
+    },
+    "cache_scope": {
+      "type": "string",
+      "enum": ["full-text", "abstract-only"],
+      "description": "What the cache contains. abstract-only caches restrict valid anchors to the abstract."
+    },
+    "used_by": {
+      "type": "string",
+      "description": "The kill / claim / collision verdict this card supports (e.g. K3, K5/C-A-corrected)."
+    },
+    "notes": { "type": "string" }
+  },
+  "additionalProperties": false
+}

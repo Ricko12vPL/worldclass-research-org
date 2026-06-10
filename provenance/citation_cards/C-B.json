@@ -1,0 +1,17 @@
+{
+  "card_id": "C-B",
+  "source_id": "doi:10.1016/j.knosys.2024.112477",
+  "verbatim_anchor": "novel variants of CPCV , including Bagged CPCV and Adaptive CPCV, which enhance robustness through ensemble approaches and dynamic adjustments based on market conditions.",
+  "locator": {
+    "section": "Abstract",
+    "element": "Adaptive/Bagged CPCV"
+  },
+  "claimed_object_type": "protocol",
+  "scope_conditions": "Demonstrated in a Synthetic Controlled Environment (Heston stochastic volatility, Merton jump diffusion, drift-burst, regime-switching DGPs) with an S&P 500 empirical validation; Adaptive CPCV makes dynamic adjustments based on market conditions.",
+  "use_in_argument": "K5/C-B corrected kill: regime/non-stationarity-aware CPCV validation variants (Adaptive/Bagged CPCV) pre-exist as protocols; a public-data regime-aware validation contribution collides with this line (RegimeFolio as secondary).",
+  "source_cache": "provenance/sources/doi_10.1016_j.knosys.2024.112477.txt",
+  "source_sha256": "045262bb54647efadb4418a31ee005b6c28a899176a30bebe1ab2f87f0437d50",
+  "cache_scope": "abstract-only",
+  "used_by": "K5/C-B (corrected)",
+  "notes": "Full text is paywalled; cache is the publisher abstract via OpenAlex. Anchor restricted to the abstract."
+}

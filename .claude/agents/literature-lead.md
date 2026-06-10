@@ -41,3 +41,6 @@ Return one structured report containing all of:
 3. **Claims ledger** — every claim tagged `{proof | empirical | analogical | speculative}` with confidence ≤ its evidence tier (GTOS-4).
 4. **Adversary sign-off** — `red-team-adversary`: **SIGNED / PENDING / REFUSED** (+ reason).
 5. **KILL/HALT flag** — raise if a fatal condition in your domain is met (GTOS-7); else `none`.
+
+## (h) Citation Fidelity Protocol (CFP, v0.2.0)
+Every citation you issue in support of a kill, a claim, or a collision verdict MUST ship as a Citation Card conforming to `src/cfp/citation_card.schema.json`, with a cached source under `provenance/sources/` and a passing `make verify-citations` run. A citation without a passing card is an orphan claim (GTOS-6) -> HALT. Object-type fidelity is adjudicated card-by-card by `citation-object-adversary`.

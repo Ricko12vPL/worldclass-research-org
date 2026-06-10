@@ -1,0 +1,17 @@
+{
+  "card_id": "C-A",
+  "source_id": "doi:10.1111/ecog.02881",
+  "verbatim_anchor": "Block cross‐validation, where data are split strategically rather than randomly, can address these issues.",
+  "locator": {
+    "section": "Abstract",
+    "element": "block cross-validation recommendation"
+  },
+  "claimed_object_type": "protocol",
+  "scope_conditions": "Structured-data setting (temporal, spatial, hierarchical, phylogenetic); blocking recommended wherever dependence structures exist, with block design guided by the data's dependence structure; full text details blocking distances by autocorrelation range.",
+  "use_in_argument": "K5/C-A corrected kill: dependence-structure-guided blocked cross-validation pre-exists as a protocol; an 'ACF-derived purge/embargo for CPCV' is this principle relabeled onto CPCV's parameters.",
+  "source_cache": "provenance/sources/doi_10.1111_ecog.02881.txt",
+  "source_sha256": "bee2c994ea661e1e2780395372570c1a7e6d44e28852aad35e1b6a2195cf8c75",
+  "cache_scope": "abstract-only",
+  "used_by": "K5/C-A (corrected)",
+  "notes": "Anchor restricted to the abstract (abstract-only cache via OpenAlex); the buffer-from-autocorrelation-range detail is in the full text."
+}
