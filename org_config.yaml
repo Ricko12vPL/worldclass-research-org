@@ -1,0 +1,8 @@
+# Org runtime configuration (introduced in v0.2.0, Workstream E).
+# Every provenance file header MUST record the active value of m1.round1_auto_fail.
+m1:
+  # true  = v0.1.0 behavior: nothing passes adversarial self-play round 1
+  #         (an explicit, hardcoded rejection prior — see provenance/m1_prior_note.md).
+  # false = a round-1 PASS/MINOR with zero fatal objections is accepted at round 1.
+  # The calibration study (calibration/) runs BOTH arms; this default applies elsewhere.
+  round1_auto_fail: true
