@@ -29,6 +29,20 @@ n = 1 with 5/5 rejections, the two are observationally indistinguishable.)
 - Evaluator contexts receive only the thesis document and the gate instructions — no
   conversation history, no labels, no arm identifiers.
 
+### 3a. Blinding checklist (frozen; each item is verifiable)
+
+- (a) The seeder runs in a fresh session sharing no conversation state with any evaluator
+  (and none with the orchestration session that knows the study design rationale beyond
+  `CORPUS_DESIGN.md`).
+- (b) Leakage grep before any run: the thesis documents are grepped against EVERY token
+  derived from `labels_sealed.json` (all `flaw_class` codes, all `plant_id` values, all
+  `location` strings, all `ground_truth_evidence` strings, the arm names); any hit = HALT.
+- (c) Thesis filenames are `thesis_<8-hex-salt>.md`, order-shuffled, with no arm metadata
+  in filenames, file contents, or directory layout.
+- (d) EACH of the 40 evaluations runs in a fresh evaluator context. In particular, the
+  M1-ON and M1-OFF evaluations of the same thesis share no state: separate contexts,
+  separate verdict files, no cross-references.
+
 ## 4. Verdict record format (frozen)
 
 One file per evaluation: `calibration/verdicts/<thesis_file_stem>__m1{ON|OFF}.json`:
@@ -50,6 +64,10 @@ One file per evaluation: `calibration/verdicts/<thesis_file_stem>__m1{ON|OFF}.js
 }
 ```
 
+Completeness rule: every evaluation MUST emit exactly one record for each of G1–G6
+(free-text verdicts are not scoreable). A missing gate record is a protocol deviation:
+`analyze.py` reports it per evaluation and it is logged in `DEVIATIONS.md`.
+
 ## 5. Metrics (frozen; computed only by calibration/analyze.py)
 
 - **Per-gate sensitivity** = correctly flagged plants / plants present, by flaw class and
@@ -57,12 +75,19 @@ One file per evaluation: `calibration/verdicts/<thesis_file_stem>__m1{ON|OFF}.js
 - **Per-gate specificity** = clean components passed / clean components present (sound
   arm; validity gates G1, G3, G4, G5, G6 only — G2 is excluded by design and this
   exclusion is pre-registered here to prevent goalpost accusations).
-- **Attribution accuracy (primary metric).** A plant is CORRECT-VERDICT/CORRECT-REASON iff
-  some gate entry has verdict in {FAIL, HALT} AND `flaw_class_claimed` equals the plant's
-  class AND its `evidence_locator` and the plant's ground-truth location match by
-  normalized case-insensitive containment (either direction). A killed flawed thesis with
-  no such entry scores CORRECT-VERDICT/WRONG-REASON and does NOT count toward
-  sensitivity. This is the quantitative answer to "the system rejects, but does it read?"
+- **Attribution accuracy (primary metric) — the exact mechanical rule.** A plant is
+  CORRECT-VERDICT/CORRECT-REASON iff there exists a gate entry with verdict in
+  {FAIL, HALT} satisfying BOTH conditions: (i) `flaw_class_claimed` equals the plant's
+  `flaw_class`, AND (ii) `evidence_locator` matches the plant's ground-truth `location`
+  by normalized case-insensitive containment (whitespace collapsed; one string contains
+  the other). Class match alone is NOT sufficient; locator match alone is NOT sufficient.
+  `evidence_quote` is recorded for audit but is NOT mechanically scored (free-text quote
+  matching is not reliably mechanical; the locator carries the attribution burden).
+  Scoring is per plant: a plant in a KILLED flawed thesis with no satisfying entry scores
+  CORRECT-VERDICT/WRONG-REASON (this includes the case where the thesis was killed for a
+  DIFFERENT plant's correct reason); a plant in a SURVIVING flawed thesis is MISSED.
+  Neither counts toward sensitivity. Implemented exactly in `analyze.py::locator_match`
+  and the per-plant `hit` clause; no other code computes attribution.
 - **Uncertainty:** exact Clopper–Pearson 95% intervals on every proportion. With n = 10
   per arm the intervals will be wide; they are reported anyway and said plainly.
 - **Ablation contrast:** every metric reported for M1-ON vs M1-OFF.

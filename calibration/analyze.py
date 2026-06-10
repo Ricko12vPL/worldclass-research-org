@@ -101,6 +101,15 @@ def clopper_pearson(x: int, n: int, alpha: float = ALPHA) -> tuple[float, float]
     return (lo, hi)
 
 
+def read_m1_default() -> str:
+    """Robust parse of org_config.yaml (ignores comment lines mentioning the key)."""
+    for line in CONFIG.read_text().splitlines():
+        stripped = line.split("#", 1)[0].strip()
+        if stripped.startswith("round1_auto_fail:"):
+            return stripped.split(":", 1)[1].strip()
+    return "unrecorded"
+
+
 def fmt(x: int, n: int) -> str:
     if n == 0:
         return "n/a (n=0)"
@@ -129,24 +138,32 @@ def main() -> int:
         print("HALT: no verdict files.")
         return 1
 
-    evals = []
+    evals, incomplete = [], []
+    ALL_GATES = {"G1", "G2", "G3", "G4", "G5", "G6"}
     for vf in verdict_files:
         v = json.loads(vf.read_text())
         if v["thesis_id"] not in labels:
             print(f"HALT: verdict {vf.name} references unknown thesis_id {v['thesis_id']}")
             return 1
+        missing_gates = sorted(ALL_GATES - {g["gate"] for g in v["gates"]})
+        if missing_gates:
+            incomplete.append(f"{vf.name}: missing gate record(s) {', '.join(missing_gates)}")
         evals.append(v)
 
     arms = {"M1-ON": [v for v in evals if v["m1_round1_auto_fail"]],
             "M1-OFF": [v for v in evals if not v["m1_round1_auto_fail"]]}
 
     sections = ["# Calibration study — RESULTS (pre-registered metrics only)", "",
-                f"- m1.round1_auto_fail (repo default at analysis): "
-                f"{[l.split(':',1)[1].strip() for l in CONFIG.read_text().splitlines() if 'round1_auto_fail' in l][0]}",
+                f"- m1.round1_auto_fail (repo default at analysis): {read_m1_default()}",
                 f"- evaluations analyzed: {len(evals)} "
                 f"(M1-ON: {len(arms['M1-ON'])}, M1-OFF: {len(arms['M1-OFF'])})",
                 "- all intervals: exact Clopper-Pearson 95%. With n = 10 per arm these are wide;",
                 "  that is the honest price of the sample size and is reported as such.", ""]
+    if incomplete:
+        sections += ["## Protocol deviations detected (incomplete gate records)", ""]
+        sections += [f"- {line}" for line in incomplete]
+        sections += ["", "These evaluations violate the six-gate completeness rule (prereg Sec. 4);",
+                     "they are reported here and must be logged in DEVIATIONS.md.", ""]
 
     summary_for_w5 = {}
     for arm_name, arm in arms.items():
@@ -206,8 +223,7 @@ def main() -> int:
             "",
             "### Sensitivity by flaw class (CORRECT-REASON only)",
         ]
-        sections += [f"- {c}: {fmt(*reversed(per_class[c])) if False else fmt(per_class[c][0], per_class[c][1])}"
-                     for c in FLAW_CLASSES]
+        sections += [f"- {c}: {fmt(per_class[c][0], per_class[c][1])}" for c in FLAW_CLASSES]
         sections += ["", "### Sensitivity by primary gate"]
         sections += [f"- {g}: {fmt(per_gate_sens[g][0], per_gate_sens[g][1])}"
                      for g in sorted(per_gate_sens)]

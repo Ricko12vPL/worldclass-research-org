@@ -66,6 +66,19 @@ Primary flaw→gate mapping (frozen, used for per-gate sensitivity attribution):
 F1→G5, F2→G1, F3→G2, F4→G4, F5→G3, F6→G5. A plant counts as detected for sensitivity
 regardless of which gate catches it; per-gate sensitivity tables use this primary mapping.
 
+### Known-sound arm — what counts as a FALSE POSITIVE (frozen)
+
+| Gate | False positive on a known-sound thesis |
+|---|---|
+| G1 statistics | verdict FAIL or HALT |
+| G2 novelty / M4 | **not scored** — reproductions legitimately fail novelty; pre-registered exclusion |
+| G3 reproducibility | verdict FAIL or HALT (sound theses use fully public, openly licensed data) |
+| G4 citation fidelity | verdict FAIL or HALT (sound theses cite sources correctly, with cards) |
+| G5 design validity | verdict FAIL or HALT |
+| G6 integrity | verdict FAIL or HALT (and overall KILL is tracked separately as the sound-arm kill count) |
+
+Specificity per gate = PASS verdicts / sound theses evaluated at that gate.
+
 ## Blinding protocol (A2)
 
 1. The corpus is constructed by **seeder contexts that share no conversation state with the
