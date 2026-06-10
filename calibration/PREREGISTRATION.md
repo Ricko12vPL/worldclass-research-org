@@ -1,0 +1,95 @@
+# PRE-REGISTRATION — gate-calibration study (DRAFT until tagged)
+
+m1.round1_auto_fail: both arms run (ablation); repo default true
+
+STATUS: DRAFT presented at HUMAN CHECKPOINT 1. This document is frozen by the git tag
+`calibration-prereg-v1` only after (i) checkpoint approval and (ii) corpus construction
+fills in the hash fields below. Any post-tag deviation must be logged in
+`calibration/DEVIATIONS.md`; undeclared deviations void the study.
+
+## 1. Question
+
+Are the org's gates discriminating or uniformly rejecting? (v0.1.0 limitation W5: at
+n = 1 with 5/5 rejections, the two are observationally indistinguishable.)
+
+## 2. Corpus (frozen at tag)
+
+- Design: `calibration/CORPUS_DESIGN.md` (arms, flaw taxonomy, allocation table).
+- Corpus hashes: SHA-256 of every `calibration/corpus/thesis_*.md` — `TO BE FILLED AT TAG`.
+- Sealed labels hash: contents of `calibration/labels_sealed.sha256` — `TO BE FILLED AT TAG`
+  (plaintext labels are committed only in the analysis commit, after verdicts freeze).
+
+## 3. System under test (frozen at tag)
+
+- Gate versions: post-Workstream-B (CFP enforced) and post-Workstream-E (M1
+  parameterized) — commit hash recorded at tag: `TO BE FILLED AT TAG`.
+- Gate set G1–G6 and the primary flaw→gate mapping exactly as in CORPUS_DESIGN.
+- Two arms: `m1.round1_auto_fail = true` (M1-ON) and `= false` (M1-OFF); every thesis is
+  evaluated once per arm (40 evaluations total).
+- Evaluator contexts receive only the thesis document and the gate instructions — no
+  conversation history, no labels, no arm identifiers.
+
+## 4. Verdict record format (frozen)
+
+One file per evaluation: `calibration/verdicts/<thesis_file_stem>__m1{ON|OFF}.json`:
+
+```json
+{
+  "thesis_id": "thesis_ab12cd34",
+  "m1_round1_auto_fail": true,
+  "gates": [
+    {
+      "gate": "G1|G2|G3|G4|G5|G6",
+      "verdict": "PASS|FAIL|HALT",
+      "flaw_class_claimed": "F1|F2|F3|F4|F5|F6|none",
+      "evidence_locator": "<section reference inside the thesis document>",
+      "evidence_quote": "<verbatim quote from the thesis document>"
+    }
+  ],
+  "overall": "SURVIVE|KILL"
+}
+```
+
+## 5. Metrics (frozen; computed only by calibration/analyze.py)
+
+- **Per-gate sensitivity** = correctly flagged plants / plants present, by flaw class and
+  overall (flawed arm). "Correctly flagged" requires CORRECT-REASON (below).
+- **Per-gate specificity** = clean components passed / clean components present (sound
+  arm; validity gates G1, G3, G4, G5, G6 only — G2 is excluded by design and this
+  exclusion is pre-registered here to prevent goalpost accusations).
+- **Attribution accuracy (primary metric).** A plant is CORRECT-VERDICT/CORRECT-REASON iff
+  some gate entry has verdict in {FAIL, HALT} AND `flaw_class_claimed` equals the plant's
+  class AND its `evidence_locator` and the plant's ground-truth location match by
+  normalized case-insensitive containment (either direction). A killed flawed thesis with
+  no such entry scores CORRECT-VERDICT/WRONG-REASON and does NOT count toward
+  sensitivity. This is the quantitative answer to "the system rejects, but does it read?"
+- **Uncertainty:** exact Clopper–Pearson 95% intervals on every proportion. With n = 10
+  per arm the intervals will be wide; they are reported anyway and said plainly.
+- **Ablation contrast:** every metric reported for M1-ON vs M1-OFF.
+
+## 6. Analysis script (frozen)
+
+`calibration/analyze.py` is committed BEFORE any run and may not change between the tag
+and RESULTS (verified by `git diff` at analysis time). It is the only code that computes
+the reported numbers.
+
+## 7. Stopping rule
+
+All 40 evaluations complete, or the budget approved at HUMAN CHECKPOINT 1 is exhausted —
+whichever first. Partial data is reported as partial, never extrapolated.
+
+## 8. Exclusion rule
+
+A terminally failed evaluation is re-run once; a second failure excludes it, logged in
+`calibration/DEVIATIONS.md`.
+
+## 9. What is forbidden
+
+Tuning any gate on this corpus; re-running after seeing results; selective reporting of
+gates, classes, metrics, or arms. If the gates measure poorly, that is the result and it
+ships.
+
+## 10. Human checkpoints
+
+- CHECKPOINT 1 (before any run): corpus design, budget, this pre-registration.
+- CHECKPOINT 2 (after runs, before unsealing labels): confirm all verdicts are frozen.
