@@ -8,12 +8,12 @@ directions and abandoned every one, leaving no surviving thesis. The second reco
 (v0.2.0) is a pre-registered, blinded calibration study that measures what the first
 record could not establish: per-gate sensitivity, specificity, and attribution accuracy
 on a seeded ground-truth corpus of 20 theses, under an ablation of the round-1 rejection
-prior. The data are inconsistent with a uniformly rejecting filter (which predicts near-zero
-specificity and sound-arm kill rates near one), most clearly in the M1-OFF arm: no
-planted flaw was missed entirely, and rejections cited the correct flaw class at the
-correct location for 13 of 15 plants (M1-ON) and 14 of 15 (M1-OFF). The principal finding is reported neutrally below, exactly as it would be had
-it gone the other way: the round-1 auto-fail prior reduced pooled validity specificity
-from 0.96 to 0.72 and killed 8 of 10 known-sound theses, with no observed sensitivity benefit, on
+prior. The data are inconsistent with a uniformly rejecting filter (which predicts
+near-zero specificity and sound-arm kill rates near one), most clearly in the M1-OFF
+arm: no planted flaw was missed entirely, and rejections cited the correct flaw class at
+the correct location for 13 of 15 plants (M1-ON) and 14 of 15 (M1-OFF). The principal
+finding: the round-1 auto-fail prior reduced pooled validity specificity from 0.96 to
+0.72 and killed 8 of 10 known-sound theses, with no observed sensitivity benefit, on
 this corpus.
 
 ## Calibration results (headline table)

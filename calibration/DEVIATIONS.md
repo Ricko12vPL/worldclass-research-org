@@ -45,3 +45,11 @@ A third self-applied "honest" token ("(wide, honest) intervals") survived the fi
 due to a failed string match and was removed in a second register-only edit to the same
 prose block; RESULTS.md regenerated again; numeric identity re-verified (all `x/n = p
 [lo, hi]` tokens unchanged).
+
+### DEV-2 second addendum (register/metadata only)
+The regenerated header line "repo default at analysis: false" was itself factually
+misleading (the default at analysis time was true). Replaced by two lines: "default at
+analysis time: true" / "repo default as of v0.2.0: false (see CHANGELOG)". Numeric
+identity re-verified: all `x/n = p [lo, hi]` metric tokens unchanged; the full
+numeric-token diff vs the analysis commit shows exactly four additions, all from the new
+header metadata ("round1" digit, "v0.2.0" version digits) — no result number changed.

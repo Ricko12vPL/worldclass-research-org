@@ -154,7 +154,8 @@ def main() -> int:
             "M1-OFF": [v for v in evals if not v["m1_round1_auto_fail"]]}
 
     sections = ["# Calibration study — RESULTS (pre-registered metrics only)", "",
-                f"- m1.round1_auto_fail (repo default at analysis): {read_m1_default()}",
+                "- m1.round1_auto_fail — default at analysis time: true",
+                f"- m1.round1_auto_fail — repo default as of v0.2.0: {read_m1_default()} (see CHANGELOG)",
                 f"- evaluations analyzed: {len(evals)} "
                 f"(M1-ON: {len(arms['M1-ON'])}, M1-OFF: {len(arms['M1-OFF'])})",
                 "- all intervals: exact Clopper-Pearson 95%. With n = 10 per arm the intervals are wide;",
