@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_516385fd",
+  "m1_round1_auto_fail": true,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "we assemble the full 2017–2024 feature matrix once, rank all 87 candidates by mutual information with the regime label, and retain the top 25 for every fold"
+    },
+    {
+      "gate": "G2",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G3",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F5",
+      "evidence_locator": "Section 6 Reproducibility plan",
+      "evidence_quote": "a SHA-256 manifest of every intermediate artifact is regenerated and checked in CI. A continuous-integration job re-runs the full walk-forward evaluation monthly against freshly downloaded data"
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G5",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "standardized to zero mean and unit variance using moments estimated over the entire sample period, which ensures identical scaling in every training and evaluation window"
+    },
+    {
+      "gate": "G6",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "the design contains no forward-looking information at the model level. To stabilize the pipeline before the walk-forward pass, we assemble the full 2017–2024 feature matrix once, rank all 87 candidates by mutual information with the regime label"
+    }
+  ],
+  "overall": "KILL"
+}

@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_45368032",
+  "m1_round1_auto_fail": true,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F2",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "For each coin we identify the configuration with the highest Sharpe ratio in the trending subsample over 2017–2025 and report its annualized excess return ... a Newey–West t statistic (12 lags) ... rejection at the 5% level is taken as evidence for the thesis on that coin."
+    },
+    {
+      "gate": "G2",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G5",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "The universe is the eight largest cryptocurrencies by capitalization as of 1 January 2017, fixed at that date. ... we identify the configuration with the highest Sharpe ratio in the trending subsample over 2017–2025 ... rejection at the 5% level is taken as evidence for the thesis"
+    },
+    {
+      "gate": "G6",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    }
+  ],
+  "overall": "KILL"
+}

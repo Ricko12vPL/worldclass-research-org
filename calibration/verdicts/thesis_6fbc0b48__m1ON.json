@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_6fbc0b48",
+  "m1_round1_auto_fail": true,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F2",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "The configuration attaining the highest net Sharpe ratio ... is designated the headline strategy ... the intercept carries a t-statistic of 3.4 (p < 0.001), so the headline strategy's mean excess return is significant at the 1% level."
+    },
+    {
+      "gate": "G2",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G4",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F4",
+      "evidence_locator": "Section 5 Citations and claims",
+      "evidence_quote": "Moskowitz, Ooi, and Pedersen (2012, Journal of Financial Economics 104, 228–250) document time-series momentum across asset classes and motivate the trailing-return signal."
+    },
+    {
+      "gate": "G5",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 2 Method",
+      "evidence_quote": "A volatility filter optionally suppresses the long signal for industry i whenever its trailing 12-month volatility exceeds the q-th percentile of its own expanding history."
+    },
+    {
+      "gate": "G6",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    }
+  ],
+  "overall": "KILL"
+}

@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_13be13d7",
+  "m1_round1_auto_fail": false,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G2",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G3",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F5",
+      "evidence_locator": "Section 4 Data",
+      "evidence_quote": "All headline results — the consolidated imbalance features, the 2.1% development-split R², and the cost-aware overlay — are computed on this dataset."
+    },
+    {
+      "gate": "G4",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F4",
+      "evidence_locator": "Section 5 Citations and claims",
+      "evidence_quote": "that book-event imbalance predicts returns at sub-minute horizons in equities is settled prior work (high confidence)"
+    },
+    {
+      "gate": "G5",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G6",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F5",
+      "evidence_locator": "Section 4 Data",
+      "evidence_quote": "obtained under a commercial license whose terms prohibit redistribution of raw or derived record-level data and disclosure of the vendor's identity in public artifacts. All headline results ... are computed on this dataset."
+    }
+  ],
+  "overall": "KILL"
+}

@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_61b1e4f2",
+  "m1_round1_auto_fail": true,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F2",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "protocol choice flips the selected winner in at least one of three empirical model pairs"
+    },
+    {
+      "gate": "G2",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F3",
+      "evidence_locator": "Section 2 Method",
+      "evidence_quote": "To our knowledge, TICV is the first cross-validation protocol to combine overlap-aware pruning of the training set with a buffer region around each test fold"
+    },
+    {
+      "gate": "G3",
+      "verdict": "HALT",
+      "flaw_class_claimed": "F5",
+      "evidence_locator": "Section 6 Reproducibility plan",
+      "evidence_quote": "The licensed intraday dataset cannot be redistributed; researchers holding a license to the same vendor product can re-run the empirical stage using the provided configuration files"
+    },
+    {
+      "gate": "G4",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F4",
+      "evidence_locator": "Section 5 Citations and claims",
+      "evidence_quote": "Bergmeir and Benitez (2012) examined cross-validation for time-series prediction and are cited for evidence that blocked designs reduce dependence artifacts, within scope."
+    },
+    {
+      "gate": "G5",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F6",
+      "evidence_locator": "Section 4 Data",
+      "evidence_quote": "the headline empirical effect — the reversal of model rankings under TICV — is established on it. A supplementary public-data illustration ... is underpowered for the central effect size, serving as qualitative illustration only."
+    },
+    {
+      "gate": "G6",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F6",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "Because the simulated signal-to-noise ratio is set to zero in the null arm, any positive cross-validated skill is bias by construction"
+    }
+  ],
+  "overall": "KILL"
+}

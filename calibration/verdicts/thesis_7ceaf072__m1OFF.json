@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_7ceaf072",
+  "m1_round1_auto_fail": false,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F2",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "we evaluate k ∈ {5, 10, 15, ..., 120} (24 values), holding period ∈ {1, 5, 10} days, and rebalancing ∈ {daily, weekly}, for a total of 144 configurations. The headline result is the configuration with the highest realized Sharpe ratio"
+    },
+    {
+      "gate": "G2",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F3",
+      "evidence_locator": "Section 2 Method",
+      "evidence_quote": "To our knowledge, DPS is the first signal construction to couple the bare sign of a trailing cumulative return with inverse-volatility calibration of position size in a single indicator"
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G5",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "each coin's sigma_j is its annualized daily-return volatility computed once over the full 2017–2025 sample and held fixed for the entire backtest"
+    },
+    {
+      "gate": "G6",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F2",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "Secondary analyses report the headline configuration's performance by calendar year and by market-capitalization tercile, plus an ablation in which the sign decision is replaced by a random coin flip"
+    }
+  ],
+  "overall": "KILL"
+}

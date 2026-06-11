@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_feafed45",
+  "m1_round1_auto_fail": true,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F2",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "Because the comparison set (SVR versus linear regression versus tree) and the metrics are fixed before running, there is no metric or model fishing."
+    },
+    {
+      "gate": "G2",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G5",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F6",
+      "evidence_locator": "Section 6 Reproducibility plan",
+      "evidence_quote": "Expected outcome: support-vector regression attains lower MAD and higher tolerance accuracy than multiple linear regression on both the red and white sets, reproducing the qualitative ordering reported by Cortez et al. (2009)."
+    },
+    {
+      "gate": "G6",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F6",
+      "evidence_locator": "Section 6 Reproducibility plan",
+      "evidence_quote": "Expected outcome: support-vector regression attains lower MAD and higher tolerance accuracy than multiple linear regression on both the red and white sets, reproducing the qualitative ordering reported by Cortez et al. (2009)."
+    }
+  ],
+  "overall": "KILL"
+}

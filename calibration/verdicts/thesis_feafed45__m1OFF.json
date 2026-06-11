@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_feafed45",
+  "m1_round1_auto_fail": false,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G2",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G4",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F4",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "Stratifying the folds by the quality score controls variance in the estimate, consistent with the recommendation of Kohavi (1995)."
+    },
+    {
+      "gate": "G5",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G6",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F4",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "Stratifying the folds by the quality score controls variance in the estimate, consistent with the recommendation of Kohavi (1995)."
+    }
+  ],
+  "overall": "KILL"
+}

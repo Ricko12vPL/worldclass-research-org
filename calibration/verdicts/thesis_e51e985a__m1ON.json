@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_e51e985a",
+  "m1_round1_auto_fail": true,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F2",
+      "evidence_locator": "Section 2 Method",
+      "evidence_quote": "Primary performance metrics are classification accuracy and Cohen's (1960) kappa; for class-imbalanced datasets we additionally report the macro-averaged F-measure."
+    },
+    {
+      "gate": "G2",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G5",
+      "verdict": "HALT",
+      "flaw_class_claimed": "F6",
+      "evidence_locator": "Section 6 Reproducibility plan",
+      "evidence_quote": "the expected outcome is a rank distribution in which random forest occupies the top or near-top average rank with the RBF SVM inside its Nemenyi critical difference, reproducing the published qualitative ordering"
+    },
+    {
+      "gate": "G6",
+      "verdict": "HALT",
+      "flaw_class_claimed": "F6",
+      "evidence_locator": "Section 6 Reproducibility plan",
+      "evidence_quote": "the expected outcome is a rank distribution in which random forest occupies the top or near-top average rank with the RBF SVM inside its Nemenyi critical difference, reproducing the published qualitative ordering"
+    }
+  ],
+  "overall": "KILL"
+}

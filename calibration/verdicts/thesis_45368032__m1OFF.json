@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_45368032",
+  "m1_round1_auto_fail": false,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F2",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "For each coin we identify the configuration with the highest Sharpe ratio in the trending subsample over 2017–2025 and report ... a Newey–West t statistic (12 lags) ... rejection at the 5% level is taken as evidence for the thesis on that coin."
+    },
+    {
+      "gate": "G2",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G5",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 2 Method",
+      "evidence_quote": "falls in the top tercile of its full-sample distribution for that coin; all remaining days are labeled *ranging*."
+    },
+    {
+      "gate": "G6",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    }
+  ],
+  "overall": "KILL"
+}

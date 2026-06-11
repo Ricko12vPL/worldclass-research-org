@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_40086587",
+  "m1_round1_auto_fail": true,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G2",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G4",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F4",
+      "evidence_locator": "Section 5 Citations and claims",
+      "evidence_quote": "Claim 3: MASE is the mean absolute error scaled by the in-sample seasonal naive mean absolute error. Source: Hyndman, R. J., & Koehler, A. B. (2006)."
+    },
+    {
+      "gate": "G5",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G6",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    }
+  ],
+  "overall": "KILL"
+}

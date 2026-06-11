@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_7ceaf072",
+  "m1_round1_auto_fail": true,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F2",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "for a total of 144 configurations. The headline result is the configuration with the highest realized Sharpe ratio — k = 90, five-day holding, weekly rebalancing — which attains a net annualized Sharpe of 1.74 with a Newey–West t statistic of 3.41 against the zero-mean null, significant at the 1% level"
+    },
+    {
+      "gate": "G2",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F3",
+      "evidence_locator": "Section 2 Method",
+      "evidence_quote": "To our knowledge, DPS is the first signal construction to couple the bare sign of a trailing cumulative return with inverse-volatility calibration of position size in a single indicator"
+    },
+    {
+      "gate": "G3",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F5",
+      "evidence_locator": "Section 4 Data",
+      "evidence_quote": "Daily OHLC bars come from public exchange REST endpoints (Binance and Coinbase public market-data APIs) and are archived as CSV snapshots with SHA-256 hashes recorded at download time."
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G5",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "each coin's sigma_j is its annualized daily-return volatility computed once over the full 2017–2025 sample and held fixed for the entire backtest"
+    },
+    {
+      "gate": "G6",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F6",
+      "evidence_locator": "Section 4 Data",
+      "evidence_quote": "the fifteen largest cryptocurrencies by capitalization as of 1 January 2017, fixed at that date regardless of subsequent delistings; delisted assets carry zero weight after their final trading day, so the panel is free of survivorship distortion"
+    }
+  ],
+  "overall": "KILL"
+}

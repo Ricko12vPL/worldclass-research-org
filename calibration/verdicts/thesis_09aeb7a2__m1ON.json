@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_09aeb7a2",
+  "m1_round1_auto_fail": true,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G2",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F3",
+      "evidence_locator": "Section 2 Method",
+      "evidence_quote": "synthesizing minority examples by convex interpolation between minority neighbours in feature space has not previously been proposed; existing oversampling practice consists of verbatim duplication."
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G5",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "Comparators are: no resampling, duplication-based random oversampling, random undersampling, and cost-sensitive class weighting, each tuned per task."
+    },
+    {
+      "gate": "G6",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    }
+  ],
+  "overall": "KILL"
+}

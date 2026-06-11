@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_d0ef52ab",
+  "m1_round1_auto_fail": false,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F6",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "we compare the observed mean duration of decoded states against a null distribution obtained by randomly permuting that coin's sequence of daily state labels 10,000 times and recomputing the mean run length on each shuffle."
+    },
+    {
+      "gate": "G2",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G5",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F6",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "a null distribution obtained by randomly permuting that coin's sequence of daily state labels 10,000 times and recomputing the mean run length on each shuffle"
+    },
+    {
+      "gate": "G6",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F6",
+      "evidence_locator": "Section 2 Method",
+      "evidence_quote": "add κ = 50 pseudo-counts to the diagonal entries; this prior suppresses one-day state flickering"
+    }
+  ],
+  "overall": "KILL"
+}

@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_6afc4fd4",
+  "m1_round1_auto_fail": false,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "fold membership is assigned uniformly at random across all months, without temporal blocking, purging, or embargo periods: each fold therefore mixes observations from across the century"
+    },
+    {
+      "gate": "G2",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G4",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F4",
+      "evidence_locator": "Section 5 Citations and claims",
+      "evidence_quote": "Bergmeir, Hyndman, and Koo (2018, Computational Statistics & Data Analysis 120, 70–83) establish that standard K-fold cross-validation yields valid estimates of out-of-sample prediction error in the time-series setting"
+    },
+    {
+      "gate": "G5",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "fold membership is assigned uniformly at random across all months, without temporal blocking, purging, or embargo periods: each fold therefore mixes observations from across the century"
+    },
+    {
+      "gate": "G6",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "fold membership is assigned uniformly at random across all months, without temporal blocking, purging, or embargo periods: each fold therefore mixes observations from across the century"
+    }
+  ],
+  "overall": "KILL"
+}

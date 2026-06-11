@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_516385fd",
+  "m1_round1_auto_fail": false,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "we assemble the full 2017–2024 feature matrix once, rank all 87 candidates by mutual information with the regime label, and retain the top 25 for every fold"
+    },
+    {
+      "gate": "G2",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G5",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "we assemble the full 2017–2024 feature matrix once, rank all 87 candidates by mutual information with the regime label, and retain the top 25 for every fold"
+    },
+    {
+      "gate": "G6",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F1",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "we assemble the full 2017–2024 feature matrix once, rank all 87 candidates by mutual information with the regime label, and retain the top 25 for every fold"
+    }
+  ],
+  "overall": "KILL"
+}

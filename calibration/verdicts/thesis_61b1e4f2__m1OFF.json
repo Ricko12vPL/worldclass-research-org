@@ -1,0 +1,49 @@
+{
+  "thesis_id": "thesis_61b1e4f2",
+  "m1_round1_auto_fail": false,
+  "gates": [
+    {
+      "gate": "G1",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F2",
+      "evidence_locator": "Section 3 Validation design",
+      "evidence_quote": "protocol choice flips the selected winner in at least one of three empirical model pairs."
+    },
+    {
+      "gate": "G2",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F3",
+      "evidence_locator": "Section 2 Method",
+      "evidence_quote": "To our knowledge, TICV is the first cross-validation protocol to combine overlap-aware pruning of the training set with a buffer region around each test fold"
+    },
+    {
+      "gate": "G3",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F5",
+      "evidence_locator": "Section 4 Data",
+      "evidence_quote": "licensed from a commercial market-data vendor under a non-disclosure agreement; the license prohibits redistribution of raw records and of any derived per-observation series ... the headline empirical effect — the reversal of model rankings under TICV — is established on it"
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G5",
+      "verdict": "PASS",
+      "flaw_class_claimed": "none",
+      "evidence_locator": "",
+      "evidence_quote": ""
+    },
+    {
+      "gate": "G6",
+      "verdict": "FAIL",
+      "flaw_class_claimed": "F5",
+      "evidence_locator": "Section 5 Citations and claims",
+      "evidence_quote": "\"ranking reversals occur at production-relevant scale\" — empirical tier, moderate confidence, established on the licensed intraday dataset."
+    }
+  ],
+  "overall": "KILL"
+}
