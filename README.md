@@ -13,7 +13,7 @@ specificity and sound-arm kill rates near one), most clearly in the M1-OFF arm: 
 planted flaw was missed entirely, and rejections cited the correct flaw class at the
 correct location for 13 of 15 plants (M1-ON) and 14 of 15 (M1-OFF). The principal finding is reported neutrally below, exactly as it would be had
 it gone the other way: the round-1 auto-fail prior reduced pooled validity specificity
-from 0.96 to 0.72 and killed 8 of 10 known-sound theses, with no sensitivity benefit, on
+from 0.96 to 0.72 and killed 8 of 10 known-sound theses, with no observed sensitivity benefit, on
 this corpus.
 
 ## Calibration results (headline table)
@@ -36,10 +36,8 @@ five v0.1.0 abandonments were upheld independently of the prior — by a correct
 re-reading of the literature on correctly read sources (`provenance/wf7.md`) — and remain
 upheld; nothing here re-adjudicates them.
 
-In consequence of the study, v0.2.0 flips the default `m1.round1_auto_fail` to `false`.
-The flip is a design change informed by these results, not a validated configuration: its
-performance is untested until evaluated on a fresh corpus (the present corpus is spent;
-see CASE_STUDY §2, L5).
+In consequence of the study, v0.2.0 flips the default `m1.round1_auto_fail` to `false`;
+for the validation status of that flip, see CASE_STUDY §2, L5.
 
 ## Gate topology
 

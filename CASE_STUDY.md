@@ -15,8 +15,9 @@ rejections cited the correct flaw class at the correct location for 13 of 15 pla
 (M1-ON) and 14 of 15 (M1-OFF). Its principal finding, stated in the same
 sentence pattern that a contrary outcome would have received: the round-1 auto-fail prior
 reduced pooled validity specificity from 0.96 [0.86, 1.00] to 0.72 [0.58, 0.84] and
-killed 8 of 10 known-sound theses, with no sensitivity benefit (0.87 [0.60, 0.98] under
-the prior versus 0.93 [0.68, 1.00] without it), on this corpus. The limitations in §2
+killed 8 of 10 known-sound theses, with no observed sensitivity benefit (0.87 [0.60,
+0.98] under the prior versus 0.93 [0.68, 1.00] without it; the intervals overlap), on
+this corpus. The limitations in §2
 bound every sentence above.
 
 ## 2. Limitations (each stated once, here, in full force; everywhere else by reference)
@@ -110,10 +111,10 @@ arithmetic error corrected before the tag, with no effect on any denominator).
 arms killed 10/10 flawed theses and missed 0/15 plants entirely; correct-reason
 attribution was 13/15 (M1-ON) and 14/15 (M1-OFF). The arms separate on the sound arm:
 under the round-1 auto-fail prior, 8/10 known-sound theses were killed and pooled
-validity specificity was 0.72 [0.58, 0.84]; without it, 1/10 and 0.96 [0.86, 1.00] — at
-no sensitivity benefit to the prior. A uniformly rejecting filter predicts near-zero specificity
+validity specificity was 0.72 [0.58, 0.84]; without it, 1/10 and 0.96 [0.86, 1.00] — with
+no observed sensitivity benefit to the prior. A uniformly rejecting filter predicts near-zero specificity
 with sound-arm kill rates near one; the data are inconsistent with that in both arms —
-decisively in M1-OFF (specificity 0.96 [0.86, 1.00], 1/10 sound killed), and under M1-ON
+in M1-OFF (specificity 0.96 [0.86, 1.00], 1/10 sound killed), and under M1-ON
 through attribution (13/15 correct-reason) and specificity 0.72 [0.58, 0.84], well above
 the near-zero a uniform filter predicts.
 

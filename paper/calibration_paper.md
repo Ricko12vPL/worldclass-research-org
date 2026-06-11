@@ -18,7 +18,7 @@ and attribution accuracy (correct flaw class AND correct location) as the metric
 separates "rejects" from "reads"; (b) an ablation of a common structural prior, the
 round-1 auto-fail rule, showing on a 20-thesis corpus that the prior reduced pooled
 validity specificity from 0.96 [0.86, 1.00] to 0.72 [0.58, 0.84] and killed 8/10
-known-sound theses with no sensitivity benefit (0.87 [0.60, 0.98] vs 0.93 [0.68, 1.00]);
+known-sound theses with no observed sensitivity benefit (0.87 [0.60, 0.98] vs 0.93 [0.68, 1.00]);
 and (c) a write-time Citation Fidelity Protocol targeting the wrong-object and
 wrong-scope citation-misread classes observed in the wild. All gates, metrics, the
 analysis script, and a hard budget were frozen at a public git tag before any run; the
@@ -119,7 +119,7 @@ Clopper–Pearson 95% intervals on every proportion; all metrics contrasted acro
 Per-class: F1–F4 at 1.00 in both arms (wide intervals); F5 0.50 under ON vs 1.00 under
 OFF; F6 0.50 in both. Per-gate specificity floor: G5 at 0.50 under ON, 1.00 under OFF.
 A uniformly rejecting filter predicts near-zero specificity and sound-arm kill rates
-near one; the data are inconsistent with that in both arms, most decisively under
+near one; the data are inconsistent with that in both arms, most clearly under
 M1-OFF. The study licenses exactly this inference about the
 prior: it inflates false positives on a seeded corpus; the motivating v0.1.0 run operated
 under that prior, and its five abandonments — separately upheld by a corrected literature

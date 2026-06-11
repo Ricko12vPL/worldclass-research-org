@@ -249,7 +249,7 @@ def main() -> int:
         "rejecting; on this blinded seeded corpus, " + "; ".join(parts) + ". "
         "A uniformly-rejecting filter predicts near-zero specificity and sound-arm kill rates near 1; "
         "a discriminating gate set predicts high specificity with sensitivity meaningfully above zero "
-        "AND correct-reason attribution. The numbers above, with their (wide, honest) intervals, are "
+        "AND correct-reason attribution. The numbers above, with their intervals, are "
         "the measured answer; interpretation beyond these pre-registered quantities is deferred to the "
         "case study."
     )

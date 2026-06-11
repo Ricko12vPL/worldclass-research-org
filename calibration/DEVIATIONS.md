@@ -39,3 +39,9 @@ deviations void the study.
   `false` because the regeneration post-dates the v0.2.0 default flip — the original
   (`true` at analysis time) is preserved at `a839626`.
 - IMPACT ON METRICS: none.
+
+### DEV-2 addendum (round 2)
+A third self-applied "honest" token ("(wide, honest) intervals") survived the first edit
+due to a failed string match and was removed in a second register-only edit to the same
+prose block; RESULTS.md regenerated again; numeric identity re-verified (all `x/n = p
+[lo, hi]` tokens unchanged).
