@@ -53,7 +53,7 @@ data and without any credentials:
    the same corrections appear across workflows).
 3. **Reproduce the harness mechanics.** Run the simulation harness and its test suite from a
    fresh checkout. The harness self-check is expected to **fail on the retracted headline
-   parameters** — this is the documented W4 wart, and reproducing that failure is itself the
+   parameters** — this is the documented W4 limitation, and reproducing that failure is itself the
    confirmation that the retraction is honest. The retracted result must NOT be reported as
    reproduced.
 4. **Check anonymization.** Run a Rule-11-style grep over the release for employer / firm /
@@ -95,3 +95,14 @@ This release is **files plus a distribution plan only**. Nothing has been pushed
 remote, tagged publicly, DOI-minted, or announced. A DOI and a public tag are to be created
 **only** at the human release sign-off. Until then this directory is a prepared package, not a
 published one.
+
+---
+
+## v0.2.0 executable gates
+
+Every v0.2.0 gate is a make target on a fresh clone:
+
+- `make verify-citations` — CFP: field validation, sha256-pinned cache match, verbatim-anchor string match, object-type sign-off merge; exit 0 required.
+- `make m1-dryrun` — both values of `m1.round1_auto_fail` produce differing round-1 behavior.
+- `make calibration-prereg-check` — tag predates run artifacts; analyze.py unchanged since tag; labels match the pre-run commitment; all 20 corpus hashes match.
+- `make calibration-analyze` — regenerates `calibration/RESULTS.md` from frozen inputs (idempotent on the committed verdicts + labels).

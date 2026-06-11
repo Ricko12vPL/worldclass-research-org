@@ -72,7 +72,7 @@ host is up.
 
 Strict constraint on T: because the release contains **no positive result and a retracted
 exhibit**, any write-up is framed as an **OSS-release + abandoned-project case study
-announcement**, never as a finding. It leads with the five warts (W1–W5) and the RETRACTED
+announcement**, never as a finding. It leads with the five limitations (W1–W5) and the RETRACTED
 label exactly as `README.md` does. T is a discovery aid only; it is **never** a channel of
 record and carries no content that the primary/secondary do not.
 
@@ -169,7 +169,7 @@ No step in §1 executes until gates 1–4 are all PASS.
 5. Publish SECONDARY: deposit the tagged snapshot to the archive; mint the DOI; record the
    DOI back into `LICENSE` / `README.md` only as part of this authorized release (currently
    "not yet minted").
-6. (Optional) Publish T (write-up/blog) pointing at the DOI + both mirrors, warts-first.
+6. (Optional) Publish T (write-up/blog) pointing at the DOI + both mirrors, limitations-first.
 7. Post-publish parity re-check: confirm P-A, P-B, and the DOI snapshot all map to the same
    commit hash. Mismatch = pull T (if posted), investigate, do not announce further.
 8. **Resilience hygiene (ongoing):** keep both Git mirrors in sync on any future authorized

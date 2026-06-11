@@ -13,7 +13,7 @@ as a provenance artifact of a killed line. See the loud RETRACTED block below.
 
 | File | What it is |
 |---|---|
-| `README.md` | Honest overview: what the organization is, how to run it, the five warts, and the one-line result (it abandoned everything it tried). Not triumphalist. |
+| `README.md` | Honest overview: what the organization is, how to run it, the five limitations, and the one-line result (it abandoned everything it tried). Not triumphalist. |
 | `LICENSE` | CC BY 4.0 for documentation; MIT for code; DOI status (not yet minted). |
 | `REPRODUCIBILITY.md` | How a third party inspects/re-runs the org; "the run is the dataset"; reproducibility index; anonymization gate; distribution-plan status. |
 | `MANIFEST.md` | This file. |
@@ -30,7 +30,7 @@ as a provenance artifact of a killed line. See the loud RETRACTED block below.
 | `provenance/wf6.md` | WF-6: citation audit — 3 of 5 abandonment-citations MISREAD (A3 scope, A4 bandwidth, A5 blank-then-wrong-object); integrity HALT; vehicle fixed to OSS-only. |
 | `provenance/wf7.md` | WF-7: A5 re-audit (wrong-object, OVERTURNED); corrected re-read UPHELD the kills on the right sources; both candidates FAIL. |
 | `provenance/wf8.md` | WF-8/9: release build; the honesty review caught the headline layer reading more flattering than the body; a bounded first-order fix was applied (this meta-note lives only here, not in the body). |
-| `provenance/integrity_halt_retraction.md` | The flagship integrity HALT: the self-policing simulation exhibit failed its own verifier (Wart W4). |
+| `provenance/integrity_halt_retraction.md` | The flagship integrity HALT: the self-policing simulation exhibit failed its own verifier (Limitation W4). |
 | `provenance/closeout.md` | Deliberate project close-out: 5 kills, 1 retraction, 1 vehicle downgrade, 0 survivors; the structural lesson. |
 
 ## The reusable software artifact
@@ -50,7 +50,7 @@ They are **NOT findings**, **NOT reproducible claims**, and must **NOT** be cite
 
 | Item | Why it is here | Hard label |
 |---|---|---|
-| The headline simulation result ("the lead is undefined at realistic scale") | shows the system HALTing on its own integrity failure (Wart W4) | **RETRACTED / UNVERIFIED** — failed its own verifier; tautological data-generating process. Do NOT cite as a finding. |
+| The headline simulation result ("the lead is undefined at realistic scale") | shows the system HALTing on its own integrity failure (Limitation W4) | **RETRACTED / UNVERIFIED** — failed its own verifier; tautological data-generating process. Do NOT cite as a finding. |
 | The simulation source code `wc_*.py` | retained so the code is inspectable and the retraction is reproducible | **PROVENANCE-ONLY (RETRACTED RESULT)** — the MIT grant covers code reuse; it makes no claim about the validity of the result the code produced. |
 | The four figures (`fig_d_vs_gap`, `fig_d_vs_rho`, `fig_kappa_shrinkage`, `fig_viability_map`) | products of the retracted run | **PROVENANCE-ONLY / NOT EVIDENCE** — tied to the retracted result; excluded from the reproducibility index. |
 | The headline simulation numbers (e.g. the critical statistic / replication counts) | exist only inside the contradiction that triggered the retraction | **PROVENANCE-ONLY / NOT EVIDENCE** — see `provenance/integrity_halt_retraction.md`. |
@@ -67,4 +67,24 @@ They are **NOT findings**, **NOT reproducible claims**, and must **NOT** be cite
 - No manuscript / methods paper (none exists; the vehicle is an OSS release + case study).
 - No measured "kill rate" or "self-rejection rate" (n = 1; existence demonstration only).
 - No minted DOI and no public tag (nothing has been published; see `REPRODUCIBILITY.md`).
-- No self-certifying "our rigor works" claim. The warts are the headline.
+- No self-certifying "our rigor works" claim. The limitations are the headline.
+
+---
+
+## v0.2.0 additions (Citation Fidelity Protocol + calibration study)
+
+| Item | What it is |
+|---|---|
+| `CHANGELOG.md`, `CITATION.cff` | version history; citation metadata |
+| `RESEARCH_ORG_SPEC.md` | the hardening layer (renamed from the v0.1.0 file; ROS v3) |
+| `org_config.yaml` | org runtime config; `m1.round1_auto_fail` (default `false` since v0.2.0 — informed by the calibration study, not validated; see CASE_STUDY §2 L5) |
+| `src/cfp/` + `provenance/citation_cards/` + `provenance/sources/` + `provenance/cfp_*.{md,json}` | Citation Fidelity Protocol: schema, mechanical verifier (`make verify-citations`), 7 retroactive cards, hash-pinned source caches, object-type adversary verdicts |
+| `src/m1_dryrun.py`, `provenance/m1_prior_note.md` | M1 prior parameterization (Workstream E) |
+| `calibration/` | the pre-registered study: PREREGISTRATION (tag `calibration-prereg-v1`), CORPUS_DESIGN, corpus/ (20 theses), labels_sealed.json + pre-run sha256 commitment, verdicts/ (40), frozen analyze.py, RESULTS.md, DEVIATIONS.md (DEV-1), run_log.json, prereg_check.py |
+| `figures/gate_topology.png` + `src/make_topology_figure.py` | gate-topology figure and its source script |
+| `paper/calibration_paper.md` | workshop-paper skeleton (not submitted) |
+| `provenance/v020_wf{A,B,C,D,E,F}.md` | per-workstream provenance of the v0.2.0 upgrade |
+
+Labels note: `calibration/labels_sealed.json` plaintext entered the repository only in the
+analysis commit (`a839626`), after all 40 verdicts were frozen (`71d285b`); before that,
+only its SHA-256 commitment was committed. Verify with `make calibration-prereg-check`.

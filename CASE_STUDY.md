@@ -1,229 +1,142 @@
-# Case Study — A Rigor-Gated Research Organization That Abandoned Everything It Tried
+# Case Study — A Rigor-Gated Research Organization: One Abandonment Run and a Pre-Registered Calibration of Its Gates
 
-*Limitations-forward. Read the limitations before the description; they are the point.*
+## 1. Abstract
 
-## 1. What this is, in one honest sentence
+This document records two connected pieces of evidence about a domain-agnostic,
+rigor-gated multi-agent research organization. First, a single documented end-to-end run
+(v0.1.0) in which the organization generated five candidate research directions and
+abandoned every one, downgraded its publication vehicle, and retracted its own flagship
+integrity exhibit. Second, a pre-registered, blinded calibration study (v0.2.0) that
+converts the open question left by that run into a measurement. The study rejects the
+uniform-filter hypothesis in both arms: across 40 blinded evaluations of a 20-thesis
+seeded corpus, no planted flaw was missed entirely and rejections overwhelmingly cited
+the correct flaw class at the correct location. Its principal finding, stated in the same
+sentence pattern that a contrary outcome would have received: the round-1 auto-fail prior
+reduced pooled validity specificity from 0.96 [0.86, 1.00] to 0.72 [0.58, 0.84] and
+killed 8 of 10 known-sound theses, with no sensitivity benefit (0.87 [0.60, 0.98] under
+the prior versus 0.93 [0.68, 1.00] without it), on this corpus. The limitations in §2
+bound every sentence above.
 
-**The strongest objection leads (W5):** at n = 1, a gate that rejects 5/5 candidates is
-observationally indistinguishable from a uniformly-rejecting filter (or from a correctly-discerning
-one); nothing here rules out that the gates simply reject everything. Separating discernment from
-indiscriminate rejection would require a controlled multi-run study with known-good and known-bad
-inputs, which was not done.
+## 2. Limitations (each stated once, here, in full force; everywhere else by reference)
 
-With that caveat first: this is the account of a single documented end-to-end run of a
-domain-agnostic, rigor-gated multi-agent research organization in which the system generated
-candidate research theses and **abandoned every one of them** (0 of 5 survived), retracted its own
-flagship integrity exhibit, and produced citation work in which **three of five kills were later
-found to rest on misread citations.** The **same system** produced both the misreads and the audit
-that surfaced them, so this is **not** a self-catch to be credited; it is a citation defect a later
-pass happened to surface. Reaching the three-of-five count required **two audit passes** — one
-citation was blank/unadjudicated on pass 1 and surfaced only on pass 2 — so the audit was less
-competent than a single-pass framing would imply. What remains is a reusable software artifact and
-this warts-first record rather than any positive research result. The system emitted reject and
-halt outputs on its own work; whether any of those outputs was correct is not established by this
-single run.
+- **L1 — Single organizational run; small-n study with wide intervals.** The v0.1.0
+  record is n = 1: it shows the system produced reject and halt outputs on its own work,
+  nothing more. The calibration study has 10 theses per arm and 15 plants; every
+  proportion therefore carries a wide exact Clopper–Pearson 95% interval (pooled
+  sensitivity 13/15 = 0.87 [0.60, 0.98] and 14/15 = 0.93 [0.68, 1.00]; pooled validity
+  specificity 36/50 = 0.72 [0.58, 0.84] and 48/50 = 0.96 [0.86, 1.00]). Point estimates
+  should not be read more precisely than these intervals permit.
+- **L2 — Same-family seeder and evaluator.** The corpus seeder and every evaluator are
+  instances of the same model family, in separated contexts. Planted flaws may be
+  systematically easier or harder for a same-family evaluator to detect than naturally
+  occurring flaws; attribution accuracy is reported partly to bound this concern, and
+  cross-model seeding is future work.
+- **L3 — Named weak points in the measurement.** Under M1-ON, F5 (irreproducibility) and
+  F6 (circularity) were each detected at 1/2 = 0.50 [0.01, 0.99], and G5 (design
+  validity) showed specificity 5/10 = 0.50 [0.19, 0.81]; F6 remained at 0.50 under
+  M1-OFF. These are the weakest measured cells and are reported as such.
+- **L4 — Single-model dependence.** All 38 roles, the orchestrator, the seeder, and the
+  evaluators run on one model family; nothing here establishes transfer to other models.
+- **L5 — The corpus is spent.** Computing the results consumed the corpus: any gate
+  change motivated by them — including the v0.2.0 flip of `m1.round1_auto_fail` to
+  `false` — is untested until evaluated on a freshly seeded corpus. The flip is a design
+  change informed by results, not a validated configuration.
+- **L6 — Historical citation defects.** Three of the five v0.1.0 abandonment citations
+  were misread (a convex-hull scope overclaim; a smoothing bandwidth read as a block
+  length; a risk metric read as a validation protocol). The same system produced both the
+  misreads and the audit that surfaced them, and the three-of-five count required two
+  audit passes. The corrected re-read upheld all five abandonments on different,
+  correctly read sources (`provenance/wf6.md`, `provenance/wf7.md`).
+- **L7 — The retracted exhibit.** The v0.1.0 simulation intended to demonstrate
+  self-policing failed the system's own reproducibility verifier and ships retracted,
+  provenance-only, excluded from every reproducibility claim (`MANIFEST.md`,
+  `provenance/integrity_halt_retraction.md`).
 
-## 2. Limitations first (these come before everything else)
+## 3. The artifact and the first documented run (v0.1.0)
 
-Nothing in the rest of this document should be read except through these three limitations. They
-are not caveats appended to a result; there is no result, and these limitations are the substance.
+The artifact is a 39-role organization (38 role files plus an orchestration manual) in
+which every role carries an executable pass/fail gate, a named-failure-mode list, a
+designated adversary, and authority to halt the pipeline; the operating standard
+(`RESEARCH_ORG_SPEC.md`, ROS v3) makes self-certification a defect by construction.
 
-- **L1 — This is n = 1; a record of outputs produced on one run, not a controlled study.** One
-  run was documented. The most it can establish is that the system *produced* reject and halt
-  outputs on its own work; it does **not** establish that any of those outputs was correct, how
-  often the gates fire, how often they should, or whether they fire correctly in general. There is
-  no kill rate, no fraction, no "how often," and no demonstration that the machinery works — a
-  uniformly-rejecting filter would produce the same outputs (see Section 5). Any rate or
-  correctness claim would require a controlled, pre-registered, multi-run study, which was not
-  performed.
-  (Source: `provenance/wf6.md` — the n = 1 reasoning audit explicitly blocked all rate/fraction
-  language and any "fully avoids self-certification" claim; `provenance/closeout.md` tally;
-  `README.md`, "What this is NOT".)
-- **L2 — The flagship integrity exhibit failed its own verifier and is retracted.** The one
-  simulation meant to showcase the system catching its own error itself failed the system's
-  reproducibility check: the committed frozen reference and the reproduced transcript disagree on
-  core run parameters (committed: 400 Monte-Carlo replications, critical statistic ≈ 0.007291;
-  reproduced: 800 replications, critical statistic ≈ 0.00467), and an adversary showed the
-  "collapse" was hard-wired by a tautological data-generating process. The headline was therefore
-  never reproduce-verified. It ships **RETRACTED / provenance-only**, never as evidence.
-  (Source: `provenance/integrity_halt_retraction.md`; `provenance/wf2.md`; `MANIFEST.md` RETRACTED
-  block.)
-- **L3 — Citation work was wrong on three of five abandonment-citations, and reaching that count
-  itself took two audit passes.** A scheduled audit gate re-fetched and re-read at primary source
-  the five citations underpinning the abandonments. The **first** pass flagged two misreads — a
-  scope overclaim (a transferability bound that holds only within the convex hull of source
-  domains, used as if it were an unrestricted target guarantee) and an object error (a smoothing
-  bandwidth mistaken for a block length) — and left a third citation blank / not adjudicated. The
-  third misread — a wrong-object error (a regime-durability risk *metric* cited as if it were a
-  backtest-validation *protocol*) — surfaced only on a **second** audit pass. So the full
-  three-of-five count was not a single first-pass result; the audit itself needed two rounds to
-  reach it. The original reasoning behind the kills was, in part, defective. The downstream gate
-  flagged the errors, but the originating fact is the misreads themselves (three of the five, on
-  this one run — not a rate), not the flag — and the gate and the error came from the same system.
-  (Source: `provenance/wf6.md` — first pass: A3 scope and A4 bandwidth misreads, A5 blank on this
-  pass; `provenance/wf7.md` — second pass: A5 wrong-object misread; `MANIFEST.md` line 30,
-  "A5 blank-then-wrong-object".)
+In its first documented run the organization examined five candidate research directions
+in sequence and abandoned each at a gate: two on prior-art collisions verified against
+the literature, one on a framing that could not be made falsifiable without a private
+data dependency, and two on validity grounds. The intended flagship exhibit — a
+simulation meant to show the system catching its own error — itself failed verification
+and was retracted (L7). The publication vehicle was downgraded from a methods paper to
+this release. The citation record beneath three of the five abandonments was later found
+defective, and the abandonments were re-grounded on corrected sources (L6). The run's
+provenance trail (`provenance/wf1.md`–`wf8.md`, `closeout.md`) records each verdict,
+sign-off, and correction.
 
-A fourth, framing-level limitation governs all three: this release deliberately makes **no claim
-that the system "works."** A system reporting favorably on its own rigor is exactly the
-self-certification failure the operating standard forbids; the most this document can honestly
-say is documented in Section 6. (Source: `README.md`, "What this is NOT"; `MANIFEST.md`, last
-row.)
+## 4. What v0.2.0 changes
 
-## 3. What the artifact is (the part that is actually reusable)
+**Citation Fidelity Protocol (CFP).** Citation fidelity moved from post-hoc audit to
+write time: every citation supporting a kill, claim, or collision verdict must ship as a
+card carrying a verbatim anchor (string-matched against a SHA-256-pinned cached source),
+a `claimed_object_type`, and explicit `scope_conditions` — the two fields that target the
+v0.1.0 misread classes — adjudicated card-by-card by a dedicated object-type adversary
+(`make verify-citations`). In its first application the protocol failed one of the seven
+retroactive cards this repository itself wrote (an estimator labeled as an algorithm);
+the card was corrected and re-adjudicated. A citation without a passing card is an orphan
+claim and halts the pipeline.
 
-Setting the run aside, the retained, reusable object is a **domain-agnostic, rigor-gated
-multi-agent research organization**: a set of role-played specialist agents plus an orchestration
-spec, designed to drive a research lifecycle (ideation → thesis lock → literature →
-methodology/pre-registration → execution → drafting → review → production → submission package)
-under explicit, executable quality gates. Concretely:
+**M1 prior, parameterized and then flipped.** The v0.1.0 rule "nothing passes round 1"
+became the configuration parameter `m1.round1_auto_fail` (Workstream E), was ablated in
+the calibration study, and — on the basis of the results — its default is now `false`.
+Per L5, the flipped default is informed by the study but not validated by it.
 
-- **38 specialist role definitions** (in the source tree's `.claude/agents/`), each carrying an
-  executable pass/fail gate, a named-failure-mode list, a designated adversary, and authority to
-  HALT the pipeline.
-- **1 orchestrator role** (the operating manual in the source tree's `CLAUDE.md`), which routes
-  work through the phases, enforces the handoff topology, and stops at human checkpoints.
-- A **Rigor Operating Standard (ROS v3)** inherited by every role: (1) every gate is an
-  executable script or unambiguous yes/no; (2) every role keeps a named-failure-mode list;
-  (3) self-verification before handoff; (4) calibration discipline — every claim tagged
-  `proof | empirical | analogical | speculative`, confidence never exceeding tier;
-  (5) adversarial pairing, so nothing certifies itself; (6) provenance, so orphan claims HALT;
-  (7) kill authority.
-- **Six mechanisms (M1–M6):** M1 adversarial self-play (capped at 3 rounds, nothing passes round
-  1); M2 a pre-registration freeze; M3 a reproduce-from-scratch gate; M4 a novelty collision
-  check; M5 a paper-level calibration scorecard; M6 per-phase kill criteria.
+## 5. The calibration study (v0.2.0)
 
-(Source: `README.md`, "What this is"; `REPRODUCIBILITY.md`, "What is in scope";
-`provenance/closeout.md`, "What was retained as reusable".)
+**Design.** Twenty theses were seeded in contexts sharing no state with any evaluator:
+ten known-flawed (15 planted flaws across six classes: leakage, uncorrected multiple
+testing, false novelty, citation misuse, irreproducibility, circular design) and ten
+known-sound reproduction-grade proposals on public, openly licensed data. Labels were
+sealed by SHA-256 commitment before any run and held outside the repository tree during
+evaluation; filenames were salted and shuffled; a mechanical leakage grep gated the
+corpus. Each of the 40 evaluations (20 theses × two M1 arms) ran in a fresh evaluator
+context through six gates. Metrics, the attribution rule (correct reason requires flaw
+class AND locator match), the analysis script, the stopping rule, and a 25M-token budget
+cap were frozen at tag `calibration-prereg-v1` before any run. The study completed with
+zero protocol exclusions; one reporting deviation is logged (`calibration/DEVIATIONS.md`,
+DEV-1: a checkpoint presentation said "16 plants" where the binding allocation matrix,
+the seeded corpus, and the tagged registration consistently say 15 — a designer
+arithmetic error corrected before the tag, with no effect on any denominator).
 
-## 4. The documented run as a case study (five kills + one vehicle pivot)
+**Results.** Full tables: `calibration/RESULTS.md`; headline table: `README.md`. Both
+arms killed 10/10 flawed theses and missed 0/15 plants entirely; correct-reason
+attribution was 13/15 (M1-ON) and 14/15 (M1-OFF). The arms separate on the sound arm:
+under the round-1 auto-fail prior, 8/10 known-sound theses were killed and pooled
+validity specificity was 0.72 [0.58, 0.84]; without it, 1/10 and 0.96 [0.86, 1.00] — at
+no sensitivity benefit to the prior. The uniform-filter hypothesis predicts near-zero
+specificity with sound-arm kill rates near 1 in both arms; the data reject it in both.
 
-Across this one run the organization opened five candidate research lines and killed each, then
-downgraded the publication vehicle. Generically, one line each:
+**Scope of inference.** The study licenses exactly this and no more: the prior inflates
+false positives on a seeded corpus, and the v0.1.0 run operated under that prior. The
+five v0.1.0 abandonments were separately upheld by the corrected re-read on correctly
+read sources and remain upheld (L6); no reader should infer they were artifacts of the
+prior. Weak cells in the measurement are named in L3; the same-family and small-n bounds
+are L2 and L1.
 
-- **K1 — quant-finance backtest-overfitting transfer.** A deflation contribution (probability of
-  backtest overfitting / effective-sample-size deflation) that did not close at the mathematical
-  level — an undefined frozen-variance term, a double-counted field, and difficulty relocated into
-  an unstable clustering step. Killed at the math level. (Source: `provenance/wf1.md`.)
-- **K2 — post-selection-inference / "inference on winners" framing.** A pivot whose supporting
-  simulation was retracted on integrity (see L2) and whose magnitude framing was dead. Abandoned.
-  (Source: `provenance/wf2.md`; `provenance/integrity_halt_retraction.md`.)
-- **K3 — winner's-curse collision.** A winner's-curse / post-selection-inference contribution that
-  collided with established valid-inference-for-the-winner and rank-confidence-set work; three
-  adversarial rounds, red-team REJECT. (Source: `provenance/wf3.md`.)
-- **K4 — agent-benchmark temporal-validation transfer.** Pre-occupied by an existing temporal
-  expanding-window protocol, with the proposed purge shown degenerate and the out-of-sample
-  window confounded; three adversarial rounds, red-team REJECT. (Source: `provenance/wf4.md`.)
-- **K5 — time-series data-advantage line.** A finance / time-series validation contribution whose
-  every method component was already owned by prior work, leaving the private data itself as the
-  only unique element — which can never be published or third-party reproduced; kill criteria
-  frozen up front, red-team REJECT. (Source: `provenance/wf5.md`.)
-- **Vehicle pivot.** With no surviving thesis, the M4 vehicle decision downgraded the output from a
-  standalone methods/empirical paper to an **OSS release plus this abandoned-project case study**,
-  because there was no differentiated, non-self-certifying, evidence-sufficient standalone claim.
-  (Source: `provenance/wf6.md`, "vehicle M4 decision: SECTION-OSS-ONLY".)
+## 6. The general problem this instantiates
 
-The structural diagnosis the run surfaced, offered as a reusable ideation filter and **not** as a
-validated finding: **reproducible = non-novel; novel = non-reproducible.** The attempt to convert
-a private-data/system advantage into a public methods contribution under a non-disclosure
-constraint is blocked simultaneously by three independent walls — novelty (the methods are all
-known), reproducibility (a reproduce-from-scratch gate needs public data), and non-disclosure
-(the private resource can never be published). (Source: `provenance/closeout.md`, "structural
-diagnosis"; `provenance/wf5.md`.)
+An evaluation system that rejects candidates cannot be distinguished, from its rejections
+alone, between discriminating and indiscriminate behavior; the distinction requires a
+controlled, pre-registered study on inputs with known ground truth, blinded from the
+evaluator, with attribution — not just verdicts — as the scored quantity. That is the
+general problem of which this repository's v0.1.0 record was an instance, and v0.2.0
+performs exactly that study (`calibration/RESULTS.md`). The methodological lineage is the
+deflation literature in quantitative finance: Bailey and López de Prado's probability of
+backtest overfitting and deflated Sharpe ratio, and Harvey, Liu and Zhu's
+multiple-testing corrections for discovered factors, all of which price the selection
+step an evaluator performs over many candidates; the calibration study transports that
+discipline to the evaluator itself, asking whether the selector's own error rates are
+known. (Lineage citations are context, not load-bearing claims; per the CFP they receive
+citation cards before any manuscript submission.)
 
-## 5. The citation-audit gate (a scheduled gate flagged three of five misreads, over two passes)
+## Anonymization
 
-The honest, deflationary reading of this section comes first: the system's citation work was
-**wrong on three of five citations**, and reaching that full count took **two audit passes** — the
-first flagged two misreads and left a third citation unadjudicated; the third misread surfaced only
-on a second pass. The errors were surfaced not by any act of discretion but by a **scheduled,
-mechanical P6-style citation-audit gate** that re-fetches and re-reads every abandonment-citation
-at primary source regardless of confidence. The same machinery that produced the misreads also ran
-the gate that flagged them; there is no separate, virtuous "self-catch" to credit, and the audit's
-own need for a second pass is itself a wart, not a strength. The load-bearing fact is the error,
-not the recovery.
-
-- **A scheduled audit gate flagged the misreads across two passes (W2).** The gate re-read all
-  five abandonment-citations at primary source. On the **first** pass, two held up (the
-  winner's-curse collision and the agent-benchmark temporal-validation collision were CONFIRMED /
-  SOUND), two were misread — A3 a convex-hull scope overclaim and A4 a bandwidth mistaken for a
-  block length — and one, A5, was left **blank / not adjudicated**. A5 was the third misread (a
-  risk metric mistaken for a validation protocol), but it surfaced only on a **second** pass, so
-  the full three-of-five count was reached over two rounds, not one. On the first pass the
-  integrity sign-off already raised a **HALT** (two confirmed misreads plus one blank failed the
-  "all five sound" precondition): the evidentiary basis for the kill set, as originally cited, did
-  not hold, and the affected gaps were declared reopened pending correction. This is an error-prone
-  process, itself needing two passes, partially corrected by a downstream gate — not a system that
-  polices itself by intent.
-  (Source: `provenance/wf6.md`, "P6-style adversarial citation audit" — A3, A4 misread, A5 blank on
-  this pass; `provenance/wf7.md` — A5 wrong-object misread on the second pass.)
-- **A corrected re-read upheld the kills on the right sources (W3).** Vacating the bad citations
-  did not confer novelty. Re-read against the correct prior work, the abandonments still held:
-  the autocorrelation-derived purge+embargo line (C-A) collided with established
-  buffer-from-autocorrelation block-cross-validation and correlogram-adaptive dependence-length
-  methods; the regime/non-stationarity-aware validation line (C-B) collided with an existing
-  adaptive/bagged combinatorial-purged cross-validation method and a regime-aware-segmentation
-  line. Both FAIL as differentiated standalone contributions. (Source: `provenance/wf7.md`,
-  C-A / C-B.)
-- **Both corrected lines were confirmed feasible on public data.** Neither C-A nor C-B secretly
-  required private data; both are fully demonstrable on openly-licensed public surrogates. The
-  kills were on **novelty**, not on data feasibility — which is why correcting the citations did
-  not resurrect them. (Source: `provenance/wf7.md`, "Public-data feasibility note".)
-
-**The strongest objection against this artifact, stated plainly.** The only documented run ended
-in 0 of 5 survivors — total abandonment. A gate set that rejects everything is, on this evidence,
-observationally indistinguishable from a gate set that is correct: a filter that fails every input
-scores identically to one that discriminates. Nothing here shows the gates fire *correctly* or
-*discriminatingly*; the run shows only that the system *emitted* reject and halt outputs, which is
-exactly what a uniformly-rejecting filter would also do. "The gate caught the misreads" is not
-independent corroboration either, because the same system generated both the misreads and the gate,
-the full misread count took two passes to reach, and on n = 1 the catch is one event, not a rate.
-The claim that the conclusions "survived the correction" is similarly weak: the conclusion that
-survived is itself a universal rejection, so its survival adds no discriminating evidence. The
-honest shape of this section is therefore citation work wrong on 3 of 5 (reached over two audit
-passes), a downstream gate that flagged the errors, and a corrected re-read that again rejected
-everything — with no demonstration, in any direction, that the gates are calibrated or that the
-machinery works.
-
-## 6. Honest takeaway
-
-What ships is narrow and on purpose: **a reproducible software artifact plus an honest account of
-a system that deflated its own narrative.** The retained artifact — the role definitions, the
-orchestration spec, the operating standard, the mechanisms, and the full anonymized audit trail —
-is reusable as-is; the run that exercised it produced five kills, one retraction, one vehicle
-downgrade, and zero survivors. (Source: `provenance/closeout.md`, tally and "What was retained".)
-
-This document explicitly does **not** claim that the system "works," and it does not claim the
-weaker proposition that the system reliably polices itself. The single most honest piece of
-evidence available is a failure: when the run's flagship integrity exhibit failed the
-reproduce-from-scratch check, a gate produced a HALT/retraction output rather than shipping the
-exhibit. That a halt output was emitted on a bad input does not establish that the output was the
-generally correct response, that the gates fire correctly in general, or that the machinery works;
-on n = 1 it is one event, not a rate. Stripped of any virtue framing, the evidence is that the
-system emitted reject/halt outputs and abandoned everything — outputs a uniformly-rejecting filter
-would produce identically (the strongest objection, argued in full in Section 5). (Source:
-`provenance/integrity_halt_retraction.md`, "Why this is in the release at all"; `README.md`, "What
-this is NOT".)
-
-Two caveats travel with that artifact and are not separable from it. First and strongest (W5): the
-unresolved possibility that the gates merely reject everything — at n = 1 a gate that rejects 5/5
-candidates is observationally indistinguishable from a uniformly-rejecting filter, and nothing here
-rules that out (Section 5). Second: three of five kills were later found to rest on misread
-citations — surfaced by the same system that produced them, so not a self-catch to be credited, and
-reaching that count required two audit passes (one citation was blank/unadjudicated on pass 1,
-surfacing only on pass 2), so the audit was less competent than a single-pass framing would imply
-(Section 5). Neither is an assertion that rigor was achieved or that the system works. (Source:
-`README.md`, "The credible contribution".)
-
----
-
-### Anonymization
-
-Domain-only. No employer, firm, division, geography, private-system name, private-dataset name,
-venue, or ticker identifier appears. The private resource that motivated and ultimately blocked
-the abandoned research is referred to only generically (a non-disclosable private multi-decade,
-high-frequency, cross-asset dataset and validated backtest/execution system) and is never named.
-The maximum permitted self-reference, *"engineer in a regulated industrial sector,"* is not
-invoked as a claim. Author-fingerprinting tokens (absolute home-directory paths, the author
-username, and personal email addresses) do not appear. (Anonymization basis: every cited
-`provenance/*.md` "Anonymization" footer; `REPRODUCIBILITY.md`, "Anonymization gate".)
+Domain-only. No employer, firm, division, geography, private-system name, private-dataset
+name, or author-fingerprint token appears in this document or the study artifacts; all
+corpus materials derive from public, openly licensed sources.

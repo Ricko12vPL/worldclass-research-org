@@ -1,7 +1,7 @@
 # Provenance — WF-7 (A5 re-audit + corrected re-read)
 
 **Phase:** completion of the citation audit (the blank A5) and the corrected re-read of the
-abandonments on the right sources (the central wart, W3).
+abandonments on the right sources (the central limitation, W3).
 
 ## A5 — the third misread (W2 completed)
 

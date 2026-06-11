@@ -3,7 +3,7 @@
 **Phase:** P6-style adversarial citation audit of the five abandonment-citations, plus the M4
 gate on the publication vehicle.
 
-## What the audit found (the central wart, W2)
+## What the audit found (the central limitation, W2)
 
 Five citations underpinning the abandonments were re-fetched and re-read at primary source.
 **Three of five were misread:**

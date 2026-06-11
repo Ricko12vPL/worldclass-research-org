@@ -1,4 +1,4 @@
-# Provenance — The integrity HALT and retraction (Wart W4)
+# Provenance — The integrity HALT and retraction (Limitation W4)
 
 **This is the flagship failure of the run, and it is shipped as a failure.**
 
