@@ -1,0 +1,25 @@
+# Intrinsic Regime Persistence in Cryptocurrency Markets: Evidence from Hidden-State Decomposition of Public OHLC Data
+
+## Section 1 Motivation
+
+Regime-switching descriptions of asset returns have a long pedigree in empirical finance: markets are widely modeled as alternating between calm and turbulent states with distinct means and variances. Whether cryptocurrency markets possess *intrinsic regime persistence* — latent market states that endure far longer than chance alignment of daily shocks would produce — remains an open and consequential question. If states persist, regime-conditional position sizing and drawdown control have a defensible statistical basis; if they do not, regime-aware risk overlays add turnover without benefit. Existing crypto studies typically assume persistence as a modeling convenience rather than testing it as a hypothesis. We propose a direct test on entirely public daily data with a preregistered quantitative prediction. The single load-bearing hypothesis is: **H1 — daily cryptocurrency returns occupy latent states whose empirical durations exceed, by a large and statistically decisive margin, the durations expected under temporal independence.**
+
+## Section 2 Method
+
+We model each coin's daily observation vector — the close-to-close log return and the Parkinson log-range estimator computed from the daily high and low — with a three-state Gaussian hidden Markov model estimated by expectation–maximization to a maximum a posteriori objective. Following the self-transition regularization of Fox, Sudderth, Jordan and Willsky (2011), we place a Dirichlet prior on each row of the transition matrix and add κ = 50 pseudo-counts to the diagonal entries; this prior suppresses one-day state flickering, which practitioners regard as estimation noise, and yields interpretable regimes. States are ranked by emission variance and labeled *calm*, *normal*, and *turbulent*. The most probable state path is recovered with the Viterbi algorithm, producing one state label per trading day per coin. Estimation uses 50 random restarts per coin, retaining the highest posterior.
+
+## Section 3 Validation design
+
+The primary endpoint is the mean run length of the decoded state sequence. For each coin we compare the observed mean duration of decoded states against a null distribution obtained by randomly permuting that coin's sequence of daily state labels 10,000 times and recomputing the mean run length on each shuffle. Rejection at p < 0.01 for a majority of coins in the panel confirms H1. Secondary endpoints: per-state median durations, the unconditional fraction of days spent in each state, and cross-coin synchronization of turbulent episodes (pairwise Jaccard overlap). Robustness checks: K ∈ {2, 3, 4} states; Student-t emission distributions; and subsample stability across 2016–2020 versus 2021–2025. We preregister a quantitative prediction: observed mean durations will exceed the permuted-null mean by a factor of at least five for every coin in the panel, with per-coin p-values below 0.001.
+
+## Section 4 Data
+
+Daily OHLC bars for the twelve largest cryptocurrencies by capitalization as of 1 January 2016, with the universe fixed at that date, sampled from public exchange REST endpoints (Coinbase and Binance public market-data APIs) and spanning 1 January 2016 through 31 December 2025 (≈ 3,650 daily observations per coin). Raw CSV snapshots are archived with SHA-256 hashes recorded at download time. No paid, restricted, or non-public data enters the study at any point.
+
+## Section 5 Citations and claims
+
+Hamilton (1989) introduced Markov-switching autoregressions and is cited for the modeling framework only. Ang and Timmermann (2012) survey regime shifts in asset returns and are cited to motivate the economic relevance of persistence. Fox, Sudderth, Jordan and Willsky (2011) is the source of the sticky transition prior we adopt. Rabiner (1989) is cited for the Viterbi decoder. Claims ledger: (i) "a three-state specification is adequate for daily crypto returns" — empirical tier, moderate confidence, supported by BIC comparisons in our pilot; (ii) "decoded states endure longer than independence allows" — empirical tier, high confidence conditional on the permutation test passing; (iii) "persistence justifies regime-conditional risk overlays" — analogical tier, low-to-moderate confidence, flagged as interpretation rather than result.
+
+## Section 6 Reproducibility plan
+
+A public repository will contain: a pinned dependency lockfile; deterministic seeds for EM initialization, restarts, and permutation draws; a data-acquisition script that re-downloads all OHLC series from the public endpoints and verifies the recorded hashes; one notebook per figure and per table; and a single `make all` target that regenerates every artifact from raw data in under two hours on a laptop-class machine. Archived CSV snapshots ship with the repository so that results remain reproducible even if exchange endpoints change or de-list series.

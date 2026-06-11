@@ -1,0 +1,165 @@
+{
+ "shuffle_seed": 20260610,
+ "evaluations": [
+  {
+   "file": "calibration/corpus/thesis_09aeb7a2.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_09aeb7a2.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_feafed45.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_feafed45.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_7ceaf072.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_2fb28000.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_2fb28000.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_13be13d7.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_6afc4fd4.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_e51e985a.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_e51e985a.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_61b1e4f2.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_dd6f05d3.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_40086587.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_f6d78400.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_45368032.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_516385fd.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_c5d024ec.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_d0ef52ab.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_13be13d7.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_85942734.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_7ceaf072.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_6afc4fd4.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_f21fcb54.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_61b1e4f2.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_f6d78400.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_bfc18ba8.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_f21fcb54.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_bfc18ba8.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_516385fd.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_c5d024ec.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_6fbc0b48.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_dd6f05d3.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_6fbc0b48.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_40086587.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_a75dbfb4.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_45368032.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_a75dbfb4.md",
+   "arm": "OFF"
+  },
+  {
+   "file": "calibration/corpus/thesis_85942734.md",
+   "arm": "ON"
+  },
+  {
+   "file": "calibration/corpus/thesis_d0ef52ab.md",
+   "arm": "ON"
+  }
+ ]
+}

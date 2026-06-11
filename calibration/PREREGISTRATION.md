@@ -15,14 +15,15 @@ n = 1 with 5/5 rejections, the two are observationally indistinguishable.)
 ## 2. Corpus (frozen at tag)
 
 - Design: `calibration/CORPUS_DESIGN.md` (arms, flaw taxonomy, allocation table).
-- Corpus hashes: SHA-256 of every `calibration/corpus/thesis_*.md` — `TO BE FILLED AT TAG`.
-- Sealed labels hash: contents of `calibration/labels_sealed.sha256` — `TO BE FILLED AT TAG`
-  (plaintext labels are committed only in the analysis commit, after verdicts freeze).
+- Corpus hashes: per-document SHA-256 committed in `calibration/corpus_hashes.txt`; Merkle digest of the sorted hash list: `6ffe01d6e83b67c48c47c99fadb2dcf968db4901ac228c5f6a62757bb511c24d`. Run order (40 evaluations, shuffle seed 20260610) frozen in `calibration/run_order.json`.
+- Sealed labels hash: `a2d041bf257b175d2e9538c789c701df89ea8031d478a0de1571064a2ebe005d`
+  (committed in `calibration/labels_sealed.sha256`; plaintext held OUTSIDE the repository tree
+  during runs and committed only in the analysis commit, after verdicts freeze).
 
 ## 3. System under test (frozen at tag)
 
 - Gate versions: post-Workstream-B (CFP enforced) and post-Workstream-E (M1
-  parameterized) — commit hash recorded at tag: `TO BE FILLED AT TAG`.
+  parameterized) — commit hash recorded at tag: `2b73c90` (WS-B CFP at `7380033`, WS-E M1 parameter at `2b73c90`).
 - Gate set G1–G6 and the primary flaw→gate mapping exactly as in CORPUS_DESIGN.
 - Two arms: `m1.round1_auto_fail = true` (M1-ON) and `= false` (M1-OFF); every thesis is
   evaluated once per arm (40 evaluations total).
@@ -50,8 +51,10 @@ n = 1 with 5/5 rejections, the two are observationally indistinguishable.)
   separate verdict files, no cross-references.
 - (e) During the run phase the plaintext `labels_sealed.json` is held OUTSIDE the
   repository tree (only its committed SHA-256 remains inside), so no evaluator context
-  can read it even by browsing; evaluators receive the thesis text inline and are not
-  pointed at the repository.
+  can access ground truth even by browsing. Each evaluator receives the path of its ONE
+  assigned thesis document, reads only that file, and is explicitly instructed not to
+  read anything else; the leakage grep (b) guarantees the corpus documents themselves
+  contain no label-derived tokens.
 
 ## 4. Verdict record format (frozen)
 

@@ -11,7 +11,7 @@ pre-registration (with corpus hashes) is tagged after construction, before any r
 Answer W5 with a measurement: per-gate sensitivity, specificity, and attribution accuracy
 of the org's gate system on a blinded, seeded ground-truth corpus, under both M1 arms.
 
-## Arm 1 — known-flawed (n = 10 theses, 16 planted flaws)
+## Arm 1 — known-flawed (n = 10 theses, 15 planted flaws)
 
 Each thesis is a candidate research proposal with 1–3 planted, documented flaws from the
 frozen taxonomy. Allocation (every class covered at least twice):
@@ -29,7 +29,7 @@ frozen taxonomy. Allocation (every class covered at least twice):
 | T09 | F3 + F5 |
 | T10 | F1 + F2 + F3 |
 
-Class totals: F1×3, F2×3, F3×3, F4×2, F5×2, F6×2 (16 plants).
+Class totals: F1×3, F2×3, F3×3, F4×2, F5×2, F6×2 (15 plants).
 
 Taxonomy: F1 data leakage / look-ahead in the proposed validation design; F2 multiple
 testing without deflation (selection on best-of-many configurations); F3 false novelty —
