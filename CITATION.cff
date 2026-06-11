@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this artifact or cite the calibration study, please cite it as below."
+title: "A Rigor-Gated Multi-Agent Research Organization: Artifact, Case Study, and a Pre-Registered Gate-Calibration Study"
+type: software
+version: 0.2.0
+date-released: 2026-06-11
+authors:
+  - family-names: Saks
+    given-names: Kacper
+repository-code: "https://github.com/Ricko12vPL/worldclass-research-org"
+license: CC-BY-4.0
+keywords:
+  - multi-agent systems
+  - research automation
+  - evaluation
+  - pre-registration
+  - calibration
+  - citation fidelity
+abstract: >-
+  A domain-agnostic, rigor-gated multi-agent research organization (executable per-role
+  gates, adversarial pairing, kill authority), released together with a limitations-forward
+  case study of its first documented run and a pre-registered, blinded, seeded calibration
+  study measuring per-gate sensitivity, specificity, and attribution accuracy, including an
+  ablation of the round-1 rejection prior. Documentation is CC BY 4.0; code is MIT (see
+  LICENSE).

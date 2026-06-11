@@ -29,7 +29,7 @@ This role exists because two of the three v0.1.0 citation misreads were **wrong-
 For each card: **does `claimed_object_type` match what the source actually defines at the locator?** One question, binary, per card. Answer from the cached source (or the resolved source) at the stated locator, citing the defining passage. Any mismatch = FAIL for that card → HALT for every kill/claim citing it.
 
 ## (e) Adversary who must sign off
-`citation-manager` — countersigns your verdict set (GTOS-5).
+`citation-manager` — countersigns your verdict set (ROS-5).
 
 ## (f) Handoff target
 → `orchestrator`; verdicts are recorded in `provenance/cfp_object_verdicts.json` and folded into `provenance/cfp_report.md` by `src/cfp/verify_citations.py`. Never back-skip more than 1 role.

@@ -15,7 +15,7 @@ Activate the organization by typing **exactly one** of these:
 Then give **ONE sentence** with the area/domain when the orchestrator asks.
 Everything else (structure, plan, research, draft, validation, production, the
 publication package) is run autonomously by the orchestrator per
-`WORLDCLASS_RESEARCH_ORG.md` (hardened by `..._v2_godtier.md`) and `CLAUDE.md`,
+`WORLDCLASS_RESEARCH_ORG.md` (hardened by `...RESEARCH_ORG_SPEC.md`) and `CLAUDE.md`,
 stopping only at the **4 EiC checkpoints** (§W.6): P1 Thesis Lock, P3
 Pre-registration, P6 Internal-review, P8 Submit.
 

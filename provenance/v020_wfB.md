@@ -20,7 +20,7 @@ m1.round1_auto_fail: true (v0.1.0 default; parameter introduced in parallel Work
   re-read (B4). Anchors were extracted programmatically from the cached sources (never
   typed by hand). Caches under `provenance/sources/` (3 full-text, 4 abstract-only;
   abstract-only anchors restricted to the abstract).
-- Orphan-rule amendment (B5): `CLAUDE.md` (GTOS) and the five citation-issuing role files
+- Orphan-rule amendment (B5): `CLAUDE.md` (ROS) and the five citation-issuing role files
   (`literature-lead`, `citation-manager`, `scout`, `policy-analyst`, `methods-inventor`)
   now state: a kill/claim citing a source without a passing citation card is an orphan
   claim -> HALT.

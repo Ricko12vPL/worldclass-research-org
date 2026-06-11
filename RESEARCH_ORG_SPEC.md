@@ -1,12 +1,12 @@
-# WORLDCLASS_RESEARCH_ORG — v2 (God-Tier Hardening)
+# RESEARCH_ORG_SPEC — the v2 hardening layer (Rigor Operating Standard)
 
-> **Co to jest.** Warstwa twardnienia nad `WORLDCLASS_RESEARCH_ORG.md`. Nadpisuje pole `gate` każdego z 39 agentów wersją **wykonywalną** i nakłada uniwersalny standard operacyjny (GTOS). Roster, dywizje, fazy i trigger bez zmian.
+> **Co to jest.** Warstwa twardnienia nad `WORLDCLASS_RESEARCH_ORG.md`. Nadpisuje pole `gate` każdego z 39 agentów wersją **wykonywalną** i nakłada uniwersalny standard operacyjny (ROS). Roster, dywizje, fazy i trigger bez zmian.
 >
-> **Definicja „god-tier" przyjęta w tym dokumencie.** God-tier ≠ superlatywy w promptcie. God-tier = agent, którego jakości **nie da się sfałszować** — bo każda jego bramka jest sprawdzalnym checkiem, każdy claim ma proweniencję, a nic nie certyfikuje samo siebie. To jest poziom, który faktycznie produkują top laby; reszta to branding.
+> **Definicja „rigor-hardened" przyjęta w tym dokumencie.** rigor-hardened ≠ superlatywy w promptcie. rigor-hardened = agent, którego jakości **nie da się sfałszować** — bo każda jego bramka jest sprawdzalnym checkiem, każdy claim ma proweniencję, a nic nie certyfikuje samo siebie. To jest poziom, który faktycznie produkują top laby; reszta to branding.
 
 ---
 
-## V2.0 GTOS — God-Tier Operating Standard (dziedziczą WSZYSCY agenci)
+## V2.0 ROS — Rigor Operating Standard (v3) (dziedziczą WSZYSCY agenci)
 
 Każdy z 39 agentów podlega tym 7 klauzulom. To jest właściwy upgrade — stosowany raz, obowiązuje globalnie.
 
@@ -93,7 +93,7 @@ Każdy z 39 agentów podlega tym 7 klauzulom. To jest właściwy upgrade — sto
 
 ---
 
-## V2.2 Nowe mechanizmy god-tier (czego v1 nie miało)
+## V2.2 Nowe mechanizmy twardnienia (czego v1 nie miało)
 
 To są realne braki, których dosypanie podnosi poziom — w odróżnieniu od superlatyw.
 
@@ -106,10 +106,10 @@ To są realne braki, których dosypanie podnosi poziom — w odróżnieniu od su
 
 ---
 
-## V2.3 Czego świadomie NIE zrobiłem (i dlaczego to jest god-tier)
+## V2.3 Czego świadomie NIE zrobiłem (i dlaczego to jest rigor-hardened)
 
-- **Nie dopisałem nikomu „jesteś najlepszy na świecie / nadludzki / GOD TIER".** Takie frazy nie zmieniają poprawności outputu, a bywają szkodliwe (inflacja pewności — dokładnie grzech, który Twój paper tępi). Poziom bierze się z bramek, nie z przymiotników.
-- **Nie zwiększyłem liczby agentów.** 39 wystarcza; god-tier to *głębia weryfikacji* na agenta, nie ich liczba. Dodawanie ludzi do zespołu ma punkt przegięcia (badania nad zespołami researchowymi to pokazują).
+- **Nie dopisałem nikomu „jesteś najlepszy na świecie / nadludzki / rigor-hardened".** Takie frazy nie zmieniają poprawności outputu, a bywają szkodliwe (inflacja pewności — dokładnie grzech, który Twój paper tępi). Poziom bierze się z bramek, nie z przymiotników.
+- **Nie zwiększyłem liczby agentów.** 39 wystarcza; rigor-hardened to *głębia weryfikacji* na agenta, nie ich liczba. Dodawanie ludzi do zespołu ma punkt przegięcia (badania nad zespołami researchowymi to pokazują).
 - **Nie usunąłem granicy scope'u z W.9.** Autonomia nadal kończy się na submission-ready package. Udawanie, że system „gwarantuje publikację", byłoby tym samym over-claimem.
 
-**Jednozdaniowo:** te agenty są teraz god-tier nie dlatego, że tak o sobie mówią, tylko dlatego, że żaden z nich nie może przepuścić własnej pracy bez wykonalnego checku i podpisu adwersarza. To jest poziom, na którym faktycznie pracują najlepsze laby.
+**Jednozdaniowo:** te agenty są teraz rigor-hardened nie dlatego, że tak o sobie mówią, tylko dlatego, że żaden z nich nie może przepuścić własnej pracy bez wykonalnego checku i podpisu adwersarza. To jest poziom, na którym faktycznie pracują najlepsze laby.

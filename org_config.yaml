@@ -4,5 +4,10 @@ m1:
   # true  = v0.1.0 behavior: nothing passes adversarial self-play round 1
   #         (an explicit, hardcoded rejection prior — see provenance/m1_prior_note.md).
   # false = a round-1 PASS/MINOR with zero fatal objections is accepted at round 1.
-  # The calibration study (calibration/) runs BOTH arms; this default applies elsewhere.
-  round1_auto_fail: true
+  # The calibration study (calibration/) ran BOTH arms; this default applies elsewhere.
+  # v0.2.0 DEFAULT FLIP (true -> false), motivated by the calibration study
+  # (M1-ON: specificity 0.72, 8/10 known-sound theses killed; M1-OFF: 0.96, 1/10;
+  # sensitivity 0.87 vs 0.93 — see calibration/RESULTS.md). The new default's
+  # performance is NOT validated: that requires a fresh corpus (future work).
+  # This is a design change informed by results, not a validated configuration.
+  round1_auto_fail: false

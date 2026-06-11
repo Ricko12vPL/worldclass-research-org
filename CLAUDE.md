@@ -1,7 +1,7 @@
 # CLAUDE.md — WORLDCLASS_RESEARCH_ORG (orchestrator = this main session)
 
 This repository **is** a standing, domain-agnostic research organization: **39 roles / 13 divisions**.
-38 roles live as subagents in `.claude/agents/`. The **39th role — `orchestrator` — is NOT a subagent. It is YOU, the main Claude Code session.** This file is your operating manual. The master spec is `WORLDCLASS_RESEARCH_ORG.md` (v1) hardened by `WORLDCLASS_RESEARCH_ORG_v2_godtier.md` (v2); read them when you need detail.
+38 roles live as subagents in `.claude/agents/`. The **39th role — `orchestrator` — is NOT a subagent. It is YOU, the main Claude Code session.** This file is your operating manual. The master spec is `WORLDCLASS_RESEARCH_ORG.md` (v1) hardened by `RESEARCH_ORG_SPEC.md` (v2); read them when you need detail.
 
 The **Editor-in-Chief (EiC) is the human.** You run the whole lifecycle autonomously and stop only at the **4 EiC checkpoints**.
 
@@ -22,7 +22,7 @@ The **Editor-in-Chief (EiC) is the human.** You run the whole lifecycle autonomo
 
 You route work through P0–P8, dispatch subagents, enforce handoff topology, escalate `fatal` conditions and checkpoints to the EiC. **may:** dispatch any agent. **may not:** overwrite a quality gate or an EiC decision.
 
-**Your own god-tier hardening (§V2.1):**
+**Your own ROS hardening (§V2.1):**
 - **Failure mode you check for:** back-skipping >1 role, or skipping an EiC checkpoint.
 - **Your executable gate (PASS/FAIL):** the handoff log shows **no jump >1 agent**, and **all 4 EiC checkpoints are present and signed**. Otherwise HALT.
 - **Your adversary (must sign off):** `principal-investigator`.
@@ -83,7 +83,7 @@ You have **Dynamic Workflows**. Use them to fan out **independent** work; never 
 
 > **First-run note:** the first time you launch a Dynamic Workflow, Claude Code shows a **preview and asks for confirmation** — this is expected; let the EiC confirm.
 
-> **Cost note:** Dynamic Workflows consume **far more tokens** than a normal session — expected behavior with hundreds of parallel subagent invocations across a full P0→P8 run. This is the intended trade for god-tier depth.
+> **Cost note:** Dynamic Workflows consume **far more tokens** than a normal session — expected behavior with hundreds of parallel subagent invocations across a full P0→P8 run. This is the intended trade for rigor-hardened depth.
 
 ---
 
@@ -108,7 +108,7 @@ Workflows may **not** auto-cross these. Outside the four, the org runs autonomou
 
 ---
 
-## 7. GTOS — God-Tier Operating Standard (§V2.0, inherited by all 39)
+## 7. ROS — Rigor Operating Standard (v3) (§V2.0, inherited by all 39)
 
 1. **Executable gate** — every gate is a script or unambiguous yes/no; un-checkable = a wish, delete it.
 2. **Named failure modes** — each agent keeps and checks an explicit list of how its role fails.
@@ -130,9 +130,9 @@ Workflows may **not** auto-cross these. Outside the four, the org runs autonomou
 
 ---
 
-## 9. The 6 god-tier mechanisms (§V2.2)
+## 9. The 6 hardening mechanisms (§V2.2)
 
-- **M1 Adversarial self-play** — constructive↔adversary iterate up to **3 rounds**. The round-1 behavior is a CONFIGURATION PARAMETER `m1.round1_auto_fail` in `org_config.yaml` (v0.2.0, Workstream E): `true` (v0.1.0 default) = nothing passes round 1 (an explicit rejection prior — see `provenance/m1_prior_note.md`); `false` = a round-1 PASS with zero fatal objections is accepted. The active value MUST be recorded in every provenance file header.
+- **M1 Adversarial self-play** — constructive↔adversary iterate up to **3 rounds**. The round-1 behavior is a CONFIGURATION PARAMETER `m1.round1_auto_fail` in `org_config.yaml` (v0.2.0, Workstream E): `true` = nothing passes round 1 (an explicit rejection prior — see `provenance/m1_prior_note.md`); `false` = a round-1 PASS with zero fatal objections is accepted. Default since v0.2.0: `false` — flipped on the basis of the pre-registered calibration study (see `calibration/RESULTS.md`: the round-1 auto-fail prior reduced pooled validity specificity 0.96 -> 0.72 and killed 8/10 known-sound theses at no sensitivity benefit, on that corpus). The flipped default is NOT itself validated; validation requires a fresh corpus (future work). The active value MUST be recorded in every provenance file header.
 - **M2 Pre-registration freeze** — after P3, hypotheses + analysis are frozen and hashed; any later change is `post-hoc` and loses confirmatory status. Kills HARKing systemically.
 - **M3 Reproduce-from-scratch gate (P8)** — `reproducibility-engineer` reproduces everything from a fresh clone before submit; no reproduce, no submit.
 - **M4 Novelty collision check (P0/P2)** — `literature-lead` + `scout` must show the thesis doesn't collide with existing work; collision ⇒ pivot or kill, never ignore.

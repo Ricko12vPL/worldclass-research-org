@@ -25,7 +25,7 @@ Concretely the artifact is:
   authority to HALT the pipeline.
 - **1 orchestrator role** (the operating manual, `CLAUDE.md`), which routes work through the
   phases, enforces the handoff topology, and stops at human checkpoints.
-- A **God-Tier Operating Standard (GTOS)** inherited by every role: (1) every gate is an
+- A **Rigor Operating Standard (ROS v3)** inherited by every role: (1) every gate is an
   executable script or an unambiguous yes/no; (2) every role keeps a named-failure-mode
   list; (3) self-verification before handoff; (4) calibration discipline (every claim
   tagged `proof | empirical | analogical | speculative`, confidence never exceeding tier);

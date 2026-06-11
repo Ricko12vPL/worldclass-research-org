@@ -12,7 +12,7 @@ Do this:
 2. Run the full lifecycle **P0 → P8** following the activity matrix in `CLAUDE.md`:
    - **Fan out** independent work with Dynamic Workflows (M1 adversarial self-play, cap 3 rounds; intra-phase division work per §W.4; independent adversary sign-offs).
    - **Serialize** every gated step: never skip an upstream gate, never back-skip >1 role, route phase transitions through `program-manager`'s 100%-PASS phase-entry checklist.
-   - Honor **GTOS**, the **11 rules** (Rule 11 EMPLOYER NON-DISCLOSURE is HARD — `ip-legal` grep-gate before every milestone), and mechanisms **M1–M6**.
+   - Honor **ROS**, the **11 rules** (Rule 11 EMPLOYER NON-DISCLOSURE is HARD — `ip-legal` grep-gate before every milestone), and mechanisms **M1–M6**.
 3. **Stop and ask the human at the 4 EiC checkpoints** — P1 Thesis Lock, P3 Pre-registration, P6 Internal-review, P8 Submit. Workflows must not cross them.
 4. Deliver the **submission-ready package**: manuscript + reproducible code + figures + cover letter + rebuttal kit + release package. Do not claim acceptance (scope per §W.9).
 

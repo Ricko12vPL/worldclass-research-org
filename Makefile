@@ -79,3 +79,6 @@ m1-dryrun:
 
 calibration-analyze:
 	python3 calibration/analyze.py
+
+calibration-prereg-check:
+	python3 calibration/prereg_check.py
