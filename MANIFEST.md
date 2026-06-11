@@ -5,9 +5,11 @@ Index of what this release contains, what each item is, and — critically — w
 
 ## Read-me-first
 
-This release is an **abandoned-project case study plus a reusable software artifact**. It
-contains **no positive research result**. One simulation result is **RETRACTED** and ships only
-as a provenance artifact of a killed line. See the loud RETRACTED block below.
+This release is a **reusable software artifact + an abandonment case study + a
+pre-registered gate-calibration study**. The measured component is the calibration study
+(`calibration/RESULTS.md`; summarized in `README.md`), bounded by CASE_STUDY §2 L1–L7.
+One v0.1.0 simulation result is **RETRACTED** and ships only as a provenance artifact of a
+killed line — see the RETRACTED block below; it is unrelated to the calibration results.
 
 ## Top-level documents (CC BY 4.0)
 
@@ -64,10 +66,14 @@ They are **NOT findings**, **NOT reproducible claims**, and must **NOT** be cite
 ## What this release deliberately does NOT contain
 
 - No private dataset, no private-system artifacts, no employer/firm/geo/ticker identifiers.
-- No manuscript / methods paper (none exists; the vehicle is an OSS release + case study).
-- No measured "kill rate" or "self-rejection rate" (n = 1; existence demonstration only).
-- No minted DOI and no public tag (nothing has been published; see `REPRODUCIBILITY.md`).
-- No self-certifying "our rigor works" claim. The limitations are the headline.
+- No submitted manuscript (a workshop-paper skeleton exists at `paper/`; nothing has been
+  submitted anywhere).
+- No claim that the v0.1.0 run's own verdicts were correct (that record stays n = 1); the
+  measured quantities are the calibration study's, on a seeded corpus
+  (`calibration/RESULTS.md`), with the scope of inference stated in CASE_STUDY §5.
+- No minted DOI (the repository itself is public since v0.1.0).
+- No self-certifying "our rigor works" claim; results are reported with intervals, and the
+  flipped M1 default remains unvalidated (CASE_STUDY §2 L5).
 
 ---
 

@@ -35,7 +35,7 @@ All notable changes to this repository. Semantic versioning from v0.1.0.
   original naming is preserved verbatim at git tag `v0.1.0`. This changelog entry is the
   sole intentional carrier of the old names.
 - Prose register: limitations stated once each at full force (single-canonical-statement
-  rule); self-describing adjectives removed; "limitations" → "limitations / failure modes".
+  rule); self-describing adjectives removed; the v0.1.0 "warts" vocabulary replaced by "limitations / failure modes" (this entry is the history carrier).
 
 ### Fixed
 - DEV-1: the CHECKPOINT-1 presentation said "16 plants"; the binding allocation matrix,
