@@ -157,8 +157,8 @@ def main() -> int:
                 f"- m1.round1_auto_fail (repo default at analysis): {read_m1_default()}",
                 f"- evaluations analyzed: {len(evals)} "
                 f"(M1-ON: {len(arms['M1-ON'])}, M1-OFF: {len(arms['M1-OFF'])})",
-                "- all intervals: exact Clopper-Pearson 95%. With n = 10 per arm these are wide;",
-                "  that is the honest price of the sample size and is reported as such.", ""]
+                "- all intervals: exact Clopper-Pearson 95%. With n = 10 per arm the intervals are wide;",
+                "  they are reported in full and bound every point estimate.", ""]
     if incomplete:
         sections += ["## Protocol deviations detected (incomplete gate records)", ""]
         sections += [f"- {line}" for line in incomplete]

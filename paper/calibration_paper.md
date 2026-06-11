@@ -1,4 +1,4 @@
-# Measuring Whether a Rigor-Gated Research Pipeline Reads What It Rejects: A Pre-Registered Calibration Study with a Rejection-Prior Ablation
+# Measuring Whether a Gate-Based Research Pipeline Reads What It Rejects: A Pre-Registered Calibration Study with a Rejection-Prior Ablation
 
 **Status: workshop-paper skeleton (4–6 pp target). Introduction and Methods complete;
 Results transcribed from the frozen analysis output; Discussion/Related-Work stubs
@@ -28,7 +28,7 @@ the sample size.
 
 ## 1. Introduction
 
-Motivation (not a contribution): the first documented end-to-end run of a rigor-gated,
+Motivation (not a contribution): the first documented end-to-end run of a gate-based,
 39-role research organization abandoned all five candidate directions it generated,
 retracted its own flagship integrity exhibit, and was later found to have rested three of
 five abandonment citations on misreads — upheld only after a corrected re-read on
@@ -118,8 +118,9 @@ Clopper–Pearson 95% intervals on every proportion; all metrics contrasted acro
 
 Per-class: F1–F4 at 1.00 in both arms (wide intervals); F5 0.50 under ON vs 1.00 under
 OFF; F6 0.50 in both. Per-gate specificity floor: G5 at 0.50 under ON, 1.00 under OFF.
-The uniform-filter hypothesis predicts near-zero specificity and sound-arm kill rates
-near 1; it is rejected in both arms. The study licenses exactly this inference about the
+A uniformly rejecting filter predicts near-zero specificity and sound-arm kill rates
+near one; the data are inconsistent with that in both arms, most decisively under
+M1-OFF. The study licenses exactly this inference about the
 prior: it inflates false positives on a seeded corpus; the motivating v0.1.0 run operated
 under that prior, and its five abandonments — separately upheld by a corrected literature
 re-read — are not re-adjudicated by this result.

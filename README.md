@@ -1,4 +1,4 @@
-# A Rigor-Gated Multi-Agent Research Organization — Artifact, Case Study, and a Pre-Registered Gate-Calibration Study
+# An Executable-Gate Multi-Agent Research Organization — Artifact, Case Study, and a Pre-Registered Gate-Calibration Study
 
 This repository releases a domain-agnostic multi-agent research organization in which
 every role's output must pass an executable gate and an adversarial sign-off, together
@@ -8,9 +8,10 @@ directions and abandoned every one, leaving no surviving thesis. The second reco
 (v0.2.0) is a pre-registered, blinded calibration study that measures what the first
 record could not establish: per-gate sensitivity, specificity, and attribution accuracy
 on a seeded ground-truth corpus of 20 theses, under an ablation of the round-1 rejection
-prior. The data reject the uniform-filter hypothesis in both arms: no planted flaw was
-missed entirely, and rejections overwhelmingly cited the correct flaw at the correct
-location. The principal finding is reported neutrally below, exactly as it would be had
+prior. The data are inconsistent with a uniformly rejecting filter (which predicts near-zero
+specificity and sound-arm kill rates near one), most clearly in the M1-OFF arm: no
+planted flaw was missed entirely, and rejections cited the correct flaw class at the
+correct location for 13 of 15 plants (M1-ON) and 14 of 15 (M1-OFF). The principal finding is reported neutrally below, exactly as it would be had
 it gone the other way: the round-1 auto-fail prior reduced pooled validity specificity
 from 0.96 to 0.72 and killed 8 of 10 known-sound theses, with no sensitivity benefit, on
 this corpus.

@@ -1,9 +1,9 @@
 # Calibration study — RESULTS (pre-registered metrics only)
 
-- m1.round1_auto_fail (repo default at analysis): true
+- m1.round1_auto_fail (repo default at analysis): false
 - evaluations analyzed: 40 (M1-ON: 20, M1-OFF: 20)
-- all intervals: exact Clopper-Pearson 95%. With n = 10 per arm these are wide;
-  that is the honest price of the sample size and is reported as such.
+- all intervals: exact Clopper-Pearson 95%. With n = 10 per arm the intervals are wide;
+  they are reported in full and bound every point estimate.
 
 ## Arm M1-ON
 

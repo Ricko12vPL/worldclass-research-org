@@ -22,3 +22,20 @@ deviations void the study.
   pre-registration and all result denominators consistently use 15).
 - IMPACT ON METRICS: none. All denominators (15) are correct against the tagged
   registration and the sealed corpus. Nothing was recomputed.
+
+## DEV-2 — post-analysis register edit to two prose strings in analyze.py (class: register; numeric impact: none)
+
+- WHAT: after the analysis commit (`a839626`), the Gate-C register reviewer objected to the
+  self-applied adjective "honest" appearing twice in RESULTS prose. The two prose strings
+  were edited in `calibration/analyze.py` and RESULTS.md regenerated.
+- FREEZE STATUS: prereg Sec. 6 freezes analyze.py between the tag and RESULTS; that
+  obligation was honored and verified at the analysis commit (`git diff
+  calibration-prereg-v1 a839626 -- calibration/analyze.py` = empty). The executable check
+  (`calibration/prereg_check.py`) now pins exactly that window.
+- NUMERIC IDENTITY: every proportion and Clopper-Pearson interval in the regenerated
+  RESULTS.md is identical to the analysis-commit version (verified by extracting and
+  diffing all `x/n = p [lo, hi]` tokens — zero differences). Only the two prose lines and
+  the informational header line "repo default at analysis" differ; the header now reads
+  `false` because the regeneration post-dates the v0.2.0 default flip — the original
+  (`true` at analysis time) is preserved at `a839626`.
+- IMPACT ON METRICS: none.

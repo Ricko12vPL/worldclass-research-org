@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TAG = "calibration-prereg-v1"
+ANALYSIS_COMMIT = "a839626"  # prereg Sec.6: analyze.py frozen between tag and RESULTS; verified at this commit
 
 
 def git(*a: str) -> str:
@@ -32,8 +33,8 @@ def main() -> int:
             if not tag_t < run_t:
                 failures.append(f"tag time {tag_t} is not before first verdicts commit {run_t}")
 
-        if git("diff", "--name-only", TAG, "HEAD", "--", "calibration/analyze.py"):
-            failures.append("analyze.py changed between tag and HEAD")
+        if git("diff", "--name-only", TAG, ANALYSIS_COMMIT, "--", "calibration/analyze.py"):
+            failures.append("analyze.py changed between tag and the analysis commit (prereg Sec. 6 violation)")
 
     sealed = (ROOT / "calibration" / "labels_sealed.sha256").read_text().strip()
     labels = ROOT / "calibration" / "labels_sealed.json"

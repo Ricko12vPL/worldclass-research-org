@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this artifact or cite the calibration study, please cite it as below."
-title: "A Rigor-Gated Multi-Agent Research Organization: Artifact, Case Study, and a Pre-Registered Gate-Calibration Study"
+title: "A Executable-Gate Multi-Agent Research Organization: Artifact, Case Study, and a Pre-Registered Gate-Calibration Study"
 type: software
 version: 0.2.0
 date-released: 2026-06-11
@@ -17,7 +17,7 @@ keywords:
   - calibration
   - citation fidelity
 abstract: >-
-  A domain-agnostic, rigor-gated multi-agent research organization (executable per-role
+  A domain-agnostic, gate-based multi-agent research organization (executable per-role
   gates, adversarial pairing, kill authority), released together with a limitations-forward
   case study of its first documented run and a pre-registered, blinded, seeded calibration
   study measuring per-gate sensitivity, specificity, and attribution accuracy, including an

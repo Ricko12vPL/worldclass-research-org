@@ -45,7 +45,7 @@ All notable changes to this repository. Semantic versioning from v0.1.0.
 
 ## [0.1.0] — 2026-06-09
 
-Initial public release: the 39-role rigor-gated multi-agent research organization
+Initial public release: the 39-role gate-based multi-agent research organization
 (38 role files + orchestration spec), the limitations-forward case study of its first
 documented run (zero surviving theses; one simulation result retracted and shipped
 provenance-only), the anonymized provenance trail, and the licensing/reproducibility

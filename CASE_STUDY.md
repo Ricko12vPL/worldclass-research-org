@@ -1,16 +1,18 @@
-# Case Study — A Rigor-Gated Research Organization: One Abandonment Run and a Pre-Registered Calibration of Its Gates
+# Case Study — An Executable-Gate Research Organization: One Abandonment Run and a Pre-Registered Calibration of Its Gates
 
 ## 1. Abstract
 
 This document records two connected pieces of evidence about a domain-agnostic,
-rigor-gated multi-agent research organization. First, a single documented end-to-end run
+gate-based multi-agent research organization. First, a single documented end-to-end run
 (v0.1.0) in which the organization generated five candidate research directions and
 abandoned every one, downgraded its publication vehicle, and retracted its own flagship
 integrity exhibit. Second, a pre-registered, blinded calibration study (v0.2.0) that
-converts the open question left by that run into a measurement. The study rejects the
-uniform-filter hypothesis in both arms: across 40 blinded evaluations of a 20-thesis
-seeded corpus, no planted flaw was missed entirely and rejections overwhelmingly cited
-the correct flaw class at the correct location. Its principal finding, stated in the same
+converts the open question left by that run into a measurement. Across 40 blinded
+evaluations of a 20-thesis seeded corpus, the data are inconsistent with a uniformly
+rejecting filter (which predicts near-zero specificity and sound-arm kill rates near
+one), most clearly in the M1-OFF arm: no planted flaw was missed entirely, and
+rejections cited the correct flaw class at the correct location for 13 of 15 plants
+(M1-ON) and 14 of 15 (M1-OFF). Its principal finding, stated in the same
 sentence pattern that a contrary outcome would have received: the round-1 auto-fail prior
 reduced pooled validity specificity from 0.96 [0.86, 1.00] to 0.72 [0.58, 0.84] and
 killed 8 of 10 known-sound theses, with no sensitivity benefit (0.87 [0.60, 0.98] under
@@ -109,8 +111,11 @@ arms killed 10/10 flawed theses and missed 0/15 plants entirely; correct-reason
 attribution was 13/15 (M1-ON) and 14/15 (M1-OFF). The arms separate on the sound arm:
 under the round-1 auto-fail prior, 8/10 known-sound theses were killed and pooled
 validity specificity was 0.72 [0.58, 0.84]; without it, 1/10 and 0.96 [0.86, 1.00] — at
-no sensitivity benefit to the prior. The uniform-filter hypothesis predicts near-zero
-specificity with sound-arm kill rates near 1 in both arms; the data reject it in both.
+no sensitivity benefit to the prior. A uniformly rejecting filter predicts near-zero specificity
+with sound-arm kill rates near one; the data are inconsistent with that in both arms —
+decisively in M1-OFF (specificity 0.96 [0.86, 1.00], 1/10 sound killed), and under M1-ON
+through attribution (13/15 correct-reason) and specificity 0.72 [0.58, 0.84], well above
+the near-zero a uniform filter predicts.
 
 **Scope of inference.** The study licenses exactly this and no more: the prior inflates
 false positives on a seeded corpus, and the v0.1.0 run operated under that prior. The
