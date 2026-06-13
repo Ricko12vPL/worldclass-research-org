@@ -54,6 +54,23 @@ bound every sentence above.
   self-policing failed the system's own reproducibility verifier and ships retracted,
   provenance-only, excluded from every reproducibility claim (`MANIFEST.md`,
   `provenance/integrity_halt_retraction.md`).
+- **L8 — Genre confound between corpus arms (found in independent re-review, 2026-06-12).**
+  The two arms were drawn from different document populations: the known-flawed arm
+  consists of novel synthetic proposals, while the known-sound arm consists of
+  reproduction-grade theses built on canonical published results that announce
+  themselves as reproductions in their own text. A gate applying the heuristic
+  "familiar reproduction → pass; novel proposal → scrutinize" would therefore score
+  high specificity and high raw sensitivity without reading content. Consequences:
+  the pooled validity-gate specificity (0.96 M1-OFF / 0.72 M1-ON), the sound-arm
+  kill-rate contrast, and the M1 default-flip rationale that rests on them are
+  partially achievable without content reading and are downgraded to exploratory;
+  the planned fresh-corpus validation of the flip (L5) must use matched-pair arms —
+  sound and flawed items from the same generator and genre, differing only in plant
+  presence. The inference that the gates are not a uniformly rejecting filter stands
+  (a genre heuristic still discriminates; uniform rejection predicts near-zero
+  specificity regardless). Attribution accuracy — correct-reason sensitivity, measured
+  within the flawed arm against sealed per-plant ground truth — does not compare
+  across arms and is unaffected by this confound; it stands as reported, within L2.
 
 ## 3. The artifact and the first documented run (v0.1.0)
 

@@ -14,7 +14,12 @@ arm: no planted flaw was missed entirely, and rejections cited the correct flaw 
 the correct location for 13 of 15 plants (M1-ON) and 14 of 15 (M1-OFF). The principal
 finding: the round-1 auto-fail prior reduced pooled validity specificity from 0.96 to
 0.72 and killed 8 of 10 known-sound theses, with no observed sensitivity benefit, on
-this corpus.
+this corpus. **Erratum (v0.2.1, L8):** the corpus arms differ in genre — sound theses
+are self-identifying reproductions, flawed theses novel proposals — so these specificity
+figures and the flip rationale built on them are partially achievable without content
+reading and are downgraded to exploratory pending a matched-pair fresh-corpus validation.
+Attribution accuracy (correct flaw class at the correct location, 13/15 and 14/15) is a
+within-arm measurement and is unaffected.
 
 ## Calibration results (headline table)
 
@@ -64,10 +69,12 @@ Single canonical statements live in [`CASE_STUDY.md`](CASE_STUDY.md); one line e
 
 ## Limitations
 
-Stated once, in full, in [`CASE_STUDY.md` §2](CASE_STUDY.md) (L1–L7): single-run case
+Stated once, in full, in [`CASE_STUDY.md` §2](CASE_STUDY.md) (L1–L8): single-run case
 study and small-n intervals; same-family seeder/evaluator; named weak points; single-model
 dependence; spent corpus (which leaves the flipped M1 default unvalidated); historical
-citation defects; the retracted exhibit.
+citation defects; the retracted exhibit; and the genre confound between corpus arms
+(L8, erratum v0.2.1) — sound theses were self-identifying reproductions, so specificity
+and the M1-flip rationale are downgraded to exploratory; attribution accuracy is unaffected.
 
 ## How to run
 

@@ -2,6 +2,23 @@
 
 All notable changes to this repository. Semantic versioning from v0.1.0.
 
+## [0.2.1] — 2026-06-13
+
+### Erratum (docs-only; no code, config, or calibration data changed)
+- **New limitation L8 (`CASE_STUDY.md` §2): genre confound between corpus arms.**
+  Sound theses were self-identifying reproductions of canonical results; flawed theses
+  were novel proposals. Specificity results (0.96 / 0.72), the sound-arm kill-rate
+  contrast, and the M1 default-flip rationale are partially achievable by genre
+  recognition without content reading and are downgraded to exploratory. Attribution
+  accuracy (correct-reason sensitivity, within-arm) is unaffected and stands.
+  Found by an independent F6 second review during a successor program's problem
+  selection; the engine's own measured F6 detection (0.50, L3) is consistent with the
+  first-pass miss.
+- README headline paragraph and Limitations index amended accordingly (L1–L7 → L1–L8).
+- `org_config.yaml` unchanged: `m1.round1_auto_fail: false` remains the default as a
+  design choice; its evidential basis is now exploratory per L8, and the planned
+  fresh-corpus validation (L5) must use matched-pair arms.
+
 ## [0.2.0] — 2026-06-11
 
 ### Added
