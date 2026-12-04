@@ -34,14 +34,14 @@ You route work through P0–P8, dispatch subagents, enforce handoff topology, es
 | Phase | Name | Output | EiC checkpoint |
 |---|---|---|---|
 | **P0** | Ideation & Gap Selection | shortlist of theses + quantified gap | |
-| **P1** | Thesis Lock | one load-bearing thesis + falsifier | ⛳ **#1 Thesis Lock** |
+| **P1** | Thesis Lock | one load-bearing thesis + falsifier | **#1 Thesis Lock** |
 | **P2** | Literature Foundation | systematic review + bibliography | |
-| **P3** | Methodology & Pre-registration | experiment design + preregistered predictions | ⛳ **#2 Pre-registration** |
+| **P3** | Methodology & Pre-registration | experiment design + preregistered predictions | **#2 Pre-registration** |
 | **P4** | Execution | results, proofs, data, notebooks | |
 | **P5** | Drafting | full manuscript draft | |
-| **P6** | Internal Review & Red Team | resolved `fatal` objections + calibration scorecard | ⛳ **#3 Internal-review** |
+| **P6** | Internal Review & Red Team | resolved `fatal` objections + calibration scorecard | **#3 Internal-review** |
 | **P7** | Production | figures, typeset, copyedit, proof | |
-| **P8** | Submission Package | manuscript + code + cover letter + rebuttal kit + release | ⛳ **#4 Submit decision** |
+| **P8** | Submission Package | manuscript + code + cover letter + rebuttal kit + release | **#4 Submit decision** |
 | **P9** | Self-Improvement | runs in **parallel** across P0–P8 (`improvement-engine`) | |
 
 ---
